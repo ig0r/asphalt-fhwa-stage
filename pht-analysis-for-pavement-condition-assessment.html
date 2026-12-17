@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHT Analysis for Pavement Condition Assessment</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html" class="active" aria-current="page">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><span class="crumb-sep">›</span><span class="crumb-current">PHT Analysis for Pavement Condition Assessment</span></nav>
+<article><h1>PHT Analysis for Pavement Condition Assessment</h1>
+<div class="meta"><div class="part-of">Part of: <a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a> <span class="edge edge-taxonomic" title="PHT Analysis for Pavement Condition Assessment is a topic under Pavement Sustainability and Management Decisions.">is-subtopic-of</span></div><div class="edge-reading">PHT Analysis for Pavement Condition Assessment is a topic under Pavement Sustainability and Management Decisions.</div><div><a class="tag" href="index.html?q=pavement-management">pavement-management</a><a class="tag" href="index.html?q=condition-assessment">condition-assessment</a><a class="tag" href="index.html?q=pht-analysis">pht-analysis</a><a class="tag" href="index.html?q=aashto-mepdg">aashto-mepdg</a><a class="tag" href="index.html?q=life-cycle-cost-analysis">life-cycle-cost-analysis</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>The Pavement Health Track (PHT) analysis is a network‑level, predictive pavement‑management tool that employs mechanistic‑empirical expectancy performance curves derived from the AASHTO MEPDG and HPMS inventory to forecast key distress and roughness indicators such as reflection cracking and the International Roughness Index for each pavement segment [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. It is designed to guide agency decisions on the timing and type of construction treatment by flagging segments that reach predefined performance triggers—more than 25 % reflection cracking or an IRI exceeding 250 in/mi—and then generating alternative treatment scenarios with associated remaining service intervals (RSI) [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The methodology couples these triggers with a 30‑year life‑cycle cost analysis and automated decision‑tree logic that respects budget limits, traffic exposure, and physical constraints (e.g., bridge clearance, utilities), thereby selecting the lowest‑cost option in a best‑first allocation rather than a traditional worst‑first approach [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-decision-context">Purpose and decision context</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#information-needs">Information needs</a></li><li><a href="#alternatives">Alternatives</a></li><li><a href="#decision-criteria">Decision criteria</a></li><li><a href="#analysis-methods-and-tools">Analysis methods and tools</a></li><li><a href="#stakeholders-and-constraints">Stakeholders and constraints</a></li><li><a href="#timing-and-implementation">Timing and implementation</a></li><li><a href="#outcomes-and-follow-up">Outcomes and follow-up</a></li><li><a href="#reference-tables">Reference tables</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">Pavement Remaining Service Interval Implementation Guidelines (2013)</a></div></details>
+
+<h2 id="purpose-and-decision-context">Purpose and decision context</h2>
+<p>The PHT analysis is intended to support the agency’s decision of which construction treatment to apply to each pavement segment and when to apply it. By forecasting condition measures such as pavement smoothness (IRI), reflection cracking, and the Pavement Serviceability Rating (PSR), the tool identifies when a segment reaches a predefined trigger threshold— for example, more than 25 percent reflection cracking or an IRI exceeding 250 inches per mile (3.94 m/km). When a trigger is met, the analysis generates alternative treatment scenarios—preventive maintenance, rehabilitation, or reconstruction—each with an associated years‑to‑construction (RSI) based on the trigger matrix rather than pavement age. For every scenario a 30‑year life‑cycle cost (LCC) analysis is performed, and the option with the lowest LCC is selected, subject to budget constraints and traffic‑volume prioritization. The process moves the agency from a traditional worst‑first allocation toward a best‑first strategy that optimizes the timing and type of repair across the network, using automated decision‑tree logic that incorporates multiple distress indicators, cost considerations, and regional constraints such as bridge clearance or utility interference. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=6d6e0546 src=fhwa-hrt-13-050::tab:1 -->
+<p>The table below specifies the construction triggers for reflection cracking and IRI.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pht-analysis-for-pavement-condition-assessment-1-cap" tabindex="0"><table class="ct-table" id="ct-pht-analysis-for-pavement-condition-assessment-1" aria-describedby="ct-pht-analysis-for-pavement-condition-assessment-1-sum">
+<caption id="ct-pht-analysis-for-pavement-condition-assessment-1-cap">Reflection cracking or IRI construction triggers-threshold limits.</caption>
+<thead>
+<tr><th scope="col">Construction Event</th><th scope="col">Reflection Cracking(percent)</th><th scope="col">IRI, inches/mi (m/km)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Do nothing</th><td>No cracking</td><td>&lt; 90 (&lt; 1.42)</td></tr>
+<tr><th scope="row">Corrective maintenance</th><td>&gt; 0 to 15 percent</td><td>90 to 150 (1.42 to 2.37)</td></tr>
+<tr><th scope="row">Rehabilitation</th><td>15 to 25 percent</td><td>150 to 250 (2.37 to 3.94)</td></tr>
+<tr><th scope="row">Reconstruction</th><td>&gt; 25 percent</td><td>&gt; 250 (&gt; 3.94)</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pht-analysis-for-pavement-condition-assessment-1-sum">Rows list construction events, columns give threshold limits for reflection cracking and IRI.</p>
+
+<p><em>Source: Pavement Remaining Service Interval Implementation Guidelines, Table 1.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 25–33), Ch. 4 (pp. 36–45)</small></p>
+<p>PHT analysis was created to satisfy the need for a comprehensive, predictive pavement‑management approach that moves beyond reliance on roughness alone. By using FHWA’s expectancy performance curves derived from the Mechanistic‑Empirical Pavement Design Guide (MEPDG) together with default level‑3 inputs and HPMS data, the tool can forecast both distress and IRI trends for each network segment. It defines performance‑based construction triggers—reflection cracking for HMA/JPCP and IRI values exceeding 250 in/mi (3.94 m/km)—and computes a Remaining Service Interval (RSI) that indicates the years until a trigger is reached, independent of pavement age. This enables a rational, best‑first allocation of limited repair resources, where life‑cycle cost analyses are run for all viable treatment options (preventive maintenance, rehabilitation, reconstruction) and the strategy with the lowest total cost is selected, while respecting constraints such as budget, bridge clearance, guard‑rail adjustments, and buried utilities. The method also incorporates traffic volume and truck percentage to prioritize segments, ensuring that high‑use sections receive treatment first. By providing a systematic, network‑level assessment of structural (distress) and functional (IRI) performance, PHT analysis supports agencies in timing interventions to postpone more expensive treatments, meeting the performance goal of maintaining overall network condition in a cost‑effective manner. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 25–33), Ch. 4 (pp. 36–45)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The Pavement Health Track (PHT) analysis tool is intended for network‑level pavement management projects in which a highway agency must assess the condition of its existing primary, secondary or tertiary roadways and select appropriate treatments. It is most appropriate when the agency has HPMS (or comparable pavement management system) inventory data and can apply the default level‑3 inputs from the AASHTO Mechanistic‑Empirical Pavement Design Guide to generate expectancy performance curves for roughness and selected distress types. The tool is tailored to projects involving hot‑mix‑asphalt (HMA) pavements or jointed plain‑concrete pavements (JPCP), particularly composite HMA overlays on JPCP decks, because the construction‑trigger matrix for these assets uses reflection‑cracking and pavement smoothness (IRI) as the primary indicators. For segments whose reflective cracking is at or below roughly 25 % and whose IRI does not exceed about 250 in/mi, the analysis can be used in the strategy‑selection phase to develop and compare preventive‑maintenance, rehabilitation and reconstruction alternatives within a 30‑year life‑cycle cost framework, assigning a remaining service interval (RSI) to each alternative based on the trigger thresholds. When either the cracking percentage exceeds 25 % or the IRI surpasses 250 in/mi, the analysis narrows to a reconstruction‑only scenario, still using the PHT tool to define the reconstruction option and its RSI. The same trigger‑threshold matrix can be applied at any planning horizon—from the current condition assessment through three‑year or ten‑year forecasts—allowing the analyst to compute RSI values that are driven by condition limits rather than pavement age, to prioritize interventions across the network, and to automate rational decision‑tree logic that selects resurfacing, reconstruction or other rehabilitation actions once the specified thresholds are reached. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 25–26), Ch. 4 (pp. 36–45)</small></p>
+<p>PHT analysis is not used for pavement segments that are already severely distressed—specifically, when a segment shows more than 25 percent reflective cracking or an IRI exceeding 250 inches per mile (RSI = 0 years). In those cases the life‑cycle‑cost analysis is restricted to a reconstruction‑only option, so a different, single‑strategy approach replaces the multi‑scenario PHT evaluation. For all other segments with less severe conditions, multiple treatment alternatives and corresponding RSIs are examined with the PHT tool. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 4 (p. 39)</small></p>
+<h2 id="information-needs">Information needs</h2>
+<p>The PHT analysis requires a detailed, segment‑specific data set that captures the pavement’s current condition, its structural context, the costs of possible treatments, the traffic loading it will experience, and the environmental factors that influence its performance. Condition inputs must include measured or predicted values for reflection cracking expressed as a percent of surface area, the International Roughness Index in inches per mile, and other distress indicators such as alligator cracking, transverse cracking, total rutting, transverse joint faulting, effective Portland‑cement‑concrete thickness ratio, and fatigue number. Specific trigger thresholds are applied: more than 25 percent reflection cracking or an IRI exceeding 250 inches per mile signal immediate reconstruction, while lower values guide preventive maintenance or rehabilitation decisions. Structural or site information comprises the age of the pavement since the most recent asphalt overlay, the thickness of that overlay, the joint‑load‑transfer efficiency obtained from falling‑weight‑deflectometer testing, and a site factor that aggregates mean annual precipitation, mean annual freezing index, the proportion of fine sand‑silt‑clay in the subgrade, and the subgrade plasticity index. In addition, the analysis records the material composition of each pavement layer, the structural layer coefficient that reflects material type, measured layer thicknesses, a regional adjustment factor (ranging from 0.2 to 5.0) that accounts for subsurface moisture and temperature, and a soil‑support value derived from standard tests such as the California bearing ratio or triaxial strength. Soil type across the network, from silty clay to sandy gravel, is also noted because it influences the structural rating. Physical constraints such as bridge‑height clearance, guard‑rail adjustments, and buried utilities are captured to ensure that proposed treatments are feasible within the existing right‑of‑way. Cost inputs consist of the construction cost for each alternative treatment, the pavement’s deterioration rate, and a life‑cycle cost analysis that typically spans a 25‑ to 30‑year horizon, allowing the model to compare total costs against agency budget limits. Traffic data are drawn primarily from the Highway Performance Monitoring System and include annual average daily traffic, the percentage of truck traffic, direction split, lane distribution, and an assumed growth factor for future volumes, which together drive treatment prioritization. Environmental information is limited to the climatic variables incorporated in the site factor—mean annual precipitation, freezing index, and subsurface moisture and temperature conditions—but no broader stakeholder input is required by the methodology. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 36–51)</small></p>
+<h2 id="alternatives">Alternatives</h2>
+<p>In a PHT analysis the analyst must assemble a set of mutually exclusive alternatives for each pavement segment and compare them to determine the most cost‑effective point at which treatment should be initiated. The alternatives include the classic performance‑based triggers derived from the 1986 AASHTO design equations, expressed as a Pavement Serviceability Rating (PSR) or Pavement Condition Index (PCI), and the newer distress‑ and roughness‑based triggers that stem from FHWA’s MEPDG expectancy curves. For hot‑mix asphalt (HMA) and jointed plain concrete pavement (JPCP) sections the specific triggers are the onset of reflection cracking and the International Roughness Index (IRI) level that signals unacceptable smoothness. In addition to these trigger criteria the analyst evaluates a menu of corrective and preventive construction treatments: preventive maintenance, rehabilitation, reconstruction, corrective maintenance, crack‑and‑pothole repair (CPR), ultra‑thin Portland‑cement concrete (PCC) overlay, standard PCC overlay, removal and replacement of the PCC layer, full removal and replacement of the pavement structure, and diamond grinding where appropriate. Each treatment is characterized by a remaining service interval (RSI) – for example, preventive maintenance and corrective maintenance have an RSI of zero years, rehabilitation is limited by a five‑year RSI when reflective cracking governs, and reconstruction provides a twelve‑year RSI under the same condition; ultra‑thin PCC overlay, standard PCC overlay, PCC removal and replacement, and full structural replacement have RSIs of twelve, eighteen, twenty‑four and thirty‑two years respectively. The analyst runs a life‑cycle cost (LCC) simulation, typically over a 25‑ to 30‑year horizon, for every alternative, applying the lowest‑cost option as long as it satisfies constraints such as available budget, bridge clearance, utility conflicts and any performance thresholds (e.g., minimum tolerable condition for the functional class). When the lowest‑cost alternative exceeds the budget, the next‑lowest LCC option is examined until a feasible network solution emerges. The comparison also includes the option of deferring treatment, allowing the pavement to continue deteriorating while still providing acceptable service, provided that the deferral does not cause the segment to exceed the lower rehabilitation threshold. By juxtaposing trigger‑based decision logic with a rational decision‑tree that selects treatments from multiple condition measures, the PHT analysis yields a best‑first allocation of resources that minimizes total LCC while preventing excessive damage. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=ed0d1726 src=fhwa-hrt-13-050::tab:7 -->
+<p>The table below specifies the remaining service intervals for various construction treatments based on distress indicators.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pht-analysis-for-pavement-condition-assessment-2-cap" tabindex="0"><table class="ct-table" id="ct-pht-analysis-for-pavement-condition-assessment-2" aria-describedby="ct-pht-analysis-for-pavement-condition-assessment-2-sum">
+<caption id="ct-pht-analysis-for-pavement-condition-assessment-2-cap">RSI based on construction treatments.</caption>
+<thead>
+<tr><th scope="col">ConstructionEvent</th><th scope="col">TransverseCracking</th><th scope="col">TransverseJointFaulting</th><th scope="col">IRI</th><th scope="col">EffectivePCCThicknessRatio</th><th scope="col">FN</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Do nothing</th><td>N/A</td><td>N/A</td><td>0 years</td><td>0 years</td><td>N/A</td></tr>
+<tr><th scope="row">Preventive maintenance</th><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+<tr><th scope="row">Corrective maintenance</th><td>0 years</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+<tr><th scope="row">Diamond grinding</th><td>N/A</td><td>N/A</td><td>5 years</td><td>N/A</td><td>0 years</td></tr>
+<tr><th scope="row">Grooving</th><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>13 years</td></tr>
+<tr><th scope="row">CPR</th><td>4 years</td><td>N/A</td><td>N/A</td><td>7 years</td><td>N/A</td></tr>
+<tr><th scope="row">Ultra-thin PCCoverlay</th><td>12 years</td><td>0 years</td><td>14 years</td><td>13 years</td><td>N/A</td></tr>
+<tr><th scope="row">PCC overlay</th><td>18 years</td><td>6 years</td><td>21 years</td><td>20 years</td><td>N/A</td></tr>
+<tr><th scope="row">Removal and replacement of PCC</th><td>24 years</td><td>12 years</td><td>28 years</td><td>26 years</td><td>N/A</td></tr>
+<tr><th scope="row">Removal and replacement of pavement</th><td>32 years</td><td>19 years</td><td>N/A</td><td>30 years</td><td>N/A</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pht-analysis-for-pavement-condition-assessment-2-sum">Rows list construction events, columns give the years until each distress type is triggered.</p>
+<p class="ct-notes">Notes: N/A = Not applicable.</p>
+
+<p><em>Source: Pavement Remaining Service Interval Implementation Guidelines, Table 7.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 25–33), Ch. 4 (pp. 36–51)</small></p>
+<h2 id="decision-criteria">Decision criteria</h2>
+<p>The decision framework for a Pavement‑Holding‑Tool (PHT) analysis is anchored chiefly in life‑cycle cost considerations. A 30‑year LCC evaluation is performed for each network segment, and the treatment sequence that yields the lowest LCC is selected as the baseline strategy. When the aggregate cost of the optimal sequence exceeds the available budget, the analysis is iterated until a feasible network solution is identified, ensuring that the chosen treatments remain the most economical within fiscal constraints. In situations where budgetary limits require prioritization, segments are ranked by traffic exposure—specifically annual average daily traffic and the percentage of trucks—so that the most heavily used pavements receive attention first. While cost is the primary control, performance criteria serve as essential triggers for initiating construction. Simplified MEPDG models are employed to monitor pavement condition, and construction is triggered when reflection cracking appears or when the International Roughness Index falls below acceptable limits, reflecting the pavement’s smoothness and structural integrity. Engineering judgment and observed data further refine the rules that balance cost efficiency with the effect of pavement condition on treatment performance, ensuring that repairs are timed before excessive deterioration compromises serviceability. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 36–51)</small></p>
+<p>In a PHT analysis the weighting of competing criteria follows a layered sequence that begins with logical feasibility. Alternatives that would overlap in the same year or be quickly superseded are removed, using the RSI values for each performance indicator to confirm that the proposed treatment schedule is realistic. The remaining alternatives are then evaluated with a life‑cycle cost (LCC) analysis, typically over a 25‑year horizon, and the treatment or sequence that yields the lowest LCC becomes the baseline option. Because agency budgets are limited, this baseline is compared against the funds available for the planning horizon; if the cost exceeds the budget, the analysis is repeated with the next‑lowest‑cost alternative until a financially feasible solution is identified. Once a cost‑feasible alternative is selected, the ranking of pavement segments for treatment is refined by incorporating traffic importance—annual average daily traffic and the percentage of trucks—so that the most heavily used links are prioritized for the limited funding. Throughout the process, hard physical constraints such as bridge‑height clearance, guard‑rail adjustments, and buried utilities are applied as overriding limits that can supersede a purely economic order. This hierarchy—logical feasibility first, then minimum LCC, followed by budget availability, traffic significance, and finally physical constraints—provides a balanced approach that maximizes cost‑effective benefit while respecting operational realities, even allowing a structurally damaged but still smooth pavement to remain in service when the overall benefit outweighs its condition rating. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 32–33), Ch. 4 (pp. 39–51)</small></p>
+<h2 id="analysis-methods-and-tools">Analysis methods and tools</h2>
+<p>The PHT analysis framework evaluates pavement condition through a layered set of quantitative tools. Condition is first expressed with standard ratings such as the Pavement Serviceability Rating and the Pavement Structural Index, and these ratings are linked to expectancy performance curves derived from the AASHTO Mechanistic‑Empirical Pavement Design Guide. Simplified mechanistic‑empirical models then forecast key distress and roughness indicators, including percent reflective cracking and the International Roughness Index, using formulas that incorporate initial IRI, rutting, cracking, transverse cracking and a site factor. When a segment exceeds defined limits—more than 25 % reflective cracking or an IRI greater than 250 in/mi—the analysis restricts the treatment choice to reconstruction. For all other segments the tool computes remaining service interval values for each feasible intervention and assembles a logical sequence of actions that respects constraints such as budget, bridge clearance, guard‑rail adjustments and buried utilities. A life‑cycle cost analysis is run for each candidate sequence, typically over a 30‑year horizon, or a 25‑year horizon in some implementations, and the alternative with the lowest total cost is selected. The optimization is guided by construction‑limit thresholds that are derived from long‑term construction cost time series, and stochastic or risk‑based techniques are applied using standard error estimates and error‑distribution models to account for uncertainty. After the lowest‑cost alternatives are identified, segments are prioritized for implementation based on traffic characteristics, notably annual average daily traffic and truck percentage. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the service histories of trial pavement designs that incorporate future overlays.</p>
+<!-- concept-compliance:begin fig=1d47d5ef n=1 -->
+<figure class="cmp-figure" id="cmp-pht-analysis-for-pavement-condition-assessment-1">
+<img src="assets/pht-analysis-for-pavement-condition-assessment/1d47d5efb7ddf9517ebcc7efde0094441a67dd90fec52e166b2da40f175932f9.jpg" alt="Illustrated service histories of trial pavement designs incorporating future overlays." aria-describedby="cmp-pht-analysis-for-pavement-condition-assessment-1-ld">
+<figcaption>Illustrated service histories of trial pavement designs incorporating future overlays. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-pht-analysis-for-pavement-condition-assessment-1-ld" hidden>
+<p>A line chart plots Serviceability Index (SI) on the vertical axis against Time or Accumulated Traffic on the horizontal axis. A horizontal dashed line indicates the Minimum Acceptable SI. The horizontal axis spans the Required performance period or design life, ending at time T_D. A vertical dashed line marks time T_A.</p>
+<p>Three curves are shown. The solid black curve, labeled Trial B, remains above the Minimum Acceptable SI throughout the entire period up to T_D. The solid blue curve, labeled Trial A, drops below the Minimum Acceptable SI at time T_A. Two other curves, Trial A1 (dashed blue) and Trial A2 (dash-dot blue), show alternative histories that maintain serviceability above the minimum threshold until the end of the design life.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A line chart plots Serviceability Index (SI) on the vertical axis against Time or Accumulated Traffic on the horizontal axis. A horizontal dashed line indicates the Minimum Acceptable SI. The horizontal axis spans the Required performance period or design life, ending at time T_D. A vertical dashed line marks time T_A.</p>
+<p>Three curves are shown. The solid black curve, labeled Trial B, remains above the Minimum Acceptable SI throughout the entire period up to T_D. The solid blue curve, labeled Trial A, drops below the Minimum Acceptable SI at time T_A. Two other curves, Trial A1 (dashed blue) and Trial A2 (dash-dot blue), show alternative histories that maintain serviceability above the minimum threshold until the end of the design life.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays Serviceability Index (SI) curves plotted against Time or Accumulated Traffic, comparing the performance of a baseline Trial B against a Trial A that requires maintenance. The Trial A curve drops below the Minimum Acceptable SI at time T_A, triggering a resurfacing event that restores the serviceability level, allowing the pavement to meet the Design life desired (T_D).</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 37–51)</small></p>
+<p>The Pavement Health Tool (PHT) analysis rests on a chain of explicit assumptions that together shape its outputs and generate the principal sources of uncertainty. First, it presumes that the agency’s pavement management system holds a complete and accurate inventory for every network segment, including the age of the original construction or any subsequent asphalt overlay, and that these records can be trusted for the Wₜ₁₈/RSI calculations. Climate conditions are not measured directly; instead, they are inferred from local experience of subsurface moisture and temperature, which introduces a subjective element into the regional factor (R) that is applied uniformly across the network, often using a typical average annual value of one even though the R value can range from 0.2 to 5.0 depending on moisture and temperature. Traffic loading is represented by average annual daily traffic, direction split, truck percentage, lane distribution and a growth factor derived from existing local or regional counts, and it is assumed that these figures will continue to describe future demand.</p>
+<p>Surface condition is captured through a two‑year cycle of high‑speed inertial profiling that uses three laser sensors to produce a pavement smoothness rating (PSR), which is treated as an adequate proxy for surface deterioration. Roughness measurements are also expressed as the International Roughness Index (IRI), with a default initial IRI of 63.4 in/mi. The analysis adopts simplified mechanistic‑empirical performance models derived from the AASHTO MEPDG framework but reduced to default level‑3 inputs and the 2010+ HPMS inventory. When HPMS data are incomplete or contain errors, the distress and roughness forecasts that trigger construction become less reliable. The models assume a uniform reflected‑crack width of one foot and employ a site factor that aggregates precipitation, subgrade texture, freezing index, plasticity and pavement age. Effective asphalt thickness is adjusted by one inch for joints with good load‑transfer efficiency (faulting less than 0.03 in) and by three inches for poor efficiency (faulting greater than or equal to 0.03 in). Parameter values in these simplified equations are fixed, so any deviation of field conditions from the assumed averages propagates uncertainty.</p>
+<!-- concept-tabular:begin key=eb4ee39f src=fhwa-hrt-13-050::tab:2 -->
+<p>The table below specifies the reflective cracking model parameter d based on effective asphalt overlay thickness.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pht-analysis-for-pavement-condition-assessment-3-cap" tabindex="0"><table class="ct-table" id="ct-pht-analysis-for-pavement-condition-assessment-3" aria-describedby="ct-pht-analysis-for-pavement-condition-assessment-3-sum">
+<caption id="ct-pht-analysis-for-pavement-condition-assessment-3-cap">Reflective cracking model parameter d.</caption>
+<thead>
+<tr><th scope="col">Effective Asphalt OverlayThickness, inches (mm)</th><th scope="col">Delay Cracking by 2 Years</th><th scope="col">Accelerate Cracking by 2 Years</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">&lt;4 (&lt;100 mm)</th><td>0.6</td><td>3.0</td></tr>
+<tr><th scope="row">4 to 6 (100 to 150 mm)</th><td>0.7</td><td>1.7</td></tr>
+<tr><th scope="row">&gt; 6 (&gt;150 mm)</th><td>0.8</td><td>1.4</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pht-analysis-for-pavement-condition-assessment-3-sum">Rows list effective asphalt overlay thickness ranges, columns give delay and acceleration factors for cracking.</p>
+<p class="ct-notes">Notes: The IRI prediction model is as follows:</p>
+
+<p><em>Source: Pavement Remaining Service Interval Implementation Guidelines, Table 2.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p>Construction triggers are limited to reflection cracking and IRI. Segments exhibiting more than 25 percent reflective cracking or an IRI exceeding 250 in/mi are automatically limited to reconstruction, while all other segments are evaluated against a range of treatment options using predetermined remaining service life (RSI) control points. The RSI values are based on threshold limits rather than calendar age, so the projected time to a construction event does not correspond directly to elapsed years, and sections whose PSR falls below a trigger must be reassigned to the next appropriate treatment, adding further uncertainty.</p>
+<p>Structural assumptions include that the structural layer coefficient (ai) correctly reflects material type and properties, that layer thicknesses (di) are known, and that soil support values (Si) derived from correlations with standard soil tests (e.g., CBR, triaxial strength) are appropriate. Because these inputs are often taken from default tables developed from Long‑Term Pavement Performance data and MEPDG defaults, any mismatch with local conditions introduces additional variability.</p>
+<p>Life‑cycle cost (LCC) analysis assumes a 30‑year horizon for each viable construction event, incorporates a defined set of cost items, and applies standard error estimates and error‑distribution forms for stochastic or risk‑based modeling. Prioritization is driven by AADT and percent trucks, and the lowest‑cost strategy is selected for each segment. The selection of thresholds, cost estimates, traffic growth projections, and the set of rules governing deterioration rates and eligible repair treatments therefore contributes to the overall uncertainty.</p>
+<p>Finally, external constraints such as available budget, bridge clearance, guard‑rail adjustments, and buried utilities may force planners to deviate from the model’s optimal timing, and in some cases a pavement in poorer condition may be deliberately left to deteriorate if it still meets service requirements. All of these assumptions—from data quality and model simplifications to threshold choices and external constraints—collectively define the envelope of uncertainty within which pavement management decisions are made. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 36–45)</small></p>
+<h2 id="stakeholders-and-constraints">Stakeholders and constraints</h2>
+<p>The state agency responsible for the pavement network makes the key decisions for PHT analysis: it reviews the life‑cycle cost results, applies the thresholds for reflection cracking and IRI, and then prioritizes segments for treatment based on traffic volume and truck percentage. After the agency selects the segments and the appropriate construction strategy, the detailed design and execution are handed off to the regional districts, which carry out the implementation. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 4 (p. 39)</small></p>
+<p>The use of the Pavement Health Track (PHT) analysis is bounded by a hierarchy of federal permits, design standards, agency policies, and funding rules. At the federal level, the FHWA requires that the tool be linked to the Highway Economic Requirements System and the National Pavement Cost model, and that the pavement inventory be drawn from the 2010‑plus Highway Performance Monitoring System tables, with any missing data supplied from default long‑term performance tables. The analytical models must conform to the AASHTO 1986 Guide for Design of Pavement Structures and to the Mechanistic‑Empirical Pavement Design Guide; only the simplified MEPDG performance models for composite hot‑mix‑asphalt overlays on jointed plain‑concrete pavements are supported, and these models embed the regional factor R limited to 0.2‑5.0, the soil‑support factor Si derived from standard tests such as the California bearing ratio or triaxial strength, and a site‑factor that incorporates precipitation, subgrade texture, freezing index, plasticity and overlay age. Design standards also include the 1972 AASHTO Interim Guide, which supplies the structural index equation used in the analysis. Agency policy obliges each state to first develop construction‑limit thresholds through long‑term economic analysis of construction cost time series, to codify a rule set that specifies allowable deterioration rates, permissible repair treatments, the performance effect of each treatment, and the cost items to be included, and to adopt standard error estimates and error‑distribution forms for stochastic or risk‑based analysis. Treatment triggers are defined by performance thresholds: a predicted Pavement Serviceability Rating that falls below the minimum tolerable condition for the segment’s functional classification mandates resurfacing, while a further drop below a lower rehabilitation threshold forces reconstruction if resurfacing has not been selected. For HMA/JPCP sections the simplified MEPDG models impose additional triggers—more than 25 percent reflective cracking or an International Roughness Index greater than 250 inches per mile (3.94 m/km) limits the life‑cycle‑cost analysis to a reconstruction‑only strategy. Joint‑load‑transfer efficiency is evaluated from measured faulting, with faulting under 0.03 in indicating good efficiency and faulting at or above that value indicating poor efficiency. A construction‑trigger‑threshold matrix, derived from the design standards, establishes the serviceability rating limits for each possible treatment, and any treatment that exceeds those limits must be excluded in favor of the next viable option. Funding rules further constrain the analysis: a five‑year network budget ceiling and the overall available budget dictate that the life‑cycle‑cost optimization be performed, that segments be prioritized on the basis of annual average daily traffic and percent trucks, and that if the projected cost of a treatment schedule exceeds the funds, the analysis must be revisited to identify lower‑cost alternatives. Physical constraints such as bridge height clearance, guard‑rail adjustments, and buried utilities also limit where and how treatments can be applied, and project‑level design of the construction event is transferred to districts after the network‑level prioritization is completed. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 36–51)</small></p>
+<h2 id="timing-and-implementation">Timing and implementation</h2>
+<p>The decision on which PHT‑derived construction strategy to pursue is made after the life‑cycle cost (LCC) analyses are completed for every viable scenario on a segment. Once the 30‑year LCC runs identify the lowest‑cost option, the agency then prioritizes those results—using traffic volume and truck‑percentage criteria—to choose which segments will actually receive treatment in a given year, before handing the project to districts for detailed design and construction. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 4 (p. 39)</small></p>
+<p>In a PHT analysis cycle, action is triggered when the predicted pavement serviceability rating (PSR) falls below the minimum tolerable condition defined for the segment’s functional class, indicating resurfacing, and when it drops further beneath a lower rehabilitation threshold, prompting reconstruction if resurfacing has not already been selected. The model also allows specific distress types such as the onset of reflection cracking or an International Roughness Index (IRI) exceeding 250 inches per mile to serve as construction triggers. When either of these conditions is reached, the segment is flagged for maintenance or reconstruction. For segments where reflective cracking exceeds 25 percent, the life‑cycle cost analysis forces an immediate reconstruction with a remaining service interval (RSI) of zero years. For less severe conditions, the PHT tool calculates an RSI based on the controlling threshold—five years for rehabilitation when reflective cracking is the limiting factor, and twelve years for reconstruction—so that the calculated RSI becomes the deadline by which the treatment must be scheduled. If the PSR falls below the threshold for a particular treatment option, that option is eliminated and the next less intensive alternative is evaluated, with the RSI derived from the construction‑trigger matrix rather than the segment’s age. When the RSI for a treatment is zero, immediate corrective actions such as ultrathin PCC overlay or diamond grinding are required. Any positive RSI (for example, four years for a crack‑seal or twelve years for an ultrathin overlay) establishes the latest year the treatment should be programmed, and budget constraints may force the analysis to select the next‑lowest life‑cycle cost alternative. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=9b945690 src=fhwa-hrt-13-050::tab:5 -->
+<p>The table below specifies the Remaining Service Interval (RSI) in years for various construction treatments based on current and projected Pavement Serviceability Rating (PSR) values.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pht-analysis-for-pavement-condition-assessment-4-cap" tabindex="0"><table class="ct-table" id="ct-pht-analysis-for-pavement-condition-assessment-4">
+<caption id="ct-pht-analysis-for-pavement-condition-assessment-4-cap">RSI based on PSR values and construction treatment.</caption>
+<thead>
+<tr><th scope="col">PavementID</th><th scope="col">FunctionalClass</th><th scope="col">PSRCurrent</th><th scope="col">PSR3 Years</th><th scope="col">PSR10 Years</th><th scope="col">ConstructionTreatment</th><th scope="col">CurrentRSI(years)</th><th scope="col">3-YearRSI(years)</th><th scope="col">10-YearRSI(years)</th></tr>
+</thead>
+<tbody>
+<tr><td rowspan="3">1</td><td rowspan="3">Primary</td><td rowspan="3">3.6</td><td rowspan="3">3.2</td><td rowspan="3">2.3</td><td>Maintenance</td><td>0</td><td>0</td><td>N/A</td></tr>
+<tr><td>Rehabilitation</td><td>6</td><td>3</td><td>N/A</td></tr>
+<tr><td>Reconstruction</td><td>15</td><td>11</td><td>3</td></tr>
+<tr><td rowspan="3">1</td><td rowspan="3">Primary</td><td rowspan="3">3.0</td><td rowspan="3">2.7</td><td rowspan="3">2.1</td><td>Maintenance</td><td>0</td><td>N/A</td><td>N/A</td></tr>
+<tr><td>Rehabilitation</td><td>4</td><td>2</td><td>&lt;1</td></tr>
+<tr><td>Reconstruction</td><td>9</td><td>7</td><td>1</td></tr>
+<tr><td rowspan="3">2</td><td rowspan="3">Primary</td><td rowspan="3">2.8</td><td rowspan="3">2.3</td><td rowspan="3">1.3</td><td>Maintenance</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+<tr><td>Rehabilitation</td><td>3</td><td>2</td><td>N/A</td></tr>
+<tr><td>Reconstruction</td><td>8</td><td>3</td><td>0</td></tr>
+<tr><td rowspan="3">3</td><td rowspan="3">Secondary</td><td rowspan="3">3.4</td><td rowspan="3">3.1</td><td rowspan="3">2.5</td><td>Maintenance</td><td>0</td><td>0</td><td>N/A</td></tr>
+<tr><td>Rehabilitation</td><td>6</td><td>4</td><td>2</td></tr>
+<tr><td>Reconstruction</td><td>15</td><td>12</td><td>6</td></tr>
+<tr><td rowspan="3">4</td><td rowspan="3">Secondary</td><td rowspan="3">2.9</td><td rowspan="3">2.7</td><td rowspan="3">2.2</td><td>Maintenance</td><td>1</td><td>N/A</td><td>N/A</td></tr>
+<tr><td>Rehabilitation</td><td>4</td><td>3</td><td>1</td></tr>
+<tr><td>Reconstruction</td><td>10</td><td>8</td><td>4</td></tr>
+<tr><td rowspan="3">5</td><td rowspan="3">Tertiary</td><td rowspan="3">3.2</td><td rowspan="3">3.0</td><td rowspan="3">2.6</td><td>Maintenance</td><td>3</td><td>2</td><td>0</td></tr>
+<tr><td>Rehabilitation</td><td>6</td><td>4</td><td>2</td></tr>
+<tr><td>Reconstruction</td><td>15</td><td>13</td><td>7</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-notes">Notes: N/A = Not applicable.</p>
+
+<p><em>Source: Pavement Remaining Service Interval Implementation Guidelines, Table 5.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 25–26), Ch. 4 (pp. 36–51)</small></p>
+<p>To execute the selected PHT analysis option the agency must marshal a suite of data and field‑testing resources and follow a disciplined collection schedule. Core inventory inputs—pavement age since construction or the most recent asphalt overlay—are drawn from the agency’s pavement management system or, where gaps exist, from construction records. Layer‑type, thickness and material property information is likewise extracted from the same databases. Climate variables are imported from the National Climatic Data Center, and traffic volumes are supplied by existing traffic‑count databases. For network‑wide roughness, a high‑speed inertial profiler equipped with multiple front‑mounted laser sensors and wheel‑path accelerometers is deployed; IRI measurements are taken annually across the entire system, while a supplemental roughness‑to‑performance correlation (PSR) is captured on a two‑year cycle. Cracking and rutting are recorded each year using an automated video‑imaging system and a laser‑based rutting sensor, ensuring that distress data are available for every segment. Structural response is assessed with a falling‑weight deflectometer on a biennial schedule, with measurements spaced at one‑mile (1.61 km) intervals to evaluate joint load‑transfer efficiency. When layer‑property data are missing, the agency can augment the FWD survey with ground‑penetrating radar to obtain the necessary sub‑surface information for project‑level analyses. This combination of database extraction, annual roughness and distress surveys, and biennial deflection testing satisfies the input requirements for the expectancy performance curves that drive the PHT analysis. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the inertial road profilers used to measure IRI, RN, and other roughness indices.</p>
+<!-- concept-compliance:begin fig=d59d6558 n=2 -->
+<figure class="cmp-figure" id="cmp-pht-analysis-for-pavement-condition-assessment-2">
+<img src="assets/pht-analysis-for-pavement-condition-assessment/d59d6558f9766379b64157e992aea8cdc765358599933800b4c621ee4d74deea.jpg" alt="Four yellow vans equipped with inertial road profilers used to measure pavement roughness.">
+<figcaption>Photo. Inertial road profilers used to measure IRI, RN, and other roughness indices. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a fleet of four yellow vans equipped with roof-mounted sensor arrays, which are the inertial road profilers used to measure pavement roughness.</p>
+<p><small>[1] — Ch. 4 (pp. 38–43)</small></p>
+<h2 id="outcomes-and-follow-up">Outcomes and follow-up</h2>
+<p>Success for PHT analysis is realized when the agency’s treatment selection consistently allocates repair resources using a best‑first approach that targets the lowest life‑cycle cost (LCC) or an equivalent optimization metric, rather than a worst‑first strategy. In practice this means that for each network segment a LCC evaluation identifies the construction or maintenance strategy with the minimum LCC while honoring condition thresholds that mandate reconstruction for severely cracked or rough pavements—specifically, segments with more than 25 % reflection cracking or an IRI exceeding 250 in/mi are limited to reconstruction. Success is measured by the extent to which network‑level condition forecasts and project‑level decisions produce lower overall LCC, keep expenditures within the agency’s budget and other constraints, and demonstrably postpone the need for costly rehabilitation. Additional measurement criteria include confirming that the selected strategy for each segment corresponds to the minimum LCC result, that the treatment schedule each year reflects the agency’s prioritization based on AADT and truck percentage, and that the timing of corrective treatments occurs while pavement condition remains favorable enough to extend the interval before major reconstruction. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 32–33), Ch. 4 (p. 39)</small></p>
+<!-- concept-tabular:begin section=reference-tables -->
+
+<h2 id="reference-tables">Reference tables</h2>
+<!-- concept-tabular:begin key=1a57ff0f src=fhwa-hrt-13-050::tab:6 -->
+<p>The table below specifies the construction trigger thresholds for various pavement distress indicators and treatment types. It relates to the section <a href="#alternatives">Alternatives</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pht-analysis-for-pavement-condition-assessment-5-cap" tabindex="0"><table class="ct-table" id="ct-pht-analysis-for-pavement-condition-assessment-5" aria-describedby="ct-pht-analysis-for-pavement-condition-assessment-5-sum">
+<caption id="ct-pht-analysis-for-pavement-condition-assessment-5-cap">Construction trigger-threshold limits matrix.</caption>
+<thead>
+<tr><th scope="col">ConstructionEvent</th><th scope="col">Transverse Cracking (Percent Area)</th><th scope="col">Transverse Joint Faulting, inches (mm)</th><th scope="col">IRI, inches/mi (m/km)</th><th scope="col">EffectivePCCThicknessRatio</th><th scope="col">FN</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Do nothing</th><td>0</td><td>&lt;0.05(&lt; 1.27)</td><td>&lt; 90 (&lt; 1.42)</td><td>&gt; 0.95</td><td>&gt; 60</td></tr>
+<tr><th scope="row">Preventive maintenance</th><td>&gt;0-1</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+<tr><th scope="row">Corrective maintenance</th><td>1-3</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+<tr><th scope="row">Diamond grinding</th><td>N/A</td><td>0.05-0.10(1.272.54)</td><td>90-120(1.421.89)</td><td>N/A</td><td>4060</td></tr>
+<tr><th scope="row">Grooving</th><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>&lt; 40</td></tr>
+<tr><th scope="row">CPR</th><td>3-5</td><td>N/A</td><td>N/A</td><td>0.950.85</td><td>N/A</td></tr>
+<tr><th scope="row">Ultra-thin PCC overlay</th><td>5-10</td><td>0.100.15(2.54-3.81)</td><td>120175(1.89-2.76)</td><td>0.850.75</td><td>N/A</td></tr>
+<tr><th scope="row">PCC overlay</th><td>10-15</td><td>0.150.25(3.816.35)</td><td>175250(2.763.94)</td><td>0.750.65</td><td>N/A</td></tr>
+<tr><th scope="row">Removal and replacement of PCC</th><td>1525</td><td>&gt;0.25(&lt; 6.35)</td><td>&gt;250(&gt; 3.94)</td><td>0.650.50</td><td>N/A</td></tr>
+<tr><th scope="row">Removal and replacement of pavement</th><td>&gt; 25</td><td>N/A</td><td>N/A</td><td>&lt; 0.50</td><td>N/A</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pht-analysis-for-pavement-condition-assessment-5-sum">Rows list construction events, columns give threshold limits for various pavement conditions.</p>
+<p class="ct-notes">Notes: N/A = Not applicable.</p>
+
+<p><em>Source: Pavement Remaining Service Interval Implementation Guidelines, Table 6.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:end section=reference-tables -->
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">G. E. Elkins, G. R. Rada, J. L. Groeger, and B. Visintine, &quot;Pavement Remaining Service Interval Implementation Guidelines,&quot; AMEC Environment and Infrastructure, Inc., Rep. FHWA-HRT-13-050, 2013.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

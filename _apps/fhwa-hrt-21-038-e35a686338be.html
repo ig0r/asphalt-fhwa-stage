@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTE: Long-Term Pavement Performance Information Management System User Guide (fhwa-hrt-21-038, p. 68; PDF p. 82)</title>
+<style>:root{--fg:#1f2328;--bg:#fff;--muted:#57606a;--border:#d0d7de;--table-border:#8c959f;--chip:#f6f8fa;
+--accent:#0969da;--link:#0969da;--error:#b3261e}
+@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--bg:#0d1117;--muted:#8b949e;--border:#30363d;
+--table-border:#6e7681;--chip:#161b22;--accent:#2f81f7;--link:#58a6ff;--error:#ff7b72}}
+body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:46rem;padding:1rem;color:var(--fg);
+background:var(--bg)}
+.miniapp h1{margin:0 0 .35rem;font-size:1.25rem}
+.miniapp small{display:block;color:var(--muted)}[hidden]{display:none!important}
+/* Mini-app block; uses the wiki page's own CSS variables. */
+.miniapp { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 6px;
+  background: var(--chip); padding: .9rem 1.1rem 1rem; margin: 1.4rem 0 1.8rem; }
+.miniapp h3 { margin: 0 0 .35rem; font-size: 1rem; color: var(--fg); }
+.miniapp-kicker { margin: 0 0 .15rem; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.miniapp-formula { margin: .4rem 0 .6rem; font-size: 1.15rem; }
+.miniapp-formula var, .miniapp output var { font-family: Georgia, "Times New Roman", serif; }
+.miniapp-sqrt { border-top: 1.5px solid currentColor; padding-top: 1px; }
+.miniapp form { margin: .5rem 0 .4rem; }
+.miniapp label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .2rem; }
+.miniapp input { font: inherit; padding: .4rem .55rem; border: 1px solid var(--table-border);
+  border-radius: 4px; background: var(--bg); color: var(--fg); }
+.miniapp input { width: 9rem; }
+.miniapp input[aria-invalid="true"] { border-color: #b3261e; }
+.miniapp :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.miniapp-error { color: #b3261e; font-size: .85rem; margin: 0; min-height: 1em; }
+.miniapp output { display: block; margin-top: .3rem; }
+.miniapp output > span { display: block; }
+.miniapp-result { font-size: 1.15rem; font-weight: 700; }
+.miniapp-alt { font-weight: 400; color: var(--muted); font-size: .95rem; }
+.miniapp-steps { font-size: .85rem; color: var(--muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
+.miniapp-range { font-size: .85rem; margin-top: .35rem; }
+.miniapp-range-within::before { content: "\2713  "; }
+.miniapp-range-below::before, .miniapp-range-above::before { content: "\26A0  "; }
+.miniapp details { margin-top: .7rem; font-size: .85rem; color: var(--muted); }
+.miniapp details summary { cursor: pointer; }
+.miniapp dl { margin: .4rem 0; display: grid; grid-template-columns: max-content 1fr; gap: .2rem .7rem; }
+.miniapp dt { font-weight: 700; color: var(--fg); }
+.miniapp dd { margin: 0; }
+.miniapp-error{color:var(--error)}.miniapp input[aria-invalid="true"]{border-color:var(--error)}
+html.fc-embedded,html.fc-embedded body{height:auto}.fc-embedded .fck-page{display:none}
+
+/* FR-MH-21.2: formula-block display math (md->html reverse builder; per-page inject) */
+div.fc-math { overflow-x: auto; margin: 1rem 0; }
+
+/* FR-MH-21.13: a calculator's symbols table in its named scroll region (md->html reverse builder) */
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+</style></head>
+<body><main>
+<section class="miniapp" data-miniapp="fhwa-hrt-21-038-e35a686338be" aria-labelledby="fck-title">
+<p class="miniapp-kicker fck-page">Calculator</p>
+<h1 id="fck-title" class="fck-page"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="LTE"><mrow><mi>L</mi><mi>T</mi><mi>E</mi></mrow></math>, load transfer efficiency, percent</h1>
+<div class="fck-page">
+<div class="miniapp-formula">
+<div class="fc-math" role="region" aria-label="Formula 1" tabindex="0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" alttext="L T E = \frac { d _ { u } } { d _ { l } } * 100 \%"><mrow><mi>L</mi><mi>T</mi><mi>E</mi><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>d</mi><mrow><mi>u</mi></mrow></msub></mrow><mrow><msub><mi>d</mi><mrow><mi>l</mi></mrow></msub></mrow></mfrac><mo>&#x0002A;</mo><mn>100</mn><mi>&#x00025;</mi></mrow></math></div>
+</div>
+<p>The formula computes load transfer efficiency, expressed as a percentage, using the peak measured deflection on the unloaded side of the joint or crack and the peak measured deflection on the loaded side. As the peak measured deflection on the unloaded side grows, the load transfer efficiency rises. As the peak measured deflection on the loaded side grows, the load transfer efficiency falls.</p>
+<div class="table-scroll" role="region" aria-labelledby="tbl-cap-1" tabindex="0"><table class="fc-symbols">
+<caption id="tbl-cap-1">Symbols: Load transfer efficiency from peak deflections (Long-Term Pavement Performance Information Management System User Guide, p. 68)</caption>
+<tr><th scope="col">Symbol</th><th scope="col">Meaning</th><th scope="col">Unit</th><th scope="col">Role</th><th scope="col">Value or range</th></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="LTE"><mrow><mi>L</mi><mi>T</mi><mi>E</mi></mrow></math></td><td>load transfer efficiency, percent.</td><td>percent</td><td>output</td><td></td></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_u"><mrow><msub><mi>d</mi><mi>u</mi></msub></mrow></math></td><td>peak measured deflection on the unloaded side of the joint or crack.</td><td>not stated near this formula</td><td>input</td><td></td></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_l"><mrow><msub><mi>d</mi><mi>l</mi></msub></mrow></math></td><td>peak measured deflection on the loaded side of the joint or crack.</td><td>not stated near this formula</td><td>input</td><td></td></tr>
+</table></div>
+<p><small>Long-Term Pavement Performance Information Management System User Guide — p. 68; PDF p. 82</small></p>
+<p>See also:</p>
+<ul>
+<li><a href="../fwd-data-calibration-and-error-resolution.html#eq-fhwa-hrt-21-038-e35a686338be">FWD Data Calibration and Error Resolution</a></li>
+<li><a href="../nondestructive-structural-evaluation.html#eq-fhwa-hrt-21-038-e35a686338be">Nondestructive Structural Evaluation</a></li>
+</ul>
+</div>
+<p class="miniapp-units">The result is in percent; the units of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_u"><mrow><msub><mi>d</mi><mi>u</mi></msub></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_l"><mrow><msub><mi>d</mi><mi>l</mi></msub></mrow></math> are not stated near this formula.</p>
+<form hidden>
+<p><label for="fck-in-0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_u"><mrow><msub><mi>d</mi><mi>u</mi></msub></mrow></math>, peak measured deflection on the unloaded side of the joint or crack.</label>
+<input id="fck-in-0" type="number" inputmode="decimal" step="any" required data-name="d_u" data-error="Enter a number for d_u." aria-describedby="fck-err"></p>
+<p><label for="fck-in-1"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_l"><mrow><msub><mi>d</mi><mi>l</mi></msub></mrow></math>, peak measured deflection on the loaded side of the joint or crack.</label>
+<input id="fck-in-1" type="number" inputmode="decimal" step="any" required data-name="d_l" data-error="Enter a number for d_l." aria-describedby="fck-err"></p>
+</form>
+<p class="miniapp-error" id="fck-err" aria-live="polite"></p>
+<output for="fck-in-0 fck-in-1" aria-live="polite" hidden>
+<span class="miniapp-result"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="LTE"><mrow><mi>L</mi><mi>T</mi><mi>E</mi></mrow></math> = <span data-fck="value"></span> percent</span>
+</output>
+<p class="miniapp-error" id="fck-selftest" role="alert" hidden>This calculator failed its self-check: it does not reproduce its test values, so it shows no result.</p>
+<div class="fck-page"><p>Used on:</p><ul>
+<li><a href="../fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li>
+<li><a href="../nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a></li>
+</ul></div>
+</section>
+</main>
+<script>(function () {
+  "use strict";
+  var VECTORS = [{"inputs": {"d_l": 7.874197798467257, "d_u": 4.69043186349336}, "accept": [59.56710739112927, 59.56710751026348], "criterion": null}, {"inputs": {"d_l": 0.6213302359446097, "d_u": 0.2358777200724352}, "accept": [37.963341584037366, 37.963341659964044], "criterion": null}, {"inputs": {"d_l": 1.0698859921008248, "d_u": 0.5657608904315984}, "accept": [52.880483906038556, 52.88048401179952], "criterion": null}];
+  function bad() { throw new RangeError("outside the formula's domain"); }
+  function div(a, b) { return b === 0 ? bad() : a / b; }
+  function pow(a, b) {
+    if (b === 0 || a === 1 || (a === -1 && (b === Infinity || b === -Infinity))) return 1;
+    if ((a === 0 && b < 0 && isFinite(b)) || (a < 0 && isFinite(a) && isFinite(b) && b !== Math.floor(b))) bad();
+    var r = Math.pow(a, b);
+    return !isFinite(r) && isFinite(a) && isFinite(b) ? bad() : r;
+  }
+  function sqrt(x) { return x < 0 ? bad() : Math.sqrt(x); }
+  function ln(x) { return x <= 0 ? bad() : Math.log(x); }
+  function log10(x) { return x <= 0 ? bad() : Math.log10(x); }
+  function exp(x) { var r = Math.exp(x); return !isFinite(r) && isFinite(x) ? bad() : r; }
+  function min() { var m = arguments[0]; for (var i = 1; i < arguments.length; i++) if (arguments[i] < m) m = arguments[i]; return m; }
+  function max() { var m = arguments[0]; for (var i = 1; i < arguments.length; i++) if (arguments[i] > m) m = arguments[i]; return m; }
+  function guarded(f) { try { var x = f(); return isFinite(x) ? x : null; } catch (e) { return null; } }
+  function compute(v) {
+    var value = guarded(function () { return (div(v["d_u"], v["d_l"]) * (100.0)); });
+    if (value === null) return {value: null, criterion: null};
+    return {value: value, criterion: null};
+  }
+  function selfTest() {
+    var failed = VECTORS.filter(function (t) {
+      var r = compute(t.inputs);
+      return r.value === null || r.value < t.accept[0] || r.value > t.accept[1] || r.criterion !== t.criterion;
+    }).length;
+    return {total: VECTORS.length, failed: failed};
+  }
+  globalThis.FCK_APP = {compute: compute, vectors: VECTORS, selfTest: selfTest};
+  if (typeof document === "undefined") return;
+  var root = document.querySelector("[data-miniapp]"), form = root.querySelector("form");
+  var fields = root.querySelectorAll("input[data-name]"), err = root.querySelector(".miniapp-error");
+  var out = root.querySelector("output"), shown = root.querySelector('[data-fck="value"]');
+  var crit = root.querySelector('[data-fck="criterion"]');
+  function update() {
+    var v = {}, bad = null;
+    fields.forEach(function (f) {
+      var x = f.value === "" ? NaN : Number(f.value), lo = f.getAttribute("data-low");
+      var wrong = !isFinite(x) || (lo !== null && (x < Number(lo) || x > Number(f.getAttribute("data-high"))));
+      if (wrong) f.setAttribute("aria-invalid", "true"); else f.removeAttribute("aria-invalid");
+      if (wrong && bad === null) bad = f;
+      v[f.getAttribute("data-name")] = x;
+    });
+    var r = bad === null ? compute(v) : null;
+    err.textContent = bad !== null ? bad.getAttribute("data-error") :
+      r.value === null ? "No result for these values (outside the formula's domain)." : "";
+    out.hidden = failed || r === null || r.value === null;
+    if (out.hidden) return;
+    shown.textContent = r.value.toLocaleString("en-US", {maximumSignificantDigits: 6});
+    if (crit) {
+      crit.hidden = r.criterion === null;
+      crit.className = "miniapp-range miniapp-range-" + (r.criterion ? "within" : "below");
+      crit.textContent = crit.getAttribute(r.criterion ? "data-met" : "data-unmet");
+    }
+  }
+  var failed = selfTest().failed > 0;
+  if (failed) document.getElementById("fck-selftest").hidden = false;
+  else root.setAttribute("data-selftest", "passed");
+  form.hidden = false;
+  form.addEventListener("input", update);
+  form.addEventListener("submit", function (e) { e.preventDefault(); update(); });
+  if (window.self === window.top) return;
+  var doc = document.documentElement, main = document.querySelector("main"), box = document.createElement("div");
+  doc.classList.add("fc-embedded");
+  while (main.firstChild) box.appendChild(main.firstChild);
+  main.parentNode.replaceChild(box, main);
+  root.removeAttribute("aria-labelledby");
+  var last = null;
+  function post() {
+    var h = Math.ceil(doc.getBoundingClientRect().height);
+    if (h !== last) { last = h; window.parent.postMessage({type: "fc-calc-height", height: h}, "*"); }
+  }
+  window.addEventListener("load", post);
+  if (typeof ResizeObserver === "function") new ResizeObserver(post).observe(doc);
+})();
+</script>
+</body></html>

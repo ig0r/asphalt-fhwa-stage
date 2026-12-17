@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProQual Data Entry Procedures</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html" class="active" aria-current="page">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><span class="crumb-sep">›</span><span class="crumb-current">ProQual Data Entry Procedures</span></nav>
+<article><h1>ProQual Data Entry Procedures</h1>
+<div class="meta"><div class="part-of">Part of: <a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a> <span class="edge edge-taxonomic" title="ProQual Data Entry Procedures is a topic under Data Quality Control for LTPP Profile Data.">is-subtopic-of</span></div><div class="edge-reading">ProQual Data Entry Procedures is a topic under Data Quality Control for LTPP Profile Data.</div><div><a class="tag" href="index.html?q=proqual">proqual</a><a class="tag" href="index.html?q=data-entry-procedures">data-entry-procedures</a><a class="tag" href="index.html?q=header-information">header-information</a><a class="tag" href="index.html?q=form-ds-8">form-ds-8</a><a class="tag" href="index.html?q=equipment-parameters">equipment-parameters</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>ProQual Data Entry Procedures are a standardized, quality‑controlled workflow for entering every field observation and Dipstick® measurement from longitudinal and transverse pavement surveys into the ProQual database, ensuring that data are accurate, complete, and uniformly formatted [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The process obliges the operator to assign one of four condition categories (V.GOOD, GOOD, FAIR, POOR) based on observed distress, record full header information—including equipment serial and model numbers, crew initials, environmental conditions, and pavement temperature—and confirm that the instrument passes pre‑ and post‑measurement zero and calibration checks while meeting a prescribed closure‑error limit [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Once entered, the software calculates ride‑quality indices such as IRI, RMSVA, and slope variance, flags any IRI change exceeding ten percent, spikes, or non‑horizontal summed profiles for investigation, and routes non‑conforming data to FHWA and the LTPP Technical Services Support Contractor for further review [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#test-methods-and-procedures">Test methods and procedures</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a>, <a href="#ref-2">Distress Identification Manual for the Long-Term Pavement Performance Program (Fourth Revised Edition) (2003)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>The ProQual data‑entry procedures are used to evaluate and control the performance characteristic of pavement condition by requiring the operator to assign one of four standardized condition categories—V.GOOD, GOOD, FAIR, or POOR—based on observed surface distress severity ranging from no visible distress to medium‑to‑high severity distresses such as rutting, cracking, patching, and potholes [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. This standardized condition rating captures the material‑level state of the pavement and provides a consistent performance metric for later analysis [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. In addition to condition, the procedures control the measurement process for longitudinal Dipstick® profiles by mandating that the instrument pass both pre‑ and post‑measurement checks and that the resulting profile meet a prescribed closure‑error limit [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The data entry also requires verification that roughness metrics such as the International Roughness Index (IRI), RMSVA, and slope variance are consistent with prior surveys, and any wheel‑path IRI deviation exceeding ten percent must be investigated [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Operators must review any spikes in the profile data and consider operator comments to determine whether the spike reflects a valid measurement or an error [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. For transverse Dipstick® profiles, the same closure‑error verification is applied, and rut depths are computed for each wheel path across transverse locations, with the results documented in a rut report [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. When the closure‑error limit is not satisfied, the data set is required to be forwarded to the FHWA and a copy sent to the LTPP Technical Services Support Contractor for further review [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 141–142), Ch. 5 (pp. 165–175); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 149–151)</small></p>
+<p>The ProQual Data Entry Procedures are established to ensure that every piece of information entered into the ProQual system—whether header fields on the Transverse Profile Data Collection form, longitudinal or transverse Dipstick measurements, or associated metadata—is recorded accurately, completely, and in a uniform format [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. To meet this requirement the procedures mandate that operators follow prescribed guidelines for each field, employ standardized codes, formats, and condition descriptors, and verify that equipment identifiers, dates, times, run lengths and environmental conditions are correctly entered [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The workflow also requires confirmation that the Dipstick instrument passes both pre‑ and post‑measurement checks and that the resulting data satisfy the defined closure‑error limits, thereby preventing the introduction of entry errors that could degrade the integrity of the database [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. A specific quality‑control threshold is applied to the International Roughness Index and wheel‑path comparisons, where any change greater than ten percent for a wheel path must be investigated, and any unexplained spikes must be examined for possible entry errors [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. When the summed profile plot is not horizontal, when closure‑error limits are not met, or when spikes suggest incorrect entry, the data are required to be re‑examined, corrected, or reported to FHWA to maintain reliable rut‑depth calculations and accurate profile comparisons [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. By enforcing these checks and consistent entry practices, the procedures address the potential problem of data‑entry errors that would otherwise compromise the quality and reliability of the ProQual database and downstream reporting [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 141–142), Ch. 5 (pp. 165–175); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 149–151)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The ProQual data‑entry procedures are used for any pavement survey in which the surface is classified as asphalt concrete (A‑CC) or Portland‑cement concrete (P‑CC) and therefore apply to all asphalt‑surfaced and concrete‑surfaced pavement components [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. They are required for projects involving new construction, rehabilitation, or routine monitoring of those pavement types, regardless of the climate or specific construction method employed [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Both longitudinal and transverse Dipstick® profiles must be entered for any road segment, and the required header information includes the pavement condition recorded using the four predefined categories very good, good, fair, or poor [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. For the Transverse Profile form, the guidance is directed specifically to asphalt‑concrete surfaces because transverse profile measurements are generally not performed on Portland‑cement concrete sections, although the same condition categories are used [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Thus the entry protocol is relevant to asphalt‑surfaced pavement components under any observed condition state that falls within those four categories, and it remains applicable regardless of the project condition [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 141–142), Ch. 5 (pp. 165–175); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 149–151)</small></p>
+<h2 id="test-methods-and-procedures">Test methods and procedures</h2>
+<p>Before any data are entered into ProQual, the operator must complete the required pre‑operational checks on the Face Dipstick® system. For a transverse run the operator opens the Transverse Profile Data Collection form (DS‑8), selects Manual → Transverse from the main menu, creates or selects the site, and clicks the Insert Data Set (+) icon. The header that follows must contain the state or province code, the four‑digit LTPP Section ID, the collection date and military‑time, the Dipstick® serial number (a five‑digit identifier) and model number (1500 for manual units, 2000 for automated units, with 2200 also accepted for automated units), the initials of the operator and recorder, the site type (GPS or SPS), a sequential visit identifier, the surface type (A‑CC or P‑CC), the pavement condition entered in capital letters as V.GOOD, GOOD, FAIR or POOR, the road name, lane designation (Outside or Inside), cardinal direction, cloud condition (CLEAR, P. CLOUDY, CLOUDY), the pavement temperature measured in degrees Celsius with an infrared device, a weather comment chosen from the built‑in list, the units (mm), the number of readings, and any operator or run‑end comments. For longitudinal runs the operator selects Manual → Longitudinal, uses the default 304.8 mm sample interval, enters the Dipstick® model and serial number, the collection date and time, the site‑specific descriptors from form DS‑1, and records the run length as 152.4 m, which cannot be altered after saving. After the header is saved, the operator documents pre‑ and post‑measurement zero and calibration checks on form DS‑7 for transverse runs and on the series of forms DS‑2 through DS‑6 for longitudinal runs, and confirms that the closure‑error limit has been satisfied. The raw wheel‑path readings are then entered, summed, and filtered with the Surface Dynamics upper‑wavelength cut‑off filter, the same filter employed in the K.J. Law T‑6600 profilers. The resulting profile is analyzed to compute the International Roughness Index, RMSVA, and slope variance, and any IRI change greater than ten percent must be investigated. The analyst reviews the graphical “Sum” plot to verify that it appears as a horizontal line, assigns an RCO code and accompanying notes, creates the required IMS export (RIMS) files, submits the data to the FHWA, and finally backs up all files in accordance with directive GO‑41. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 141–142), Ch. 5 (pp. 165–175); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 149–151)</small></p>
+<p>To obtain valid ProQual data entry the Dipstick® instrument must be verified to have passed both a zero check and a calibration check before the field run and again after the run, with the results recorded on form DS‑7. The closure error for each measurement must fall within the acceptable range documented on form DS‑1. The crew responsible for the survey is identified by recording the two‑letter initials of the operator and the recorder in the crew field, confirming that qualified personnel performed the work. Environmental conditions that can influence the results are captured in the header: the cloud condition is entered using one of the predefined values CLEAR, P. CLOUDY, or CLOUDY; the average air temperature measured with the air‑temperature probe before and after the longitudinal Dipstick® measurements is entered; the pavement temperature measured with an infrared device in degrees Celsius is recorded; and a weather comment is selected from the predefined list. All of these environmental entries must be reasonable for the season and consistent with the field forms before the data are saved. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 5 (pp. 165–175)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>ProQual determines where to sample transverse profiles by using the preset station interval of 15.24 m, which defines the longitudinal spacing of each measurement location, and by entering each transverse location separately under the Profiles tab. The quantity of data collected at each location is recorded in the “Tests” field, which reflects the number of readings listed on the field form DS‑8. After entry, the software checks that the summed profile across the edge‑to‑center and return runs forms a horizontal line and that the closure‑error limit is satisfied; if the limit is exceeded the data must be re‑checked and, if still non‑conforming, submitted to FHWA for review. This combination of fixed interval spacing, recorded test count, and closure‑error acceptance criteria governs the sampling locations, quantities, and frequency of testing in ProQual. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 5 (pp. 171–175)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>Acceptability is determined through a combination of categorical visual ratings and quantitative checks. The visual rating is entered in the header as one of four condition categories—V.GOOD, GOOD, FAIR, or POOR—selected according to the observed distress severity. A V.GOOD rating is applied when no distress is visible, GOOD when only low‑severity cracks or minor surface deterioration appear, FAIR when low‑to‑medium severity distresses such as rutting, various cracking types, edge cracking, or patching are present, and POOR when medium‑to‑high severity problems including extensive cracking, rutting, or potholes are evident. The guides do not prescribe explicit numerical limits for the visual categories, relying instead on the field observer’s judgment of distress severity. In addition to the visual condition, the entry must satisfy several numerical criteria documented on form DS‑1, beginning with the closure‑error value, which must fall within the predefined acceptable limit; any deviation beyond that limit requires correction. The recorded ambient temperature must be reasonable for the season and month of the test, and the entry is accepted only if the temperature appears consistent with expected seasonal ranges. The elevation profile plotted for the transverse data set must appear as a smooth, essentially horizontal line; spikes or irregularities indicate potential entry errors that must be investigated. For the International Roughness Index, each wheel‑path measurement must be within ten percent of the value recorded on the previous visit, and any larger discrepancy triggers further investigation. Rut‑depth values at each transverse location must be consistent with one another and with prior data, and any location that deviates markedly prompts a check for entry accuracy. The summed elevation plot and the graphical profile plots for all stations must visually align, showing no large differences or irregularities; when they do align, the data set is considered acceptable. When all of these visual and quantitative standards are met, the work is deemed acceptable; otherwise the data must be re‑checked and corrected before proceeding. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 141–142), Ch. 5 (pp. 165–175); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 149–151)</small></p>
+<p>In ProQual, each transverse profile is checked against the specification by confirming that the summed elevation plot is essentially horizontal and that the closure‑error limit is satisfied; any run that fails the closure limit is flagged for FHWA review. Rut‑depth results are also inspected, and unusually large differences between locations or from prior visits are investigated as indications of unacceptable variability. The procedure therefore evaluates individual results and data consistency, though it does not prescribe a separate lot‑average check. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 5 (pp. 171–175)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>ProQual data entry requires recording a full set of header characteristics for every transverse profile measurement, including the state or province code, the LTPP section identifier, the road name, lane number and traffic direction, as well as the site type and the visit sequence identifier [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The equipment used is identified by entering the dipstick serial and model numbers together with the initials of the operator and the recorder, and the date and military‑time of the test are also captured [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Personnel and crew information such as crew identifiers are entered to link the measurement to the responsible team [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Pavement surface information is documented by selecting the surface type and rating the surface condition on the scale from V.GOOD through POOR, and the pavement temperature is recorded in degrees Centigrade using an infrared device or the average of air‑temperature probe readings taken before and after the run [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Weather conditions are logged by noting cloud cover and providing any additional weather comments that may affect the measurement [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Before profile values are saved, the dipstick run must pass pre‑ and post‑measurement zero and calibration checks and meet the prescribed closure‑error limit, ensuring the raw data are reliable [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The software then computes ride‑quality indices such as IRI, RMSVA and slope variance, reviews the profile for spikes, and compares the current indices with those from previous visits, flagging any change greater than ten percent for further review [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Consistency of profile shapes across stations and comparable rut depths between wheel paths are also verified, and any deviations trigger correction before the data are uploaded [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. After this review an RCO code and an accompanying note are assigned, completing the documentation of production and construction variables for quality monitoring [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 141–142), Ch. 5 (pp. 165–175); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 149–151)</small></p>
+<p>The procedure calls for immediate process adjustment or additional testing whenever the quality checks reveal any of several defined anomalies. A failure of the Dipstick measurement to pass both its pre‑ and post‑measurement checks, or a closure‑error that exceeds the prescribed limit, must trigger a review of the entered values. Likewise, if the computed International Roughness Index for a wheel path differs by more than ten percent from the previous visit, the operator must investigate the cause. Unexplained spikes or a summed profile that is not a flat line in the elevation plot, as well as any station profile that deviates noticeably from neighboring stations, are also indicators that the data may have been entered incorrectly and require re‑examination. Rut‑depth values that are markedly different from other locations or from prior measurements, and any temperature or other field observations that appear unreasonable, similarly demand verification. When major profile differences are observed without a clear explanation, the operator should correct any data‑entry errors and, if the discrepancy cannot be resolved, submit the paper copies of the profiles to the appropriate RSC personnel or FHWA for further review. In all of these cases the operator must investigate, correct the data, and, when necessary, initiate additional testing. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates a spike in profile data, which is one of the anomalies that requires investigation and correction.</p>
+<!-- concept-compliance:begin fig=9def0321 n=1 -->
+<figure class="cmp-figure" id="cmp-proqual-data-entry-procedures-1">
+<img src="assets/proqual-data-entry-procedures/9def03213a828ea75d30206404bec66de421ff47849a2594bca7861384a5b1a4.jpg" alt="Line chart of pavement elevation versus station showing a data spike in Run 4." aria-describedby="cmp-proqual-data-entry-procedures-1-ld">
+<figcaption>Graph showing a spike in profile data where Run 4 deviates significantly from other runs. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-proqual-data-entry-procedures-1-ld" hidden>
+<p>Line chart plotting Elevation in millimeters against Station in meters. The vertical axis ranges from -15 to 25 mm, and the horizontal axis ranges from 0.0 to 140.0 m. Five data series are plotted: Run 1 (dark blue), Run 2 (magenta), Run 3 (red), Run 4 (cyan), and Run 5 (purple).</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>Line chart plotting Elevation in millimeters against Station in meters. The vertical axis ranges from -15 to 25 mm, and the horizontal axis ranges from 0.0 to 140.0 m. Five data series are plotted: Run 1 (dark blue), Run 2 (magenta), Run 3 (red), Run 4 (cyan), and Run 5 (purple).</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a multi-run plot of pavement profile data, illustrating a scenario where one run (Run 4) exhibits a large, anomalous elevation spike compared to the consistent results of the other runs. This visualizes the detection of &ldquo;Spikes in Profile Due to Equipment Problems&rdquo; which are identified by comparing multiple profile runs at a section. The plot demonstrates the use of the multi-run plot option in ProQual to compare data from repeat runs, a necessary step to identify these anomalies before data entry.</p>
+<p><small>[1] — Ch. 5 (pp. 165–175)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>ProQual data entry procedures require that each inspection record confirm that the Dipstick instrument successfully completed its pre‑ and post‑measurement zero and calibration checks, and that the resulting closure error falls within the prescribed limit. The record must also capture the full header set, including collection date and time, equipment model and serial number, road name, site type, visit identifier, lane, direction, crew, weather and surface conditions, as well as the transverse profile readings for every edge‑to‑center and return run. The raw survey readings entered from forms DS‑2 through DS‑6 are stored in the Profiles sheet, and from these the derived ride‑index values such as IRI, RMSVA and slope variance are calculated. Sampling details are entered by recording the fixed sample interval of 304.8 mm and the test‑section run length, normally 152.4 m, together with the equipment identification. After entry the profiles are checked against the closure‑error threshold and a rut‑depth analysis is performed, with the resulting rut depths recorded in the Rut Report. When any discrepancy is identified—such as a closure‑error violation, a non‑horizontal sum plot, spikes in the data, an IRI change exceeding ten percent, or unexpected rut depths—corrective actions are triggered. These actions include re‑checking the data entry, investigating the source of the error, assigning the appropriate RCO code and comment, correcting any upload errors, backing up all files, and, if the limits remain unmet, submitting the data to FHWA for review. Operator, run‑end and RCO comments are also entered to document observations and the steps taken to resolve the issue. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 5 (pp. 165–175)</small></p>
+<p>Quality records are first entered into ProQual with complete header and profile data. After entry, the analyst runs the Verify Profiles check to confirm that the closure‑error limit has been satisfied; any run that fails this limit is reported to FHWA and copied to the LTPP Technical Services Support Contractor. When the data meet the closure requirement, the analyst generates a Site Summary Report, which presents the computed IRI, spike count, RMSVAs, Mays output and slope variance for the run. The report is used to assign an RCO Code in accordance with the guidelines of section 5.4 and to record an RCO Note for each profile run. The analyst then creates the RIMS upload files by executing the IMS Export function and submits those files to the responsible RSC personnel for review and upload to the LTPP PPDB. Review of the quality record continues with a comparison of the current IRI, rut‑depth and profile results against those from the previous visit; if the IRI difference for a wheel path exceeds ten percent, the cause is investigated and documented. Operator comments, run‑end comments and any RCO notes are preserved as part of the record. Acceptance of the run is supported by confirming that IRI differences remain within the defined ten‑percent limit and by documenting any corrective actions required. The retained records provide a documented baseline that can be used for trend analysis and future performance evaluation, ensuring that the data are available for backup, later review and ongoing assessment of pavement condition. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 5 (pp. 165–175)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li><li id="ref-2">J. S. Miller and W. Y. Bellinger, &quot;Distress Identification Manual for the Long-Term Pavement Performance Program (Fourth Revised Edition),&quot; Office of Infrastructure Research and Development, Federal Highway Administration, Rep. FHWA-RD-03-031, 2003.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

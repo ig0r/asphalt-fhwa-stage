@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistical Equivalence in Cracking Assessment</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html" class="active" aria-current="page">Statistical Equivalence in Cracking Assessment</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><span class="crumb-sep">›</span><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><span class="crumb-sep">›</span><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><span class="crumb-sep">›</span><span class="crumb-current">Statistical Equivalence in Cracking Assessment</span></nav>
+<article><h1>Statistical Equivalence in Cracking Assessment</h1>
+<div class="meta"><div class="part-of">Part of: <a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a> <span class="edge edge-taxonomic" title="Statistical Equivalence in Cracking Assessment is a topic under High-Speed Cracking Data Collection and Verification.">is-subtopic-of</span></div><div class="edge-reading">Statistical Equivalence in Cracking Assessment is a topic under High-Speed Cracking Data Collection and Verification.</div><div><a class="tag" href="index.html?q=pavement-cracking">pavement-cracking</a><a class="tag" href="index.html?q=statistical-equivalence">statistical-equivalence</a><a class="tag" href="index.html?q=subsection-length">subsection-length</a><a class="tag" href="index.html?q=reference-site-evaluation">reference-site-evaluation</a><a class="tag" href="index.html?q=distress-measurement">distress-measurement</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Statistical equivalence in cracking assessment is a paired‑t testing framework that compares vendor‑derived HPMS Cracking Percent values to ground‑reference ratings to determine whether the two measurements are statistically indistinguishable [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Its purpose is to create a defensible basis for converting distress data into planning, design, maintenance and rehabilitation decisions by confirming that condition‑state classifications and treatment recommendations would not be materially altered [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The approach pairs matched subsections of prescribed length (0.03 mi for asphalt‑concrete and continuously reinforced concrete, 0.05 mi for jointed plain concrete) across at least three reference sites per pavement type, applies equivalence bounds of ±4 % for reference cracking ≤30 % and wider bounds (±10 % or ±7.5 %) for higher values, and requires sample sizes and statistical power (~0.8) with an alpha level between 0.05 and 0.15 to support the equivalence conclusion [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<!-- HIER-DIAGRAM:START -->
+<p><a href="https://highways.dot.gov">FHWA</a> asphalt pavement guides covering <strong>“Statistical Equivalence in Cracking Assessment”</strong> also include the following subtopics: <a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a>.</p>
+<figure class="hier-diagram">
+  <svg class="hd" viewBox="0 0 242 192" width="242" height="192" role="group" aria-label="Concept map: Statistical Equivalence in Cracking Assessment and its subtopics" xmlns="http://www.w3.org/2000/svg">
+    <g class="hd-hub"><rect x="16" y="16" width="210" height="48" rx="6"/><text class="hd-hub-label" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="121" y="32">Statistical Equivalence in</tspan> <tspan x="121" y="48">Cracking Assessment</tspan></text></g>
+    <path class="hd-edge" d="M121 64 V 96 H 121 V 128"/>
+    <g class="hd-child" data-slug="paired-t-test-for-statistical-equivalence-in-cracking-assessment" data-desc="The paired‑t test for statistical equivalence is a standardized procedure that compares a vendor’s HPMS cracking‑percent rating with the agency’s ground‑reference rating on the same 0.03‑mile…"><title>The paired‑t test for statistical equivalence is a standardized procedure that compares a vendor’s HPMS cracking‑percent rating with the agency’s ground‑reference rating on the same 0.03‑mile…</title><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html"><rect x="46" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="121" y="144">Paired t-test for</tspan> <tspan x="121" y="160">Statistical…</tspan></text></a></g>
+  </svg>
+</figure>
+<!-- HIER-DIAGRAM:END -->
+
+<p>The <a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a> serves as the statistical method that executes the paired‑t testing framework by comparing vendor‑derived HPMS Cracking Percent values to ground‑reference ratings on matched subsections. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The procedure calculates the standard deviation of paired differences and applies a two‑one‑sided (TOST) test to verify that the mean difference falls within material‑specific equivalence limits, ensuring that condition‑state classifications and treatment recommendations remain unaltered. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-investigation-objectives">Purpose and investigation objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#existing-information-and-records">Existing information and records</a></li><li><a href="#visual-inspection-and-condition-assessment">Visual inspection and condition assessment</a></li><li><a href="#field-measurements-and-testing">Field measurements and testing</a></li><li><a href="#sampling-and-laboratory-investigation">Sampling and laboratory investigation</a></li><li><a href="#findings-confidence-and-next-actions">Findings, confidence, and next actions</a></li><li><a href="#related-concepts">Related Concepts</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services (2020)</a></div></details>
+<details class="subconcepts-toggle"><summary>Sub-concepts (1)</summary><div class="subconcepts-body"><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></div></details>
+<h2 id="purpose-and-investigation-objectives">Purpose and investigation objectives</h2>
+<p>Statistical equivalence in cracking assessment is used to evaluate the cracking‑percent distress, expressed as the HPMS Cracking Percent, that appears on pavement surfaces. The pavement types considered include asphalt‑concrete, jointed plain concrete, and continuously reinforced concrete. The evaluation relies on ground‑reference ratings collected over defined subsections—0.03 mile for asphalt‑concrete and 0.05 mile for jointed plain concrete—while the overall reference sections for asphalt‑concrete and continuously reinforced concrete must be at least 0.3 mile (1,584 ft) long. The investigation must first verify that the reference sites represent the typical distress types and severity levels encountered by the agency and that they satisfy the required length, composition, and condition‑distribution weighting. It must then determine whether the vendor‑provided HPMS cracking percentages are statistically reliable and statistically indistinguishable from the ground‑reference values. This is accomplished by pairing the vendor and reference ratings for each subsection and applying a paired‑t test formulated for equivalence. The test must assess whether any observed difference exceeds the practical equivalence limits: for reference ratings up to 30 % the acceptable band is ±4 %; for ratings above 30 % the band widens to ±10 % for asphalt‑concrete and continuously reinforced concrete, and a fixed ±7.5 % band is used for jointed plain concrete. The investigation also asks whether a difference of this magnitude would alter the condition‑state classification (Good, Fair, Poor) or change the recommended treatment category. Finally, the analysis must confirm that the sample size, variability, statistical power (approximately 0.8), and acceptable risk (alpha between 0.10 and 0.15 for asphalt‑concrete, 0.05 for concrete) are sufficient to support the equivalence conclusion. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 2. Reference Site Selection an… (p. 39), App. A (pp. 57–63), App. B (pp. 88–98)</small></p>
+<p>Statistical equivalence analysis of cracking‑percent measurements creates a reliable basis for translating distress data into planning, design, maintenance and rehabilitation decisions. By treating each reference section as an independent sample, agencies can assign weights that reflect the relative importance of pavement type and condition, producing a weighted cracking‑percent that mirrors the network mix. The process requires regional reference sites that span low, medium and high crack levels, each evaluated through a highly accurate consensus rating performed by experienced raters under traffic control. At least three such sites per pavement surface type are needed, and the number of reference sites, subsections and weighting criteria are supplied to vendors before surveys. Minimum subsection lengths are prescribed—0.03 mi for asphalt concrete and continuously reinforced pavements and 0.05 mi or ten slabs for jointed concrete—so that vendor‑derived percentages are directly comparable to the ground‑reference values. A paired‑t test is applied, and equivalence is declared when the statistical test shows no significant difference and the observed difference falls within magnitude limits that correspond to condition‑state or treatment‑category thresholds: ±4 % for reference cracking between 0 % and 30 % and ±10 % (or ±7.5 % for concrete) for values above 30 %. When these criteria are satisfied, the vendor data can be used interchangeably with the reference ratings, allowing planners to set condition thresholds, prioritize maintenance, allocate resources, and justify rehabilitation or new construction with confidence. The equivalence limits are chosen to reflect impacts on decision‑support system outputs, and the testing employs an acceptable Type I error rate of 0.10–0.15 with power around 80 %, as illustrated by a p‑value of 0.086 that supports equivalence. If a vendor rating fails to meet the statistical or magnitude criteria, additional investigation or alternative data sources are required before any design or rehabilitation action is taken. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 2. Reference Site Selection an… (pp. 39–54), 3. Ground Reference Rating (p. 47), App. A (pp. 57–63), App. B (pp. 88–94)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>Statistical equivalence testing using paired‑t is appropriate when the pavement being evaluated belongs to the categories represented in the agency’s reference set: asphalt‑concrete (including continuously reinforced concrete) and Portland‑cement concrete in the form of jointed plain concrete. The reference set must contain at least three sections of each pavement type, preferably up to six, each section long enough to provide reliable data—minimum 0.3 mile (1,584 ft) for asphalt‑concrete and continuously reinforced concrete, and minimum 0.5 mile (2,640 ft) or 100 slabs for jointed plain concrete, whichever is greater. Within each section the subsections used for the paired‑t test must be at least 0.03 mile for asphalt‑concrete and continuously reinforced concrete and at least 0.05 mile (or ten slabs) for jointed plain concrete, with roughly ten paired subsections per reference site to give the test sufficient power. The distress metric must be the HPMS cracking percent, and only cracks equal to or greater than 1 mm in width are reported. The subsections should represent the full range of cracking severity normally encountered—low, medium, and high—so that the ground‑reference rating reflects the agency’s typical conditions. Ratings must be produced by uniformly trained raters under traffic‑controlled, controlled conditions, and a highly accurate consensus rating serves as the ground reference for the paired‑t comparison. Equivalence limits are defined by pavement type and by the magnitude of the reference cracking percent. For asphalt‑concrete, when the reference cracking percent is between 0 % and 30 % the acceptable difference is ±4 %; for reference values above 30 % the band widens to ±10 %. For continuously reinforced concrete the band is ±10 % regardless of the reference level. For jointed plain concrete the band is ±7.5 % when the reference rating is around 25 % and may be reduced to ±4 % for lower ratings. When these pavement‑type, material, layer, distress, subsection‑length, sample‑size, and equivalence‑band conditions are satisfied, the paired‑t test can be applied to determine whether a vendor’s cracking‑percent estimate is statistically equivalent to the ground reference, ensuring that condition‑state and treatment decisions would not be materially altered. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=bf852462 src=fhwa-rc-20-005::tab:7 -->
+<p>The table below presents reference site selection and weighting for a fictional agency.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-statistical-equivalence-in-cracking-assessment-1-cap" tabindex="0"><table class="ct-table" id="ct-statistical-equivalence-in-cracking-assessment-1" aria-describedby="ct-statistical-equivalence-in-cracking-assessment-1-sum">
+<caption id="ct-statistical-equivalence-in-cracking-assessment-1-cap">Reference Site Selection and Weighting for Fictional Agency</caption>
+<thead>
+<tr><th scope="col">Reference Site ID</th><th scope="col">Pavement Type</th><th scope="col">HPMS Cracking Percent</th><th scope="col">Site Weight</th><th scope="col">Vendor P Equivalence Results</th><th scope="col">Vendor P Weighted Score</th><th scope="col">Vendor Q Equivalence Results</th><th scope="col">Vendor Q Weighted Score</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">A</th><td>AC</td><td>Good</td><td>2</td><td>EQ</td><td>2</td><td>Not EQ</td><td>0</td></tr>
+<tr><th scope="row">B</th><td>AC</td><td>Fair</td><td>2</td><td>EQ</td><td>2</td><td>EQ</td><td>2</td></tr>
+<tr><th scope="row">C</th><td>AC</td><td>Fair</td><td>1</td><td>EQ</td><td>1</td><td>EQ</td><td>1</td></tr>
+<tr><th scope="row">D</th><td>AC</td><td>Fair</td><td>1</td><td>Not EQ</td><td>0</td><td>EQ</td><td>1</td></tr>
+<tr><th scope="row">E</th><td>AC</td><td>Poor</td><td>1</td><td>EQ</td><td>1</td><td>Not EQ</td><td>0</td></tr>
+<tr><th scope="row">F</th><td>AC</td><td>Poor</td><td>1</td><td>Not EQ</td><td>0</td><td>EQ</td><td>1</td></tr>
+<tr><th scope="row">G</th><td>JPC</td><td>Good</td><td>1</td><td>EQ</td><td>1</td><td>Not EQ</td><td>0</td></tr>
+<tr><th scope="row">H</th><td>JPC</td><td>Fair</td><td>2</td><td>EQ</td><td>2</td><td>EQ</td><td>2</td></tr>
+<tr><th scope="row">I</th><td>JPC</td><td>Poor</td><td>1</td><td>EQ</td><td>1</td><td>EQ</td><td>1</td></tr>
+<tr><th scope="row">TOTAL SCORE</th><td></td><td></td><td></td><td></td><td>10</td><td></td><td>8</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-statistical-equivalence-in-cracking-assessment-1-sum">Rows list reference sites A through I with their pavement type and cracking condition. Columns provide site weights and equivalence results for Vendor P and Vendor Q.</p>
+
+<p><em>Source: Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services, Table 7.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — 2. Reference Site Selection an… (pp. 39–54), 3. Ground Reference Rating (pp. 40–55), App. A (pp. 57–63), App. B (pp. 87–98)</small></p>
+<p>Statistical equivalence testing for cracking assessment using paired‑t tests is constrained by several practical factors. First, the method relies on a pool of qualified raters large enough to characterize the variability of ratings; when only a single rater is available the confidence intervals become unreliable and the test may indicate equivalence even though the underlying measurements are inconsistent. Second, the reference sites used to generate the comparison distribution must reflect the condition spectrum of the agency’s entire network; if the distribution is not representative the paired differences do not capture the true range of cracking percentages. Third, the test assumes a known standard deviation—often taken as roughly 5 % in the absence of better information—and uses this value to set the equivalence limits (±4 %). With only ten paired subsections, achieving a power of about 0.8 requires inflating the significance level to between 0.10 and 0.15, which raises the probability of falsely accepting equivalence. Moreover, the paired‑t approach demands that the short subsections being compared be exactly matched; any mismatch or larger than expected variability reduces power and can mask real differences, allowing a vendor to appear equivalent despite inconsistent results. Because the test only demonstrates a lack of statistically detectable difference rather than practical equivalence, its conclusions become questionable whenever the variability of the paired differences is high, the rater pool is limited, the reference‑site distribution is not aligned, or the sample size is small. In those circumstances a complementary investigation should be pursued—such as expanding the sample size, selecting broader or alternative subdivisions, revisiting the hypothesis formulation, applying a different statistical framework, or conducting direct field verification—to ensure that meaningful differences in HPMS cracking percent are captured. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates an annotated example power curve for the two-sided paired t-test for equivalence.</p>
+<!-- concept-compliance:begin fig=2aaed242 n=1 -->
+<figure class="cmp-figure" id="cmp-statistical-equivalence-in-cracking-assessment-1">
+<img src="assets/statistical-equivalence-in-cracking-assessment/2aaed24253e669039730387e81d9e553cba2539f13a5c4c5c114b16051f43cce.jpg" alt="Power curve showing test power against difference for sample sizes 8 to 16, with equivalence limits at -4 and 4." aria-describedby="cmp-statistical-equivalence-in-cracking-assessment-1-ld">
+<figcaption>Annotated example power curve for two-sided paired t-test for equivalence. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-statistical-equivalence-in-cracking-assessment-1-ld" hidden>
+<p>A line chart titled &quot;Power Curve for Equivalence Test with Paired Data&quot; plots Power on the y-axis (0.0 to 1.0) against Difference on the x-axis (-4 to 4). Vertical dashed red lines mark the Lower Equivalence Limit at -4 and the Upper Equivalence Limit at 4. Five curves represent sample sizes of 8, 10, 12, 14, and 16. As sample size increases, the curve rises higher, peaking at a power of 0.8 for a sample size of 16. Annotations explain that power is the likelihood of correctly concluding equivalence, while alpha (0.05) is the risk of accepting a vendor as equivalent when it is not. StDev is 5 based on historical data.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A line chart titled &quot;Power Curve for Equivalence Test with Paired Data&quot; plots Power on the y-axis (0.0 to 1.0) against Difference on the x-axis (-4 to 4). Vertical dashed red lines mark the Lower Equivalence Limit at -4 and the Upper Equivalence Limit at 4. Five curves represent sample sizes of 8, 10, 12, 14, and 16. As sample size increases, the curve rises higher, peaking at a power of 0.8 for a sample size of 16. Annotations explain that power is the likelihood of correctly concluding equivalence, while alpha (0.05) is the risk of accepting a vendor as equivalent when it is not. StDev is 5 based on historical data.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a power curve for an equivalence test with paired data, plotting Power against Difference. The figure illustrates the balance between sample size, alpha, standard deviation, equivalence limits, and power in the context of comparing HPMS Cracking Percent reference and vendor ratings.</p>
+<p><small>[1] — App. A (pp. 57–58), App. B (pp. 89–94)</small></p>
+<h2 id="existing-information-and-records">Existing information and records</h2>
+<p>The statistical equivalence review should start by gathering the agency’s prior‑year condition and inventory data stored in its roadway management system together with the HPMS reports that contain the HPMS Cracking Percent and other distress information. It should also examine the agency’s treatment decision process, which reflects past maintenance actions and the performance criteria used in pavement asset management. By evaluating these records the analyst can select appropriate reference sites and weight them according to the network’s pavement types and cracking patterns. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — App. B (pp. 87–88)</small></p>
+<p>Field investigation must close a series of record deficiencies that currently undermine the statistical equivalence analysis of pavement cracking. The inventory of reference sections often does not contain the three to six sections required for each pavement type, and when sections are present they frequently fall short of the prescribed minimum lengths—0.3 mile (1,584 ft) for asphalt concrete and continuously reinforced concrete and 0.5 mile (2,640 ft) or 100 slabs for jointed plain concrete. Subsections within those sections are likewise too short, with many falling below the recommended 0.03 mile for asphalt and continuously reinforced pavements or the 0.05 mile (or ten slabs) for jointed concrete, a condition that introduces additional variability into the paired‑t tests. The records also omit explicit counts of subsections per reference site, making it impossible to verify that the recommended minimum of ten subsections—necessary to achieve adequate statistical power—is being met. Because the data are aggregated, the separate effects of subsection length and the number of subsections are confounded, leaving the true relationship between subsection size, sample count, and overall survey effort uncertain.</p>
+<p>Beyond geometry, the documentation fails to capture the full spectrum of surface characteristics that can affect image interpretation, such as roughness, texture, tined or grooved conditions, and co‑existing distresses. This omission creates ambiguity in the weighting and equivalence calculations. Moreover, the weighting of reference sections is not consistently tied to the agency’s network distribution of pavement types and condition categories, and the number of reference sites, subsections, and weighting criteria are not communicated to vendors before surveys commence.</p>
+<p>The rating process itself is another source of inconsistency. Records do not specify whether a single expert, a set of replicate ratings, or a consensus of multiple raters produced the ground‑reference values, nor do they document the controlled‑traffic environment required for high‑accuracy ratings. When replicate ratings are used, the practice of averaging them is discouraged, yet the records lack evidence that equivalence testing of replicates was performed using the same procedures planned for vendor comparisons. Precise start, end, and wheel‑path locations of surveyed sections are frequently unmarked, and cracks narrower than 1 mm are sometimes excluded, compromising data completeness.</p>
+<p>A further limitation is the size of the qualified rater pool; many jurisdictions rely on a single rater, which prevents the quantification of rating variability and the construction of reliable confidence intervals for the paired‑t tests. The practical‑impact thresholds—±4 % for reference cracking percentages between 0 % and 30 % and ±10 % for values above 30 %—remain uncertain because the variability of the reference ratings is not documented. Analysts have relied on assumed standard deviations of roughly 5 % to 6 %, yet observed vendor‑reference differences show standard deviations of 3.5 % and 6.4 %, creating uncertainty in selecting appropriate alpha levels and power targets. Until on‑site measurements verify section counts and lengths, confirm that subsections meet minimum size and quantity requirements, document the full range of surface conditions, align weighting with the agency’s network, capture precise rating protocols and locations, establish a robust rater pool, and quantify actual rating variability, the statistical equivalence assessment cannot be considered defensible. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 2. Reference Site Selection an… (pp. 39–54), 3. Ground Reference Rating (pp. 40–47), App. A (pp. 57–61), App. B (pp. 87–94)</small></p>
+<h2 id="visual-inspection-and-condition-assessment">Visual inspection and condition assessment</h2>
+<p>Statistical equivalence testing for pavement cracking is confined to the visible cracking distress that can be quantified on the pavement surface. The assessment requires that reference sections represent the agency’s inventory of asphalt, jointed concrete, and continuously reinforced concrete pavements and that they contain a spectrum of crack types and severities—low, medium and high—so the paired‑t analysis reflects typical field conditions. Within each defined 0.03‑mile subsection, any crack measured at one millimetre width or greater is recorded, and the aggregated values are expressed as the HPMS Cracking Percent. This metric serves as the sole basis for the equivalence comparison, with limits commonly set at plus or minus four percent, although in some contexts limits of plus or minus 7.5 percent are applied to accommodate greater variability. While other distresses such as faulting, rutting, spalling, pumping, settlement, erosion, or drainage problems may be observed on the pavement, they are excluded from the statistical equivalence assessment; the methodology relies exclusively on the reported cracking measurements to determine whether the test location is statistically equivalent to the reference sites. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 2. Reference Site Selection an… (pp. 39–54), 3. Ground Reference Rating (pp. 40–55), App. B (pp. 88–98)</small></p>
+<h2 id="field-measurements-and-testing">Field measurements and testing</h2>
+<p>Statistical equivalence in cracking assessment relies on ground reference ratings performed under closed traffic lanes, where visual inspections generate HPMS Cracking Percent values for each defined subsection; vendors supplement these ratings by capturing images of the same subsections (0.03‑mile for asphalt concrete and 0.05‑mile for Portland cement concrete) and producing cracking distress summaries that quantify the observed cracking percentage for equivalence testing. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — App. B (pp. 88–89)</small></p>
+<h2 id="sampling-and-laboratory-investigation">Sampling and laboratory investigation</h2>
+<p>The statistical equivalence assessment must sample the surface layers that are susceptible to cracking: asphalt‑concrete, jointed plain concrete (or Portland cement concrete), and, where present, continuously reinforced concrete. For each pavement type the agency selects reference sections that represent the range of distress observed across its network. At least three sections of each type are required, and up to six sections may be used to increase reliability. Asphalt‑concrete and continuously reinforced concrete sections must be at least 0.3 mile (1,584 ft) long, while jointed plain concrete sections must be at least 0.5 mile (2,640 ft) or 100 slabs, whichever is longer. Each selected section is divided into subsections that serve as the sampling units for the paired‑t comparison. The minimum subsection length is 0.03 mile for asphalt‑concrete and continuously reinforced concrete, and 0.05 mile (or ten slabs) for jointed concrete. Approximately ten subsections are taken from each section, with clear start, end, and intermediate markers and a 39‑inch wheel‑path template to define the observation corridor. All cracks that are 1 mm wide or greater are recorded, and the same subsection layout is used for both the ground‑reference and vendor ratings. The guidance does not prescribe a specific depth of observation or a repeat‑sampling frequency; those parameters are left to the agency’s own protocol. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 2. Reference Site Selection an… (pp. 39–53), 3. Ground Reference Rating (pp. 40–55), App. B (pp. 87–94)</small></p>
+<h2 id="findings-confidence-and-next-actions">Findings, confidence, and next actions</h2>
+<p>The statistical equivalence approach using paired‑t tests (implemented as two one‑sided tests) can demonstrate that a vendor‑derived HPMS cracking‑percent rating is interchangeable with a ground‑reference rating when the observed difference lies within predefined equivalence bounds. For asphalt‑concrete sections the bounds are plus or minus four percent when the reference rating is between zero and thirty percent and plus or minus ten percent when the reference exceeds thirty percent; for jointed plain concrete the bound is plus or minus seven and a half percent; and for continuously reinforced concrete the bound is plus or minus ten percent. By establishing regional reference sites and obtaining consensus ratings from at least three sites that represent low, medium, and high crack severity, and by having uniformly trained raters conduct traffic‑controlled surveys, a single consensus rating that passes the paired‑t test can serve as the ground reference for a one‑to‑one comparison with vendor results. The methodology requires each subsection to meet the recommended minimum lengths—0.03 mi for asphalt‑concrete and continuously reinforced pavements and 0.05 mi or ten slabs for jointed concrete—and about ten subsections per reference site, which provides the sample size needed for adequate test power. Under these conditions the test has shown roughly eighty percent power when an alpha of 0.10 to 0.15 is used, and equivalence has been confirmed for multiple vendors at several sites, indicating that the resulting condition‑state classification and treatment recommendation will be the same as those derived from the reference data.</p>
+<!-- concept-tabular:begin key=16e4c7c9 src=fhwa-rc-20-005::tab:2 -->
+<p>The table below presents the standard deviation of differences between vendor and reference ratings for various subsection configurations.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-statistical-equivalence-in-cracking-assessment-2-cap" tabindex="0"><table class="ct-table" id="ct-statistical-equivalence-in-cracking-assessment-2" aria-describedby="ct-statistical-equivalence-in-cracking-assessment-2-sum">
+<caption id="ct-statistical-equivalence-in-cracking-assessment-2-cap">Examination of the impact of subsection length and number of subsections on cracking data variability (standard deviation of the differences between vendor and reference ratings/mean rating) using 2015 reference site data from one state agency and four vendors.1 Variability listed here is the average of the variability of the three sets of N=10 0.01mile subsections over the entire 0.3 mile section.</caption>
+<thead>
+<tr><td></td><th scope="col">N=10; 0.01-mile subsections1</th><th scope="col">N=30; 0.01-mile subsections</th><th scope="col">N=15; 0.02-mile subsections</th><th scope="col">N=10; 0.03-mile subsections</th><th scope="col">N=6; 0.05-mile subsections</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">SECTION A</th><td>3.78</td><td>4.11</td><td>3.44</td><td>2.88</td><td>1.82</td></tr>
+<tr><th scope="row">B</th><td>3.85</td><td>3.11</td><td>2.13</td><td>1.80</td><td>1.76</td></tr>
+<tr><th scope="row">C</th><td>1.70</td><td>1.52</td><td>1.29</td><td>1.10</td><td>0.89</td></tr>
+<tr><th scope="row">D</th><td>1.42</td><td>1.15</td><td>0.89</td><td>0.82</td><td>0.84</td></tr>
+<tr><th scope="row">E</th><td>1.31</td><td>1.71</td><td>1.42</td><td>1.25</td><td>0.99</td></tr>
+<tr><th scope="row">F</th><td>2.62</td><td>2.23</td><td>1.72</td><td>1.46</td><td>1.29</td></tr>
+<tr><th scope="row">G</th><td>1.17</td><td>1.19</td><td>0.94</td><td>0.87</td><td>0.85</td></tr>
+<tr><th scope="row">H</th><td>3.66</td><td>3.03</td><td>1.98</td><td>1.32</td><td>1.04</td></tr>
+<tr><th scope="row">I</th><td>2.78</td><td>2.28</td><td>1.46</td><td>1.33</td><td>1.11</td></tr>
+<tr><th scope="row">J</th><td>1.19</td><td>1.40</td><td>1.15</td><td>0.94</td><td>0.63</td></tr>
+<tr><th scope="row">AVG</th><td>2.35</td><td>2.17</td><td>1.64</td><td>1.38</td><td>1.12</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-statistical-equivalence-in-cracking-assessment-2-sum">Rows list sections A through J and their average, columns give variability for different subsection lengths and counts.</p>
+
+<p><em>Source: Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services, Table 2.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p>Nevertheless, several uncertainties remain. The choice of equivalence margins, which differ among distress types and pavement materials, must be justified for each decision context, and their universal applicability is not proven. Shorter subsections increase rating variability, creating a trade‑off among subsection length, number of subsections, and total survey distance; the optimal balance has not been resolved. When only the minimum of ten subsections is used, variability of the paired‑t differences can reduce test power, and small variability may produce statistically significant differences that are practically negligible, whereas large variability can mask real differences. The approach also mandates the selection of a single equivalent replicate rather than averaging multiple replicates, which can affect the reference determination. Evidence to date comes from a limited number of reference sites and a single agency, and aggregation of data has shown unexpected increases in standard deviation with larger sample counts, suggesting that the relationship between sample size and variability is not fully understood. Finally, the need to adopt a relatively liberal significance level to achieve acceptable power raises the risk of incorrectly accepting equivalence. Careful attention to subsection design, rater training, sample size, and justification of equivalence bounds is therefore required to mitigate these remaining uncertainties. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the relationship between standard deviation of differences, power, and alpha for 10 subsections when acceptance limits are ± 4% HPMS cracking.</p>
+<!-- concept-compliance:begin fig=1a61046d n=2 -->
+<figure class="cmp-figure" id="cmp-statistical-equivalence-in-cracking-assessment-2">
+<img src="assets/statistical-equivalence-in-cracking-assessment/1a61046d6ecc15e0476a5c2092f62644adcf73c571ce871bd66401faef03b7cc.jpg" alt="Line chart showing Power decreasing as Standard Deviation increases for various Alpha levels." aria-describedby="cmp-statistical-equivalence-in-cracking-assessment-2-ld">
+<figcaption>Relationship between standard deviation of differences, power, and alpha for 10 subsections when acceptance limits are ± 4% HPMS cracking. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-statistical-equivalence-in-cracking-assessment-2-ld" hidden>
+<p>A line chart titled &quot;Sample Size of 10, Limits +/- 4&quot; plots Power on the vertical axis against Standard Deviation on the horizontal axis. The vertical axis ranges from 0 to 1.2, and the horizontal axis ranges from 0 to 25. Seven curves represent different Alpha values: Alpha=0.05 (blue diamond), Alpha=0.1 (orange square), Alpha=0.15 (grey triangle), Alpha=0.2 (yellow cross), Alpha=0.25 (light blue asterisk), Alpha=0.3 (green circle), and Alpha=0.35 (dark blue plus). As the Standard Deviation increases, the Power decreases for all curves.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A line chart titled &quot;Sample Size of 10, Limits +/- 4&quot; plots Power on the vertical axis against Standard Deviation on the horizontal axis. The vertical axis ranges from 0 to 1.2, and the horizontal axis ranges from 0 to 25. Seven curves represent different Alpha values: Alpha=0.05 (blue diamond), Alpha=0.1 (orange square), Alpha=0.15 (grey triangle), Alpha=0.2 (yellow cross), Alpha=0.25 (light blue asterisk), Alpha=0.3 (green circle), and Alpha=0.35 (dark blue plus). As the Standard Deviation increases, the Power decreases for all curves.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure plots statistical power against the standard deviation of differences for a fixed sample size of 10 subsections and acceptance limits of ± 4% HPMS cracking. The curves demonstrate that for a fixed significance level (alpha), the power of the paired-t-test decreases as the standard deviation of the differences increases.</p>
+<p><small>[1] — 2. Reference Site Selection an… (pp. 39–54), 3. Ground Reference Rating (pp. 40–55), App. A (pp. 57–63), App. B (pp. 89–98)</small></p>
+<h2 id="related-concepts">Related Concepts</h2>
+<ul>
+<li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li>
+</ul>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">D. A. Morian, D. Frith, S. Stoffels, and S. Jahangirnejad, &quot;Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services,&quot; Quality Engineering Solutions, Inc., Rep. FHWA-RC-20-0005, 2020.</li>
+</ol>
+</section></article>
+<style>
+/* FR-MH-D.3: hierarchy concept-map diagram (md->html reverse builder; per-page inject) */
+figure.hier-diagram { overflow-x: auto; margin: 1.5rem 0; }
+svg.hd { max-width: 100%; height: auto; display: block; margin-inline: auto;
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+svg.hd text { text-anchor: middle; dominant-baseline: middle; }
+svg.hd .hd-hub rect { fill: var(--accent); stroke: var(--accent); }
+svg.hd .hd-hub text { fill: var(--bg); }
+svg.hd .hd-child rect { fill: var(--chip); stroke: var(--border); stroke-width: 1; }
+svg.hd .hd-child text { fill: var(--fg); }
+svg.hd .hd-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+svg.hd .hd-stub { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+svg.hd .hd-child { cursor: pointer; }
+svg.hd .hd-child a rect { transition: fill .12s ease, stroke .12s ease; }
+svg.hd .hd-child:hover rect,
+svg.hd .hd-child a:focus rect,
+svg.hd .hd-child a:focus-visible rect { fill: var(--chip); stroke: var(--link); stroke-width: 2; }
+.hd-tooltip { position: fixed; z-index: 10000; max-width: 22rem; padding: .45rem .7rem;
+  background: var(--fg); color: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  font-size: .8rem; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity .12s ease; box-shadow: 0 3px 12px rgba(0, 0, 0, .28); }
+.hd-tooltip.hd-tooltip-show { opacity: 1; visibility: visible; }
+</style>
+<script>
+(function () {
+  var tip = null;
+  function ensureTip() {
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "hd-tooltip";
+      tip.setAttribute("role", "tooltip");
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+  function show(node) {
+    var desc = node.getAttribute("data-desc");
+    if (!desc) return;
+    var t = ensureTip();
+    t.textContent = desc;
+    var r = node.getBoundingClientRect();
+    t.style.left = Math.max(8, Math.round(r.left)) + "px";
+    t.style.top = Math.round(r.bottom + 8) + "px";
+    t.classList.add("hd-tooltip-show");
+  }
+  function hide() { if (tip) tip.classList.remove("hd-tooltip-show"); }
+  var nodes = document.querySelectorAll(".hd-child");
+  for (var i = 0; i < nodes.length; i++) {
+    (function (node) {
+      node.addEventListener("mouseenter", function () { show(node); });
+      node.addEventListener("mouseleave", hide);
+      var focusTarget = node.querySelector("a") || node;
+      focusTarget.addEventListener("focus", function () { show(node); });
+      focusTarget.addEventListener("blur", hide);
+    })(nodes[i]);
+  }
+})();
+</script>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

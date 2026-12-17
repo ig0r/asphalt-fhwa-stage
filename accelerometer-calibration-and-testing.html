@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accelerometer Calibration and Testing</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html" class="active" aria-current="page">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><span class="crumb-sep">›</span><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><span class="crumb-sep">›</span><span class="crumb-current">Accelerometer Calibration and Testing</span></nav>
+<article><h1>Accelerometer Calibration and Testing</h1>
+<div class="meta"><div class="part-of">Part of: <a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> <span class="edge edge-taxonomic" title="Accelerometer Calibration and Testing is a topic under Inertial Profiler Setup and Calibration.">is-subtopic-of</span></div><div class="edge-reading">Accelerometer Calibration and Testing is a topic under Inertial Profiler Setup and Calibration.</div><div><a class="tag" href="index.html?q=accelerometer-calibration">accelerometer-calibration</a><a class="tag" href="index.html?q=testing-procedures">testing-procedures</a><a class="tag" href="index.html?q=laser-sensor-calibration">laser-sensor-calibration</a><a class="tag" href="index.html?q=profiler-maintenance">profiler-maintenance</a><a class="tag" href="index.html?q=accelerometer-interface-card">accelerometer-interface-card</a></div><div>Created 2026-12-02 · Updated 2026-12-02</div></div>
+<p>Accelerometer Calibration and Testing is a daily quality‑control procedure that verifies the profiler’s accelerometer measurement accuracy by checking the accelerometer calibration factor (ACF) and associated signal‑conditioning parameters such as offset, gain and drift [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The routine is performed on a level, vibration‑free surface after the system has warmed for about fifteen minutes, collects roughly five thousand samples from each of the three accelerometers, and requires the ACF to lie within the standard allowable band of 1710 to 1790 (or a custom band derived from prior signal‑conditioning tests), with additional tolerances on offset (±10), calculation results (±48) and pre‑/post‑test drift (±24) [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. When any limit is exceeded, a full calibration—including the bounce test and, when necessary, the annual Accelerometer Signal Conditioning Test—is mandated, the results are logged on the appropriate PROF forms and in the cal_log.txt file, and the allowable range may be re‑established as the average of the first ten calibration values ± 40 [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#test-methods-and-procedures">Test methods and procedures</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#nonconformance-and-corrective-action">Nonconformance and corrective action</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>Accelerometer Calibration and Testing is directed at the performance characteristic of the profiler’s accelerometer measurement accuracy, principally by controlling the accelerometer calibration factor (ACF) and the associated signal‑conditioning parameters such as offset, gain, and drift. The procedure requires a daily verification on a level, vibration‑free surface after the electronic equipment has been powered on for roughly fifteen minutes to allow thermal stabilization. During this check about five thousand samples are gathered, and the resulting ACF must lie within the standard allowable range of 1710 to 1790, unless a custom range has been previously established. If the ACF falls outside these limits, a full accelerometer calibration is mandated, and the allowable range may be recomputed as the average of the first ten calibration values plus or minus forty. The test also includes a bounce test—performed each day after the laser sensor check and the accelerometer calibration check—to confirm functional operation of the accelerometers and height sensors under static and dynamic conditions. Signal‑conditioning performance is further evaluated by measuring offset differences (required to stay within ±10), calculation results (required within ±48), and the change between pre‑ and post‑test ACFs (required within ±24). Position‑specific ACF limits are defined as –2552 to –2088 for Position A and 1908 to 2332 for Position B, representing a ten‑percent tolerance about nominal values. Calibration is also required after any repair to the accelerometer, its wiring, or related electronic cards, and all calibration data are recorded and retained for future reference. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–126)</small></p>
+<p>Accelerometer calibration and testing is required to guarantee that the profiler’s accelerometers deliver accurate, stable height measurements and that any drift, electronic fault, or wiring problem is detected before it can corrupt profile data.  The daily check, performed on a level, vibration‑free surface with the engine off, collects roughly five thousand samples while the system is warmed up; the resulting accelerometer calibration factor (ACF) must lie within the normal allowable range of 1710 to 1790, or within a custom range established according to the procedure in section 2.6.2.  If a value falls outside these limits, the accelerometer must be recalibrated and the range re‑established before the data are accepted.  The bounce test, executed each day after the laser‑sensor check and the accelerometer‑calibration check, provides a static and dynamic verification that the height sensors and accelerometers are functioning correctly; any indication of a problem from this test also triggers a calibration.  Calibration is further mandated whenever the accelerometer check shows ACFs beyond the allowable limits, after repairs to the accelerometer hardware or its associated computer cards, or when the signal‑conditioning test reveals offset differences beyond ±10, calculation deviations beyond ±48, or drift between pre‑ and post‑test ACFs beyond ±24.  When an ACF breaches the 1710‑1790 bounds, the signal‑conditioning test is performed, the first ten calibration values are averaged, and a new permissible range is set as the average ± 40.  All calibration factors and test results are recorded on the PROF‑5/PROF‑6 forms and saved in the cal_log.txt file, with regular backups to preserve the traceability of the calibration data.  By enforcing these limits and procedures, the inspection ensures that accelerometer output remains accurate and that any malfunction or drift is corrected before it can introduce erroneous profile measurements. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–126)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>Accelerometer calibration and testing must be performed each day before any profiling data are collected. The daily equipment checklist includes an accelerometer check, which is mandatory; the operator must verify that the three accelerometer correction factors (ACFs) lie within the allowable range, normally 1710 to 1790 unless a different range has been established by a prior signal‑conditioning test. The check is carried out with the vehicle parked on a level, vibration‑free surface; the computer must have been powered on for at least fifteen minutes, and the engine may be either on or off. Approximately five thousand samples are gathered and compared to the limits; if any ACF falls outside the limits, a full calibration, as described in section 2.5.3, is required. In addition to the check, the bounce test, which validates both height sensors and accelerometers, must be run every day immediately after the laser‑sensor check and the accelerometer check. The bounce test may be performed as a combined static‑dynamic procedure with the vehicle parked and the engine on or off, and it serves as the mandatory verification step for the day. A full daily calibration of the accelerometers is optional; the operator may elect to perform it instead of the simple check, or may choose to calibrate the accelerometers each day before executing the bounce test. Calibration, however, is only appropriate when the van is stationary on a level, vibration‑free surface, the engine is off, the operator is positioned outside the vehicle, and the system has warmed for roughly fifteen minutes. During calibration the software again collects about five thousand samples and the resulting ACF must fall within the allowable range (1710‑1790 unless a different range has been previously defined). If the ACF is outside that range, the calibration must be repeated or corrected. Calibration is also required whenever the daily check indicates an out‑of‑range ACF, when the bounce test flags a potential problem, after any repair to an accelerometer or its associated computer cards, and whenever a full laser‑sensor calibration is performed. An annual signal‑conditioning test is prescribed as well; it is required each year, whenever abnormal accelerometer readings are observed, or after any repair to the accelerometers or related components. The annual test records ACF values on form PROF‑8 and imposes acceptance limits of ±10 for offset difference, ±48 for the values from calculations 3 and 4, and ±24 for pre‑/post‑test ACF drift. The measured ACFs must also lie between –2552 and –2088 in position A and between 1908 and 2332 in position B; any violation triggers further wiring checks, power‑supply assessment, or possible replacement of the accelerometer board. Calibration is inappropriate if the vehicle is moving, the engine is running (for calibration), the site is subject to vibration, or the operator remains inside the van. No condition is described in which the daily check itself would be inappropriate; it is a mandatory part of the daily workflow. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 54–114)</small></p>
+<h2 id="test-methods-and-procedures">Test methods and procedures</h2>
+<p>The standard procedure begins with daily verification of the accelerometer calibration. The vehicle must be parked on a level, vibration‑free surface and the profiler’s computer allowed to warm for at least fifteen minutes. The operator then opens the MDR program, selects the Calibration menu and the Accelerometer option, and initiates a data collection run that gathers approximately five thousand samples from each of the three accelerometers. After the run is stopped, the three resulting calibration factor values are compared with the predefined acceptable interval, normally 1710 to 1790 unless a different range has been established by a prior signal‑conditioning test. If any factor lies outside this interval the system prompts the operator to reject the values and a full accelerometer calibration must be performed in accordance with the detailed steps in section 2.5.3. The calibration run is terminated by pressing the Backspace key, the acceptable factors are confirmed with the Y key, and the values are logged in the cal_log.txt file; a rejected run can be repeated by pressing N.</p>
+<p>In addition to the daily check, the Accelerometer Signal Conditioning Test constitutes the annual standardized test method and is also required after any repair or when abnormal readings are observed. The test employs a dedicated accelerometer test tool—a three‑position switch equipped with calibrated resistors—together with the profiler’s computer, the MDR software, and the documentation form PROF‑8. After the system has warmed and baseline calibration factors are recorded, the test tool is inserted sequentially in positions C, A, and B, and a calibration run is executed for each position without accepting the factor. The resulting factors are examined against ICC‑specified limits: offset differences must be within ±10, the results of calculations three and four must be within ±48, calculation five must be within ±24, and the position‑specific factor ranges must fall between –2552 and –2088 for position A and between 1908 and 2332 for position B. Any deviation beyond these tolerances requires the test to be repeated, a check of wiring and power‑supply stability, and, if necessary, consultation with ICC for possible board or sensor replacement. Once the test passes, the final factors are documented, and a drift greater than ±32 between successive annual tests triggers further investigation.</p>
+<p>When a daily calibration factor is found outside the standard 1710‑1790 band, the corrective protocol begins with the Signal Conditioning Test described above. After the test confirms the hardware is sound, the technician records the first ten calibration factor values obtained for the sensor (or for a replacement unit), computes their average, and defines a new allowable range as that average plus or minus forty. This customized range replaces the generic 1710‑1790 interval for subsequent daily checks and for verification after each calibration. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–114)</small></p>
+<p>To obtain valid accelerometer results the profiler must be positioned on a level, vibration‑free surface and the electronic system must be powered for about fifteen minutes before any calibration or check, allowing the hardware to stabilize. The daily routine begins with a calibration check performed before any data collection and before the bounce test; the check is executed while the vehicle is parked, the engine either off or running as required, and the operator remains outside the van, viewing the monitor from outside and using the keyboard placed on the seat so that no contact is made with the vehicle. The MDR software records roughly five thousand samples and the resulting accelerometer correction factor (ACF) must lie within the prescribed allowable range—normally 1710 to 1790 unless a custom range has been previously established. If any of the three accelerometer values fall outside this interval, a full calibration following the detailed procedure is required. Additional calibration is mandated whenever the routine check indicates an out‑of‑range ACF, when the bounce test flags a potential fault, after any repair to the sensor or its associated computer cards, or after a complete laser‑sensor calibration; an annual signal‑conditioning test must also be performed, with offset, drift and other calculated values required to stay within ICC‑defined limits (offset ± 10, other calculations ± 48, drift ± 24). When an ACF is out of range, the signal‑conditioning test averages the first ten calibration values and establishes a new acceptable range as that average ± 40 for future daily checks. All calibrations and checks must be documented on the appropriate PROF‑5 or PROF‑6 form, with the new ACF recorded on form PROF‑8 and the DMI calibration report attached; the calibration log file (cal_log.txt) should be backed up regularly. The guidance does not prescribe any special operator qualifications beyond adherence to the documented procedures and proper completion of the required forms. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–126)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>Accelerometer calibration and testing in the profiler is organized around a hierarchy of checks that together define where, how many, and how often measurements are taken. The primary location for all daily checks is the vehicle while it is stationary on a level, vibration‑free surface; the engine may be running and the onboard computer must have been warmed for at least fifteen minutes. In that condition the system automatically acquires roughly five thousand samples, after which the operator terminates the acquisition. The resulting accelerometer calibration factor (ACF) values are compared with the standard allowable band of 1710 to 1790, or with a custom band that may have been previously established. If any value falls outside that band a full calibration is required. In addition to the numeric sample count, the daily routine includes a bounce test that also uses the stationary vehicle as the testing location. The bounce test has a static phase, where the sensors remain on while the vehicle is parked, and a dynamic phase, where the parked vehicle is briefly bounced. The bounce test is performed each day prior to any data collection and serves as a second confirmation of sensor health, although it does not prescribe a fixed number of samples. The three accelerometers that are permanently mounted on the profiler—left, right and centre—constitute the defined sampling points for the more detailed calibration sequence. Their ACF values are entered on form PROF‑8. The calibration sequence consists of an initial pre‑test, followed by measurements with the test‑tool switch in the neutral (C) position, then in the negative (A) and positive (B) positions, a repeat neutral measurement, and a final post‑test measurement. This series produces multiple rows of data that are used to calculate offsets (required to be within ±10), other calculated values (required to be within ±48), and drift limits (required to be within ±32). When drift is being evaluated the same positions A and B are repeated twice at two‑minute intervals. The overall testing frequency is layered. A full calibration check is scheduled on a thirty‑day baseline, and an annual routine calibration is also mandated. Operators may elect to perform a daily calibration before the bounce test, and any time a daily check or bounce test indicates an out‑of‑range ACF, the procedure calls for sampling the first ten calibration records for that sensor, averaging them, and establishing a new acceptable range as that average plus or minus forty. Additional calibrations are required whenever repairs are made to the accelerometer hardware or its associated electronics. Thus, sampling locations are fixed by the vehicle’s stationary position and the three mounted accelerometers; quantities are dictated by either a fixed five‑thousand‑sample daily acquisition, a ten‑record averaging when an out‑of‑range condition is detected, or the multiple‑position sequence used in the detailed calibration; and frequencies are set by daily checks, a daily bounce test, a thirty‑day baseline full check, and an annual routine, with extra calibrations triggered by diagnostic flags or hardware interventions. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–114)</small></p>
+<p>When an accelerometer’s calibration factor falls outside the allowable limits, the representative sample is defined by the first ten calibration measurements taken after the device is installed (or after the profiler began operation). Those ten values are averaged to establish an initial calibration baseline, and the acceptable range for future daily checks is set as that average plus or minus forty. This approach ensures the sample set reflects the accelerometer’s typical performance and provides a clear tolerance for ongoing testing. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 113–114)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>The acceptance of accelerometer work is governed by a series of numerical limits and statistical checks that are applied after the system has collected roughly five thousand samples during a daily check or calibration run. The primary criterion is that each accelerometer’s displayed value or calibration factor must fall within the standard allowable range of 1710 to 1790. If a value lies outside this interval, the operator must compare it against any custom range that may have been defined in the signal‑conditioning test procedure; only if the value remains outside the custom limits is a full recalibration required. When the calibration factors satisfy the numerical limit, the operator confirms acceptance, which is recorded in the calibration log. In addition to the overall factor range, several tighter tolerances are imposed: the offset difference calculated in the first step must stay within plus or minus ten units, the results of the third and fourth calculations are limited to plus or minus forty‑eight units, and the difference between post‑test and pre‑test calibration factors must not exceed plus or minus twenty‑four units. For position‑specific tests, the factor for position A must be between –2552 and –2088, representing a ten‑percent band around –2320, while for position B it must lie between 1908 and 2332, a ten‑percent band around 2120. Subsequent offset‑1 and offset‑2 values are required to remain within thirty‑two units of the previous test, and any drift greater than ten percent—or a deviation of twenty‑five percent—triggers further investigation or component replacement. If an accelerometer’s factor falls outside the 1710‑1790 window, the unit must first pass the Accelerometer Signal Conditioning Test; then a new acceptable range is derived by averaging the first ten calibration values for that sensor and applying a tolerance of plus or minus forty to that average. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–114)</small></p>
+<p>Each accelerometer’s calibration factor (ACF) is first compared to the prescribed allowable range of 1710 to 1790 during the daily check; any reading outside that interval triggers a corrective sequence. When an out‑of‑range condition occurs, the first ten calibration values for that unit are retrieved and averaged, and the resulting mean defines a new acceptable band by adding and subtracting 40 from the mean, thereby establishing a customized tolerance that reflects the unit’s variability. Subsequent daily checks then use this individualized ±40 range, ensuring that both individual results and the observed drift of the lot are evaluated against the specification. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 113–114)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>During production and construction the primary characteristic that must be continuously monitored is the accelerometer calibration factor (ACF) for each of the three accelerometers. Each day, after the profiler has been powered on for at least fifteen minutes, the vehicle is positioned on a level, vibration‑free surface with the engine off and the operator standing clear. The system then records roughly five thousand samples; once the sample set is complete the ACF is calculated and compared against the prescribed allowable window, normally 1710 to 1790 unless a custom range has been established by earlier signal‑conditioning tests. When the ACF lies within this band the values are automatically logged; if the factor approaches or exceeds the limits a full recalibration is performed and the test is repeated until compliance is achieved. In addition to the ACF, the signal‑conditioning test verifies power‑supply stability, filter circuitry performance and cable integrity, and it records offset differences that must remain within ±10, calculated test‑tool position values that must stay within ±48, and the drift between pre‑ and post‑test ACFs that must not exceed ±24. Subsequent offset measurements are compared with the previous result and must be within ±32 as defined by ICC. Should any of these tolerances be violated, the procedure calls for re‑testing, inspection of wiring for opens or shorts, checking for power‑supply drift, and contacting ICC for possible board or sensor replacement; annual checks and post‑repair verifications are also required. When the ACF begins to trend toward the limits, the first ten calibration values are averaged and a new permissible band is set as that average plus or minus 40, thereby keeping the factor comfortably inside the 1710‑1790 window and ensuring consistent measurement quality throughout production and construction. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–114)</small></p>
+<p>In daily checks, about five thousand samples are collected while the vehicle rests on a level, vibration‑free surface, and the three accelerometer values must remain within the normal allowable range of 1710 to 1790, or within a custom range derived from a prior signal‑conditioning test. Any value that falls outside the applicable range is a deviation that requires the operator to compare it with the custom limits and, if it remains out of bounds, to initiate a full accelerometer calibration. Likewise, when the routine accelerometer check reports amplitude correction factors outside the permitted limits, or when the bounce test flags a possible fault, calibration must be started. Repairs to the accelerometers or their associated electronics, any suspicion of a problem, or a full laser‑sensor calibration event also constitute trigger points, and operators may elect to perform a daily calibration before each bounce test to pre‑empt drift.</p>
+<p>During a calibration run, if the run is flagged as invalid or any calibration factor is not between 1710 and 1790, the operator must repeat the calibration and, if necessary, establish a new acceptable range according to the procedure in section 2.6.2. Specific test calculations impose additional thresholds: the offset difference calculated in step 20 must stay within ±10, the results of calculations 3 and 4 must remain within ±48, and the pre‑ versus post‑test ACF difference (calculation 5) must be within ±24. Offsets 1 and 2 for successive tests must each stay within ±32 of the prior result, and the ACFs obtained with the test‑tool in positions A and B must stay inside the ICC‑provided ranges (‑2552 to ‑2088 for position A and 1908 to 2332 for position B). Exceeding any of these tolerances signals internal electronics drift or out‑of‑spec performance, prompting further testing, wiring checks, possible board replacement, and contact with ICC.</p>
+<p>If an accelerometer’s calibration factor drifts toward or beyond the allowable limits, the process must be adjusted. The first action is to run the Accelerometer Signal Conditioning Test; failure of that test triggers the corrective actions outlined in the procedure. When the factor is out of range, the operator reviews the first ten calibration values, averages them, and defines a new allowable range by adding and subtracting forty from that average. This newly computed range becomes the reference for subsequent daily checks and post‑calibration verification. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–114)</small></p>
+<h2 id="nonconformance-and-corrective-action">Nonconformance and corrective action</h2>
+<p>When a daily accelerometer calibration check reveals a displayed value that falls outside the standard allowable range of 1710 to 1790, the operator must first compare that value against any custom limits defined in section 2.6.2. If the value remains outside the permissible limits, the accelerometer is required to be recalibrated in accordance with the procedures set out in section 2.5.3 before any further data collection can continue. In the event that an accelerometer test produces non‑conforming results—such as an offset difference beyond ±10, calculation‑3 or calculation‑4 values exceeding ±48, or a post‑ versus pre‑test ACF drift greater than ±24—the test must be repeated. Should the failure persist after the repeat, the user is instructed to contact ICC for guidance, and replacement of the RTI‑X board or the accelerometer itself may be necessary. If the ACF values for the test‑tool positions do not meet the specified ranges, the wiring must be inspected for open power wires or shorted pins; the test is then repeated to evaluate drift, and ICC is contacted if the cause cannot be identified. When an accelerometer’s calibration factor is found below 1710 or above 1790, the procedure calls for a signal‑conditioning test, followed by a review of the first ten calibration records for that unit (or its replacement). Those ten values are averaged to establish an initial calibration factor, and a new allowable range is defined as that average plus or minus 40. This newly computed range is then applied to all subsequent daily checks and post‑calibration verifications, ensuring that any non‑conforming work or material is identified, isolated, and corrected according to the defined tolerances. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–114)</small></p>
+<p>When an accelerometer’s calibration factor drifts outside the original allowable limits of 1710 to 1790, the work must be corrected and retested. The first step is to run the Accelerometer Signal Conditioning Test; any failure triggers the prescribed corrective procedures. After the issue is resolved, the first ten calibration values are averaged and a new allowable range is set as that average plus or minus 40, and the accelerometer is then accepted using this adjusted range for daily checks. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 113–114)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>The accelerometer calibration and testing program requires a complete daily inspection record that captures the date, the operator’s name, and confirmation that the vehicle was positioned on a level, vibration‑free surface with the system warmed for approximately fifteen minutes. During the check the software must acquire roughly five thousand samples while the vehicle remains stationary; the resulting accelerometer calibration factors (ACFs) are saved to the log file (cal_log.txt) and entered on the appropriate calibration form (PROF‑8 for detailed test conditions, or PROF‑5/PROF‑6 for routine checks). The record must list the accepted ACF values for the left, right and centre sensors, the ACFs for each test position (C, A, B and the final post‑test), and the calculated offset differences. Acceptance criteria are explicitly documented: each ACF must lie within the standard range of 1710 to 1790 (or a custom range defined in section 2.6.2), offset differences must be within ±10, calculations three and four within ±48, calculation five within ±24, position A ACFs between –2552 and –2088, position B ACFs between 1908 and 2332, and any subsequent offset changes within ±32. The daily record also includes the results of the Accelerometer Signal Conditioning Test and a sample of the first ten calibration factor values for that sensor; the average of those ten values establishes an individual allowable range of average ± 40 for future checks. Whenever a factor falls outside the prescribed limits, the documentation must note the out‑of‑range value, the recalculated individual range, and the corrective actions taken—re‑testing, repeating the calibration, inspecting wiring, contacting ICC, and, if necessary, replacing the RTI‑X board or the accelerometer. The corrective‑action steps are recorded by indicating the operator’s decision to repeat the test (press N) and the subsequent acceptance (press Y). All calibration forms are signed, attached to the DMI calibration report printout, filed in a three‑ring binder, and the cal_log.txt file is regularly backed up to preserve the historical calibration data. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 62–126)</small></p>
+<p>When an accelerometer is calibrated, the system writes the final calibration factors to a file named cal_log.txt located in the MDR software directory. The operator compares these factors against the defined allowable range—normally 1710 to 1790, or a custom range established by prior testing—and, if the values fall within that range, presses the Y key to accept them. Acceptance causes the factors to be saved permanently in the log, creating a quality record that can later be reviewed for compliance and used in trend analysis. For the annual or problem‑driven Accelerometer Signal Conditioning Test, the technician records the pre‑test ACF values for the left, right, and center accelerometers in the first row of form PROF‑8, then repeats calibrations with the test‑tool in positions C, A, B and C, entering the resulting ACFs in rows two through five. Post‑test ACF values are entered in row six and the calculated differences are placed in rows seven through eleven. The recorded data are reviewed by applying five calculations: the offset difference must be within ±10, the results of calculations three and four must be within ±48, the pre‑/post‑test ACF difference must be within ±24, and the ACFs for positions A and B must meet the ICC‑provided ranges. If any result exceeds its limit, the test is repeated, wiring is inspected, drift is evaluated, and the ICC is contacted for possible board or accelerometer replacement. Ongoing tests compare each new offset to the previous one, requiring agreement within ±32, thereby establishing a trend that supports continued acceptance or signals the need for maintenance. In parallel, quality records are captured on the standard PROF‑5 or PROF‑6 calibration forms, which also document DMI and temperature‑gauge checks; a printed DMI calibration report is attached to the same form and the completed packet is filed in a three‑ring binder. The operator backs up the calibration log file to preserve historical accelerometer values for future performance evaluation against established tolerances. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 98–126)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>After construction is complete, the profiler’s accelerometers are subject to ongoing verification. Each day before any data collection a bounce test is performed, consisting of a static portion where the vehicle is parked, the sensors are powered on, and a profile is recorded, followed by a dynamic portion in which the stationary vehicle is bounced and a second profile is recorded; the two portions may be combined. This daily test is executed immediately after the laser‑sensor and accelerometer calibration checks and confirms that the height sensors and accelerometers continue to function properly. In addition, an Accelerometer Signal Conditioning Test must be repeated at least annually, after any repair, or whenever an abnormal reading is observed. The test records the accelerometer calibration factor (ACF) before and after the test and evaluates several tolerances: the offset difference must remain within ±10, the values derived from calculations three and four must be within ±48, the change in ACF between pre‑ and post‑test must be within ±24, and each subsequent offset reading must stay within ±32 of the previous test. If any of these limits are exceeded, the test is repeated, wiring is inspected for opens or shorts, and ICC is contacted for possible board or sensor replacement. Daily monitoring also includes checking that the ACF remains between the established lower limit of 1710 and the upper limit of 1790. Should the factor fall outside this range, a follow‑up Accelerometer Signal Conditioning Test is required. The calibration history is then reviewed to obtain the first ten calibration factors; the average of those values defines a new allowable ACF range by adding and subtracting 40. This newly computed range becomes the reference for all subsequent daily checks and post‑calibration verifications. All Accelerometer Signal Conditioning Test results are documented on the PROF‑8 form located in Appendix C, providing the required record of follow‑up verification before the profiler is placed into service. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 63–127)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor Calibration Menu and Parameters</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html" class="active" aria-current="page">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><span class="crumb-sep">›</span><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><span class="crumb-sep">›</span><span class="crumb-current">Sensor Calibration Menu and Parameters</span></nav>
+<article><h1>Sensor Calibration Menu and Parameters</h1>
+<div class="meta"><div class="part-of">Part of: <a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> <span class="edge edge-taxonomic" title="Sensor Calibration Menu and Parameters is a topic under Inertial Profiler Setup and Calibration.">is-subtopic-of</span></div><div class="edge-reading">Sensor Calibration Menu and Parameters is a topic under Inertial Profiler Setup and Calibration.</div><div><a class="tag" href="index.html?q=sensor-calibration">sensor-calibration</a><a class="tag" href="index.html?q=block-height-adjustment">block-height-adjustment</a><a class="tag" href="index.html?q=sensor-parameters">sensor-parameters</a><a class="tag" href="index.html?q=calibration-menu">calibration-menu</a><a class="tag" href="index.html?q=van-support-blocks">van-support-blocks</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>The Sensor Calibration Menu and its associated parameters constitute a software‑driven procedure used to verify and control the static‑height performance of a profiler’s laser‑height sensors [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. By placing calibrated reference blocks of known dimensions (25 mm, 50 mm, 75 mm and 100 mm) under each sensor, the operator invokes Calibration → Sensors, records at least five hundred readings per block height, and the system calculates the measured‑versus‑nominal height difference (Dif Blk), which must remain within a ±0.25 mm tolerance to confirm bias, precision and repeatability [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. At the same time the menu validates that sensor configuration values, spacing, key‑rut positions, rutting order and serial numbers exactly match the prescribed reference values, thereby ensuring overall measurement accuracy and repeatability [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#test-methods-and-procedures">Test methods and procedures</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#nonconformance-and-corrective-action">Nonconformance and corrective action</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>The Sensor Calibration Menu and its associated parameters are employed to evaluate and control the height‑measurement performance of the profiler’s laser sensors. By placing calibrated reference blocks of known dimensions (for example 25 mm, 50 mm, 75 mm and 100 mm) under each sensor, the system records at least five hundred readings for each block position and computes the difference between the measured height and the entered block height (Dif Blk). The sensor is considered satisfactory when this difference stays within a ±0.25 mm tolerance, thereby confirming the bias, precision and repeatability of the sensor’s static‑height measurement. In addition, the menu is used to verify that sensor configuration values, spacing, key rut positions and serial numbers match the prescribed reference values, ensuring overall measurement accuracy and repeatability. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the process of taking readings on 25-mm blocks during this calibration procedure.</p>
+<!-- concept-compliance:begin fig=467eb2fc n=1 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-1">
+<img src="assets/sensor-calibration-menu-and-parameters/467eb2fc911a6e86e73fc6778964df4253aedd207881e2611d7ad959bc43520f.jpg" alt="Sensor Calibration Menu and Parameters" aria-describedby="cmp-sensor-calibration-menu-and-parameters-1-ld">
+<figcaption>Sensor Calibration Menu and Parameters [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-sensor-calibration-menu-and-parameters-1-ld" hidden>
+<p>The image displays a computer screen titled &quot;Sensor Calibration&quot; showing data for three sensors labeled #1, #2, and #3. The data is organized in columns under each sensor number. The rows include Count, Avg Height, Avg Count, Height 1, Height 2, Dif Ht, Dif Blk, and Total Errors. For Sensor #1, the values are: Count 1081, Avg Height 54.04, Avg Count 1080.9, Height 1 79.26, Height 2 54.04, Dif Ht 25.218, Dif Blk 0.22, and Total Errors 0. For Sensor #2, the values are: Count 1020, Avg Height 51.09, Avg Count 1021.9, Height 1 76.15, Height 2 51.09, Dif Ht 25.057, Dif Blk 0.06, and Total Errors 0. For Sensor #3, the values are: Count 898, Avg Height 44.94, Avg Count 898.9, Height 1 69.99, Height 2 44.94, Dif Ht 25.041, Dif Blk 0.04, and Total Errors 0. The values for Height 1, Height 2, Dif Ht, and Dif Blk are highlighted in magenta. Below the main data table, there is a section labeled &quot;Sensor&quot; with rows for Count, Avg Height, Avg Count, Height 1, Height 2, Dif Ht, Dif Blk, and Total Errors, but these fields are empty. On the right side, a box labeled &quot;Block Size-mm&quot; shows the value 25.0000. At the bottom of the screen, the status reads &quot;State 2&quot; and &quot;568 Samples&quot;. A blue bar at the very bottom contains the text &quot;Press BkSp To Stop&quot;.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The image displays a computer screen titled &quot;Sensor Calibration&quot; showing data for three sensors labeled #1, #2, and #3. The data is organized in columns under each sensor number. The rows include Count, Avg Height, Avg Count, Height 1, Height 2, Dif Ht, Dif Blk, and Total Errors. For Sensor #1, the values are: Count 1081, Avg Height 54.04, Avg Count 1080.9, Height 1 79.26, Height 2 54.04, Dif Ht 25.218, Dif Blk 0.22, and Total Errors 0. For Sensor #2, the values are: Count 1020, Avg Height 51.09, Avg Count 1021.9, Height 1 76.15, Height 2 51.09, Dif Ht 25.057, Dif Blk 0.06, and Total Errors 0. For Sensor #3, the values are: Count 898, Avg Height 44.94, Avg Count 898.9, Height 1 69.99, Height 2 44.94, Dif Ht 25.041, Dif Blk 0.04, and Total Errors 0. The values for Height 1, Height 2, Dif Ht, and Dif Blk are highlighted in magenta. Below the main data table, there is a section labeled &quot;Sensor&quot; with rows for Count, Avg Height, Avg Count, Height 1, Height 2, Dif Ht, Dif Blk, and Total Errors, but these fields are empty. On the right side, a box labeled &quot;Block Size-mm&quot; shows the value 25.0000. At the bottom of the screen, the status reads &quot;State 2&quot; and &quot;568 Samples&quot;. A blue bar at the very bottom contains the text &quot;Press BkSp To Stop&quot;.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The display shows a grid of readings for three sensors, including fields for Count, Avg Height, and the difference between the measured height and the entered block height (Dif Blk).</p>
+<p><small>[1] — Ch. 2 (pp. 32–110), Ch. 6 (pp. 178–179), App. C (pp. 226–227)</small></p>
+<p>The Sensor Calibration Menu and its associated parameter checks are intended to satisfy the quality requirement that each profiler laser‑height sensor must deliver accurate and repeatable block‑height measurements, with bias and variability kept within a tight tolerance of ±0.25 mm. The procedure begins by confirming that all sensor configuration values, spacing, rut positions and serial numbers entered in the menu correspond exactly to the documented standards, thereby eliminating errors caused by mis‑configuration or mis‑identification. Calibration then proceeds with carefully handled calibration blocks whose 25 mm side is engraved to three decimal places; the dimensions are rounded to the second decimal place and three blocks with identical rounded heights are selected, and the rounded block height is entered into the system. For each sensor position the operator invokes the Calibration → Sensors function, triggers sampling, and allows the system to acquire at least 500 readings for each known block height (25, 50, 75, 100 mm). The difference between the measured height and the entered block height (Dif Blk or Adjusted Dif Blk) is compared to the ±0.25 mm band; values inside the band indicate that the sensor passes the calibration, while values outside the band signal a potential problem of sensor drift, bias, contamination, wiring faults or adverse environmental conditions. When a sensor is out of tolerance the test may be repeated up to three (or five) times after corrective actions such as warming the system, cleaning the sensor glass, verifying levelness, stabilising the van and lighting, and checking connections; persistent failure after the allowed attempts requires escalation to the RSC. By enforcing these checks the calibration menu ensures that the laser sensors provide minimal bias, adequate precision and reliable profile data, preventing erroneous measurements that would compromise the quality of the road‑profile survey. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–110), Ch. 6 (pp. 178–179), App. C (pp. 226–227)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The Sensor Calibration Menu must be used whenever a full three‑sensor calibration check is performed; the operator selects Calibration → Sensors from the MDR main menu and follows the prescribed steps. The check is only appropriate when the vehicle is stationary, the operator is outside the van, and all sensors and calibration blocks are clean, level, and properly positioned, otherwise the procedure is inappropriate. Limitations include sampling at least 500 readings per block height, accepting an Adjusted Dif Blk between –0.25 mm and +0.25 mm for each sensor, and allowing up to five repeat attempts before escalating the issue to RSC. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure displays the Sensor Calibration Menu interface accessed from the MDR main menu.</p>
+<!-- concept-compliance:begin fig=4d9295f2 n=2 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-2">
+<img src="assets/sensor-calibration-menu-and-parameters/4d9295f29761bae86517e7a8a7518d3be58431d16a6917d3a326fc090a902813.jpg" alt="Menu interface showing the &#x27;Calibration&#x27; tab selected with a dropdown list containing &#x27;View&#x27;, &#x27;Distance...&#x27;, &#x27;Sensors...&#x27;, and &#x27;Accelerometer&#x27;." aria-describedby="cmp-sensor-calibration-menu-and-parameters-2-ld">
+<figcaption>Screenshot of the Sensor Configuration menu interface. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-sensor-calibration-menu-and-parameters-2-ld" hidden>
+<p>The image displays a software interface titled &#x27;Sensor Configuration - Chan&#x27;. A menu bar at the top shows three tabs: &#x27;Options&#x27;, &#x27;Calibration&#x27;, and &#x27;Run&#x27;. The &#x27;Calibration&#x27; tab is highlighted in red, indicating it is the active selection.</p>
+<p>Beneath the active tab, a dropdown menu is open with a teal background. The list contains four text options: &#x27;View&#x27;, &#x27;Distance...&#x27;, &#x27;Sensors...&#x27;, and &#x27;Accelerometer&#x27;. The &#x27;Sensors...&#x27; option is highlighted with a red background, indicating it is currently selected or focused.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The image displays a software interface titled &#x27;Sensor Configuration - Chan&#x27;. A menu bar at the top shows three tabs: &#x27;Options&#x27;, &#x27;Calibration&#x27;, and &#x27;Run&#x27;. The &#x27;Calibration&#x27; tab is highlighted in red, indicating it is the active selection.</p>
+<p>Beneath the active tab, a dropdown menu is open with a teal background. The list contains four text options: &#x27;View&#x27;, &#x27;Distance...&#x27;, &#x27;Sensors...&#x27;, and &#x27;Accelerometer&#x27;. The &#x27;Sensors...&#x27; option is highlighted with a red background, indicating it is currently selected or focused.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The image displays a software interface titled &ldquo;Sensor Configuration&rdquo; with a highlighted &ldquo;Calibration&rdquo; tab. A dropdown menu is open showing options including &ldquo;View&rdquo;, &ldquo;Distance&hellip;&rdquo;, &ldquo;Sensors&hellip;&rdquo;, and &ldquo;Acceleromete&rdquo;.</p>
+<p><small>[1] — Ch. 2 (pp. 103–107)</small></p>
+<h2 id="test-methods-and-procedures">Test methods and procedures</h2>
+<p>The sensor calibration is carried out entirely within the MDR software. The operator first launches MDR, verifies that the Reference Post Display Mode is set to Meter, that the user is LTPP, and that the software version matches the documentation. In the Options screen the target entries are set to NA except for the selected photocell. From the main menu the operator selects Calibration → Sensors, then chooses the Sensor Cal Block Check function. The calibration blocks, which have precisely measured heights of 25 mm, 50 mm, 75 mm and a stacked 100 mm configuration, are handled with care; the 25 mm side of each block is placed vertically. Depending on whether one, two or three sensors are being verified, the operator selects one to three blocks that share the same rounded height, rounding the block dimension to the second decimal place before entering it as the block size when prompted. The system then requires the placement of a calibrated base plate beneath each laser sensor and a surface plate whose long side is parallel to the sensor bar, with the red laser dot centered. For each block height the computer is commanded to acquire a minimum of five hundred samples; sampling is started by pressing Enter and stopped by pressing Backspace. The software reports the average height, the count, and the difference between the measured block height and the entered value (Dif Blk). The calibration passes when Dif Blk for each sensor lies between –0.25 mm and +0.25 mm. If a reading falls outside this tolerance, the operator repeats the check up to three (or five) times, verifying that the vehicle is warmed, the sensor glass is clean, the block is level, lighting is consistent, and the van is stable; additional actions may include relocating the vehicle, shading it, or contacting RSC if tolerance cannot be achieved. Throughout the procedure the operator also validates sensor configuration parameters against reference figures, confirming that HW DMI Simulator is off, that the IRI interval is set to 152.4, and that the speed limit is 24.1 (or speed limit +1.6 in run options). Serial numbers displayed on the monitor are cross‑checked with the physical laser units. The final step involves recording the Dif Blk values on form PROF‑5 and, if required, calculating standard deviations using Excel’s STD EV function to assess bias and precision. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the proper placement of the calibration surface plate on the base plate.</p>
+<!-- concept-compliance:begin fig=e48769b3 n=3 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-3">
+<img src="assets/sensor-calibration-menu-and-parameters/e48769b379719aa23d9da33cb5f48d146213d5040ecb2f97d140f58f4c0213c8.jpg" alt="Calibration surface plate centered on a base plate with a red laser dot projected onto its center.">
+<figcaption>Calibration surface plate on top of base plate [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a square metallic calibration surface plate resting on a base plate, with a red laser dot centered on its surface. The red laser dot of each sensor is centered on the calibration surface plate to ensure accurate measurement.</p>
+<p><small>[1] — Ch. 2 (pp. 32–110), Ch. 6 (pp. 178–179), App. C (pp. 226–227)</small></p>
+<p>The operator must first launch the MDR software and confirm that the Options fields for Reference Post Display Mode, User and Version are set as prescribed. From the main menu the Calibration → Sensors entry is selected, the Sensor Calibration screen is displayed and every sensor parameter – ICC system settings, configuration values, spacing, rutting order and key rut positions – is compared with the documented reference values; any discrepancy is corrected by highlighting the parameter and entering the correct value. The serial numbers shown on the Sensor S/N screen must match the physical laser units, and mismatches are resolved before proceeding. Run Options are then set to the default configuration (HW DMI Simulator Off, Speed Limit 1.6 m/s, IRI interval 152.4 mm). The calibration blocks are handled gently and inspected for surface damage; only undamaged blocks are used. The 25 mm side of each of the six blocks is measured to three decimal places, rounded to the second decimal place, and three blocks that share the same rounded height are selected (or, if this is not possible, the two matching blocks plus the nearest third). The common rounded height – or the middle value when all differ – is entered as the block size in the menu. With the block size entered, the calibration base plate and surface plate are cleaned and positioned so that the laser dot is centered under each sensor. The van must be stationary, the vehicle is left unattended, and the operator stands outside the vehicle throughout the check. Prior to sampling the system is allowed to warm up, all sensor‑related connections are verified tight, the sensor glass is kept clean, the blocks are level, and ambient lighting is kept consistent; if direct sunlight interferes the van is moved to shade. At least five hundred readings are then acquired for each sensor position; the sampling is stopped after the required count. The resulting “Dif Blk” (or “Adjusted Dif Blk”) for each of the three sensor positions is examined. A value between –0.25 mm and +0.25 mm indicates a satisfactory sensor; if any value falls outside this tolerance the test is repeated, observing the same warm‑up, cleanliness and lighting controls, up to five attempts. Persistent failure triggers relocation of the vehicle or contact with the Regional Support Center for further action. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the proper positioning of the laser dot on the base plate during the sensor check.</p>
+<!-- concept-compliance:begin fig=ed6a20cf n=4 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-4">
+<img src="assets/sensor-calibration-menu-and-parameters/ed6a20cf6ebabf31aeb6d91dca33dc6f23ac2b2fbda90da844f84b20334640d5.jpg" alt="A red laser dot projected onto the center of a square calibration base plate.">
+<figcaption>Laser dot centered on base plate [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a square, metallic calibration base plate resting on a concrete surface. A red laser dot is projected onto the center of the plate, indicating the alignment of the profiler&rsquo;s sensor.</p>
+<p><small>[1] — Ch. 2 (pp. 32–110), Ch. 6 (pp. 178–179)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>The Sensor Calibration menu first fixes the test locations by assigning the three laser units to the left, centre and right rut positions – labelled Key Rut Positions 1‑3 – and by entering the physical spacing between them (0 mm for sensor 1, 383 mm for sensor 2 and 1 676 mm for sensor 3). In addition, the operator must place a calibrated base plate beneath each sensor and centre the red laser dot on the plate; a block of a known height (25 mm, 50 mm, 75 mm or a stacked 100 mm) is then positioned so the dot remains centred, thereby defining a concrete test point at each sensor. Once the set‑up is confirmed, the system is triggered by the Enter key and automatically records data. The quantity of data is fixed at a minimum of five hundred readings for each sensor at each block height, with the count displayed on the screen and the run stopped by the Backspace key. The overall sampling frequency along the profile is governed by the IRI Options “Interval” parameter, which is preset to 152.4 and dictates how often measurements are taken as the vehicle moves past the defined locations. If any of the spacing, interval or block‑difference values fall outside the prescribed limits (±0.25 mm for Dif Blk, correct block height entry, and the 152.4 interval), the operator must adjust the parameters before proceeding. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The physical setup described above, specifically the placement of the calibration surface plate on the base plate, is illustrated in the following figure.</p>
+<!-- concept-compliance:begin fig=4554ae2e n=5 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-5">
+<img src="assets/sensor-calibration-menu-and-parameters/4554ae2ec361edc664e4a84967c6b072987dd20e26fee6d1ea739682e2781271.jpg" alt="Calibration surface plate mounted on a base plate with a red laser dot centered on the surface.">
+<figcaption>Calibration surface plate on top of base plate [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a square metallic calibration surface plate secured to a base plate with four fasteners.</p>
+<p><small>[1] — Ch. 2 (pp. 32–110), Ch. 6 (pp. 178–179), App. C (pp. 226–227)</small></p>
+<p>When choosing calibration samples for the sensor‑calibration menu, the blocks are selected based on their rounded height to the second decimal place. First, three blocks that share the same rounded dimension are used; if only two share a dimension, those two are taken together with the block whose height is nearest to them, and the common rounded height is entered as the block size. If none of the blocks match when rounded, the three blocks whose heights are closest to one another are chosen and the middle height is entered as the block size. This systematic selection ensures the measurements represent the calibration condition consistently. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the physical setup of the calibration blocks on the base plate.</p>
+<!-- concept-compliance:begin fig=a69fe02d n=6 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-6">
+<img src="assets/sensor-calibration-menu-and-parameters/a69fe02d68e20c6a0c7893bfabe42c2571fee32a1bc08d68c0027e64459a89bb.jpg" alt="Calibration setup showing a 25 mm block on a base plate with a surface plate on top and a red laser dot centered on the block.">
+<figcaption>A 25 mm calibration block positioned on a base plate with a calibration surface plate placed on top. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a square metallic base plate with a rectangular block centered on it, which is covered by a flat calibration surface plate. A red laser dot is visible at the center of the top surface plate, indicating the alignment of the laser-height sensor during the calibration procedure.</p>
+<p><small>[1] — Ch. 2 (pp. 54–55)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>The work is accepted only when the Sensor Calibration menu on the display shows exactly the values prescribed in the reference figures. The rut positions must appear as left 1, centre 3 and right 2; the sensor rutting order must be 1, 3, 2, 0, 0; the three sensor spacings must be 0 mm, 838 mm and 1 676 mm. The operational limits displayed must include a speed‑limit entry of +1.6, an IRI interval of 152.4 and an IRI speed‑limit threshold of 24.1, and the serial numbers shown must correspond to the physical laser units. Any deviation requires the operator to reset the entry before proceeding. For each laser sensor the calibration routine must acquire at least five hundred samples while the red alignment dot is centred on a calibrated block. After sampling the system computes the difference between the measured block height and the entered block height (Dif Blk). The Dif Blk value must lie within a tolerance band of minus 0.25 mm to plus 0.25 mm. This requirement applies to the left, centre and right sensors at every test height – 25 mm, 50 mm, 75 mm and 100 mm – and the same ±0.25 mm band is used for the adjusted Dif Blk values reported in the PROF‑5 form. When the displayed Dif Blk (or Adjusted Dif Blk) for a sensor falls inside the band, the sensor is considered to have passed the laser check; the monitor display provides the visual confirmation. If a sensor’s Dif Blk exceeds the ±0.25 mm limit, the test is repeated after confirming proper warm‑up, clean sensor glass, level blocks, steady vehicle and consistent lighting. The procedure permits up to three additional repetitions, and in later guidance up to five total attempts, before the issue is escalated. Should the sensor remain out of tolerance after the allowed attempts, the operator must shut off the engine, relocate the vehicle, or contact the Regional Support Center for further action. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the physical calibration setup consisting of a block on a base plate with a calibration plate on top.</p>
+<!-- concept-compliance:begin fig=fabc697c n=7 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-7">
+<img src="assets/sensor-calibration-menu-and-parameters/fabc697c048608952e4e98402ab1a4e8cfda43676984841ffc075aac1a814963.jpg" alt="Calibration plate on a block atop a base plate with a red laser alignment dot.">
+<figcaption>Calibration plate placed on a block atop a base plate with a red laser alignment dot. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a square metallic calibration surface plate resting on a block, which is positioned on a base plate. A red laser dot is visible at the center of the plate, indicating the alignment point for the sensor.</p>
+<!-- concept-tabular:begin key=91445c83 src=fhwa-hrt-08-056::tab:p40#1 -->
+<p>The table below specifies the operational limits and configuration settings for the Sensor Calibration Menu.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-sensor-calibration-menu-and-parameters-1-cap" tabindex="0"><table class="ct-table" id="ct-sensor-calibration-menu-and-parameters-1" aria-describedby="ct-sensor-calibration-menu-and-parameters-1-sum">
+<caption id="ct-sensor-calibration-menu-and-parameters-1-cap">Settings in MDR Software</caption>
+<thead>
+<tr><th scope="col">Mode HCS/Avg IRI</th><th scope="col">On Avg</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">iri Scale</th><td>1000</td></tr>
+<tr><th scope="row">Negative rut Filter</th><td>On On</td></tr>
+<tr><th scope="row">Wavelength</th><td>100.0</td></tr>
+<tr><th scope="row">moving Average</th><td>1</td></tr>
+<tr><th scope="row">section control</th><td>On</td></tr>
+<tr><td></td><td></td></tr>
+<tr><th scope="row">interval Control</th><td>On</td></tr>
+<tr><th scope="row">Interval</th><td>152</td></tr>
+<tr><th scope="row">interval Reset</th><td>Off</td></tr>
+<tr><th scope="row">speed Limit</th><td>24.1</td></tr>
+<tr><th scope="row">ride Number</th><td>Off</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-sensor-calibration-menu-and-parameters-1-sum">Rows list Mode HCS/Avg IRI; columns give On Avg.</p>
+
+<p><em>Source: LTPP Manual for Profile Measurements and Processing, untitled table, p. 40.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 2 (pp. 32–110)</small></p>
+<p>During a calibration check the system acquires a minimum of five hundred samples for each sensor and calculates the difference between the measured block height and the nominal height entered by the operator. This difference, recorded as the Adjusted Dif Blk or Dif Blk, is then compared directly to the specification of plus or minus 0.25 mm. If the value falls within this band the sensor is deemed to have passed; if it lies outside the tolerance the test is repeated, with the system being warmed, connections verified, optics cleaned, blocks levelled and lighting stabilised, up to a total of five attempts. Should the sensor remain out‑of‑tolerance after the fifth try, the responsible support centre is notified for further action. The evaluation therefore relies exclusively on each individual sensor’s measured difference against the ±0.25 mm limit, with no aggregation of results across a lot or statistical assessment of variability. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the single block test in progress, showing the readings being taken on a 25-mm block.</p>
+<!-- concept-compliance:begin fig=ce68cce6 n=8 -->
+<figure class="cmp-figure" id="cmp-sensor-calibration-menu-and-parameters-8">
+<img src="assets/sensor-calibration-menu-and-parameters/ce68cce6a89dd9955a4343f1a48b61c1ac0939151008214776c81d7b98c7f63d.jpg" alt="Computer monitor displaying sensor calibration data for three sensors, including height measurements and block size." aria-describedby="cmp-sensor-calibration-menu-and-parameters-8-ld">
+<figcaption>Sensor Calibration screen displaying readings for a 25-mm block test. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-sensor-calibration-menu-and-parameters-8-ld" hidden>
+<p>The image displays a computer screen titled &quot;Sensor Calibration&quot; showing real-time data for three sensors labeled #1, #2, and #3. The data is organized in columns with rows for Count, Avg Height, Avg Count, Height 1, Height 2, Dif Ht, Dif Blk, and Total Errors.</p>
+<p>For Sensor #1, the values are: Count 1076, Avg Height 53.85, Avg Count 1077.0, Height 1 79.04, Height 2 53.85, Dif Ht 25.192, Dif Blk 0.19, and Total Errors 0. For Sensor #2, the values are: Count 2042, Avg Height 102.04, Avg Count 2040.8, Height 1 102.05, Height 2 102.04, Dif Ht 0.012, Dif Blk 24.99, and Total Errors 0. For Sensor #3, the values are: Count 1912, Avg Height 95.60, Avg Count 1912.0, Height 1 95.59, Height 2 95.60, Dif Ht 0.013, Dif Blk 24.99, and Total Errors 0.</p>
+<p>On the right side, a box labeled &quot;Block Size-mm&quot; displays the value 25.0000. At the bottom, the status reads &quot;State 2&quot; and &quot;548 Samples&quot; with a prompt &quot;Press BkSp To Stop&quot;.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The image displays a computer screen titled &quot;Sensor Calibration&quot; showing real-time data for three sensors labeled #1, #2, and #3. The data is organized in columns with rows for Count, Avg Height, Avg Count, Height 1, Height 2, Dif Ht, Dif Blk, and Total Errors.</p>
+<p>For Sensor #1, the values are: Count 1076, Avg Height 53.85, Avg Count 1077.0, Height 1 79.04, Height 2 53.85, Dif Ht 25.192, Dif Blk 0.19, and Total Errors 0. For Sensor #2, the values are: Count 2042, Avg Height 102.04, Avg Count 2040.8, Height 1 102.05, Height 2 102.04, Dif Ht 0.012, Dif Blk 24.99, and Total Errors 0. For Sensor #3, the values are: Count 1912, Avg Height 95.60, Avg Count 1912.0, Height 1 95.59, Height 2 95.60, Dif Ht 0.013, Dif Blk 24.99, and Total Errors 0.</p>
+<p>On the right side, a box labeled &quot;Block Size-mm&quot; displays the value 25.0000. At the bottom, the status reads &quot;State 2&quot; and &quot;548 Samples&quot; with a prompt &quot;Press BkSp To Stop&quot;.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The image displays a Sensor Calibration menu interface showing data for three sensors (#1, #2, and #3) during a test using a 25-mm block. The interface presents calculated parameters including the measured height difference (Dif Ht) and the difference between the measured and nominal block height (Dif Blk) for each sensor.</p>
+<p><small>[1] — Ch. 2 (pp. 103–110)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>During production and construction the Sensor Calibration menu must continuously verify that every ICC system parameter, sensor configuration value, key rut position, rutting order, sensor spacing distance and each laser’s serial number are exactly as prescribed, and that run‑time options such as the speed limit, DMI simulator state and IRI interval are set to their defined values. For each of the three sensors the menu displays the sampling count, the average height, the two individual height readings (Height 1 and Height 2) and the derived differences – the measured block height (Dif Ht) and the deviation from the entered block dimension (Dif Blk). The system must acquire at least five hundred samples for each sensor at each test block height (25 mm, 50 mm, 75 mm and the stacked 100 mm) and record the Adjusted Dif Blk value; this value must remain within a tolerance band of minus 0.25 mm to plus 0.25 mm for the sensor to be accepted. In addition, the calibration routine computes the bias of each laser by comparing the measured heights to the known block heights and calculates the standard deviation of the five‑hundred‑plus readings to assess repeatability. Any sensor whose bias, repeatability or Dif Blk falls outside the specified limits triggers the corrective actions and, if necessary, escalation to RSC. By continuously monitoring these parameters—parameter settings, serial numbers, sample count, average and individual heights, Dif Ht, Dif Blk (including Adjusted Dif Blk), bias and standard deviation—the process ensures consistent sensor performance throughout build and production. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–110), Ch. 6 (pp. 178–179)</small></p>
+<p>Under the Sensor Calibration menu, any mismatch between the values shown on the monitor and the prescribed settings—such as sensor spacing, key rut positions, rutting order, sensor serial numbers, speed‑limit or IRI interval—must be corrected by resetting the parameter to the correct value, and the presence of such a mismatch signals that further verification or testing is required before proceeding. In addition, the primary quantitative trigger for a calibration halt is a “Dif Blk” or “Adjusted Dif Blk” reading that lies outside the ±0.25 mm acceptance band for any sensor at any block height. When this occurs the operator must first confirm that the system has reached its warm‑up temperature, that the sensor optics are clean, that the support blocks are level, that the van is stationary, and that lighting conditions are stable, then repeat the 500‑sample measurement. If the out‑of‑tolerance result persists, the test is repeated up to three additional times; after each repeat the same warm‑up, cleaning, leveling and stability checks are performed. Should the value remain outside ±0.25 mm after these repeats, the engine is shut down, the vehicle may be relocated or placed in shade, and the calibration check is performed again. If after a total of five attempts the sensor still fails to meet the tolerance, the issue is escalated to the Remote Support Center for further action. Successful calibration is confirmed only when the “Dif Blk” (or “Adjusted Dif Blk”) stays within the ±0.25 mm band for all three sensors throughout the required 500‑sample runs. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–110)</small></p>
+<h2 id="nonconformance-and-corrective-action">Nonconformance and corrective action</h2>
+<p>When a sensor’s Dif Blk (or Adjusted Dif Blk) reading is found to be outside the ±0.25 mm tolerance, the operator must first verify that the calibration system is fully warmed up, that the sensor glass is clean, that the calibration blocks are level, that the van is stationary, that ambient lighting is stable, and that all sensor‑related connections both inside and outside the vehicle are secure. The measurement is then repeated using a minimum of 500 samples. The test may be performed up to three additional times, with the same environmental and hardware checks repeated after each repeat. If the out‑of‑tolerance condition persists, the engine is shut off and the check is run again, and the vehicle may be relocated to a shaded area to eliminate sunlight effects. Should the sensor still fail to meet the ±0.25 mm limit after a total of five attempts, the Regional Support Center (RSC) is contacted to determine the appropriate corrective action. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 56–110)</small></p>
+<p>When a Dif Blk or Adjusted Dif Blk measurement for any of the three sensor positions exceeds the ±0.25 mm tolerance, the work is considered out‑of‑tolerance and must be corrected before any further testing. Correction requires warming the laser system, cleaning the sensor glass, ensuring the support blocks are level, tightening all sensor‑related connections, keeping the van steady, and providing consistent lighting—often by shading the vehicle or shutting the engine off. After these actions the operator repeats the measurement, collecting at least 500 samples for each block height. The test may be repeated up to three times, with the overall protocol allowing up to five attempts, each following the same preparation steps. If, after the allowed repetitions, the Dif Blk (or Adjusted Dif Blk) value falls within the ±0.25 mm band, the calibration is accepted with the adjustment applied. If the out‑of‑tolerance condition persists after the maximum number of repeats and after all environmental mitigations (engine off, relocation, shading), the case is escalated to the Remote Support Center for further investigation. The RSC may then decide on additional corrective actions, a special adjustment, or ultimately reject the sensor calibration if compliance cannot be achieved. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 56–110)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>The calibration record shall begin with the identification of the menu option selected and the block size entered, followed by the date, the RSC identifier and the measured static‑height distance from the ground to the glass face of each laser sensor (left, centre and right). For each prescribed block height—25 mm, 50 mm, 75 mm and 100 mm—the system must acquire a minimum of five hundred readings per sensor position; the operator stops sampling after the required count and records the count, the average height, the Dif Ht value and the Dif Blk value for each of the three sensor positions. These values are entered on the appropriate data sheets—form PROF‑5 for the adjusted Dif Blk, form PROF‑6 for the raw Dif Blk, and the static‑height sensor measurements form for the initial distance and Dif Ht. The computed averages are compared with the known stamped block height and the resulting difference (Adjusted Dif Blk) is required to lie between –0.25 mm and +0.25 mm for all three sensors; the same ±0.25 mm acceptance band applies to the raw Dif Blk entries. Standard deviations for each block position are calculated using Excel’s STD EV function and retained as part of the test results. The full set of block‑height tests is repeated for four additional cycles, providing a total of five complete runs that furnish sufficient data for statistical analysis. If any Dif Blk or Adjusted Dif Blk falls outside the ±0.25 mm tolerance, the log must describe the corrective actions taken. The operator first warms the system, verifies and tightens all connections, cleans the sensor glass, re‑levels the blocks, ensures the van remains steady and that lighting conditions are consistent; if necessary the van is relocated or shaded from direct sunlight. The test is then repeated, and this cycle may be performed up to five times. Should the sensor still not meet tolerance after the fifth attempt, the record must note that the issue was escalated to the RSC and the RSC’s decision recorded. No specific certification requirements are stipulated in the protocol, therefore the calibration file does not include separate certification entries. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 56–110), Ch. 6 (pp. 178–179), App. C (pp. 226–227)</small></p>
+<p>During each calibration check the operator enters the measured block‑height difference shown on the screen into the appropriate quality‑record form—PROF‑5 for the adjusted difference and PROF‑6 for the raw difference—recording the value to three decimal places for each sensor and each block size. The system is required to acquire at least five hundred samples for each block position before the operator stops sampling, providing a statistically robust data set. The recorded adjusted differences are then compared against the acceptance tolerance of plus or minus 0.25 mm; when all three sensors fall within this band the calibration is accepted and the sensor is approved for use. If any sensor exceeds the tolerance, the operator repeats the test after verifying warm‑up, tightening connections, cleaning optics and sensor glass, confirming block level, vehicle steadiness and lighting. This repeat cycle may be performed up to five times; if the sensor still does not meet the tolerance, the Regional Support Center is contacted for corrective action. The documented Dif Blk entries constitute a traceable quality record that not only supports the immediate acceptance decision but also can be reviewed later for trend analysis, enabling identification of sensors that may require further investigation and informing future performance evaluation. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 103–110)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>After construction, each laser sensor must be verified through the calibration menu. The procedure begins by installing the calibration base and the surface plates, entering the appropriate block size, and executing a sampling sequence that collects a minimum of five hundred readings for each sensor. The difference between the measured block height and the nominal value (Dif Blk) is examined for the three sensor positions; it must stay within plus or minus 0.25 mm. If any position falls outside this band, the test is repeated after confirming that the system has warmed up, the optics are clean, and environmental conditions are stable, and up to three additional sampling runs are performed. Should the tolerance still not be achieved, the power to the engine is cycled off, the vehicle is moved to a shaded location, and the RSC is consulted for further action. In parallel, a static height sensor test is conducted using calibration base plates and reference blocks of known heights—25 mm, 50 mm, 75 mm, and a stacked configuration of 100 mm—placed under each sensor. For each block height the system again records at least five hundred readings, after which the average reading is compared to the true block height and the standard deviation is calculated for each position. Any systematic offset that exceeds the established limits triggers a recalibration of the sensor parameters in the menu. Repeating this test on a regular schedule provides ongoing monitoring to ensure that the laser height sensors remain unbiased and precise throughout service life. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 56–59), Ch. 6 (pp. 178–179)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

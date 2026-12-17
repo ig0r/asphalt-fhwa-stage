@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintenance Documentation Practices</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html" class="active" aria-current="page">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><span class="crumb-sep">›</span><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><span class="crumb-sep">›</span><span class="crumb-current">Maintenance Documentation Practices</span></nav>
+<article><h1>Maintenance Documentation Practices</h1>
+<div class="meta"><div class="part-of">Part of: <a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a> <span class="edge edge-taxonomic" title="Maintenance Documentation Practices is a topic under LTPP Maintenance and Rehabilitation Records.">is-subtopic-of</span></div><div class="edge-reading">Maintenance Documentation Practices is a topic under LTPP Maintenance and Rehabilitation Records.</div><div><a class="tag" href="index.html?q=maintenance-documentation">maintenance-documentation</a><a class="tag" href="index.html?q=rehabilitation-activities">rehabilitation-activities</a><a class="tag" href="index.html?q=ltpp-test-sections">ltpp-test-sections</a><a class="tag" href="index.html?q=form-submissions">form-submissions</a><a class="tag" href="index.html?q=data-recording">data-recording</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Maintenance Documentation Practices are a systematic, controlled process that records every maintenance or rehabilitation activity applied to an LTPP test section, capturing the original geometric configuration, material properties, and construction expenditures as a baseline [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The practice requires agencies to notify the regional office, complete standardized forms (e.g., RI‑1, RI‑2, PROF‑2) and enter coded data (IMP_TYPE, MAINT_WORK) into dedicated tables that log the timing, materials, methods, depth of work (limited to ≤ 25 mm), and any ancillary activities within 300 m, thereby providing an unambiguous, traceable history of interventions [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>]. By mandating pre‑ and post‑treatment condition surveys, material sampling, laboratory testing, and visual documentation, the documentation controls material variability, workmanship quality, and resulting pavement‑condition performance throughout the LTPP program [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li><li><a href="#reference-tables">Reference tables</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (8)</summary><div class="sources-body"><a href="#ref-1">LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE (2006)</a>, <a href="#ref-2">Guidelines for the Collection of Long-Term Pavement Performance Data (2006)</a>, <a href="#ref-3">Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide (2006)</a>, <a href="#ref-4">LTPP Manual for Profile Measurements and Processing (2008)</a>, <a href="#ref-5">Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide (2012)</a>, <a href="#ref-6">Long-Term Pavement Performance Information Management System User Guide (2021)</a>, <a href="#ref-7">Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide (2003)</a>, <a href="#ref-8">Guide to LTPP Traffic Data Collection and Processing (2001)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>Maintenance Documentation Practices evaluate the material characteristics of the pavement layers that constitute each LTPP test section, establishing a baseline that includes the original geometric configuration and the properties of the structural constituents. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] They also evaluate the construction processes and workmanship applied during routine and preventive maintenance activities, such as seal coats, crack sealing, patching, joint sealing, grinding, grooving, and shallow milling limited to less than 25 mm depth, by recording the timing of the work, the exact materials used, and the details of how the work was performed. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] In addition, the practices control the broader rehabilitation process by requiring that every treatment be documented on prescribed forms, which capture the primary reason for rehabilitation, the selected treatment type, material selection, milling depth, overlay thickness, and any other construction activities occurring within 300 m of the test section. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The same documentation obliges regional staff to enter pre‑ and post‑treatment survey data such as deflection, distress, and longitudinal profile, and to attach field‑collected material samples and laboratory test results so that material variability and layer‑thickness variability are explicitly recorded. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] When a non‑standard product or technique is employed, an “other” code must be accompanied by sufficient information to identify the material, process, or manufacturer, thereby ensuring that all material and workmanship attributes remain traceable. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The practice also mandates completion of the Status of the Regions Test Sections form for each section, which records recent maintenance or rehabilitation actions, the condition of paint marks, and the presence or absence of LTPP signs and delineators, providing an additional check on the physical state of the test section. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] By systematically capturing these data elements, the documentation controls the material properties, construction processes, workmanship quality, and resulting pavement‑condition performance that are monitored throughout the LTPP program. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p>Across the guides, maintenance documentation is described as a systematic approach that records every maintenance or rehabilitation treatment applied to LTPP test sections, thereby providing a basis for evaluating the materials used, the processes employed, the quality of workmanship, and the resulting pavement performance. The type of work—such as seal coats, patches, joint resealing, crack sealing, full‑depth repairs, milling, grooving, diamond grinding, overlay construction, shoulder replacement, and joint repair—is captured in the IMP_TYPE field, which utilizes the MAINT_WORK coding scheme to assign a standardized code to each activity. Detailed material characteristics are logged in specialized tables; for example, crack‑sealing tables record the sealant type, application method, and quantity, while full‑depth repair tables document the repair reason, slab dimensions, replacement material, interface treatment, and curing procedures. Process and workmanship information is likewise captured, with tables for grinding, milling, and grooving documenting the treatment rationale and application specifics, and the DATA_AVAIL_IMS flag indicating whether supplemental tables contain the corresponding detailed data. Any alterations to the pavement layer structure, such as changes in material thickness or composition, are entered in the RHB_LAYER table, and the chronological sequence of all rehabilitation events is maintained in the RHB_IMP table, ensuring that the evolution of the pavement’s physical state can be tracked over time. Performance condition is monitored by collecting pavement‑condition data before and after each treatment and by using video recordings—walking‑inspection footage and through‑the‑windshield captures—to assess the general condition of the test section and to detect any maintenance activities that have occurred. Agencies are required to notify the regional office prior to performing work and to submit standardized paper data‑collection forms, which are scanned into the AIMS database; these forms, together with the CONSTRUCTION_EVENTS_EXP and MNT_IMP_SOURCE tables, provide a traceable record of the source and details of each maintenance event. The combined use of coded activity fields, detailed material and workmanship tables, layer‑structure records, condition data, and visual inspections creates a comprehensive control mechanism for the material, process, workmanship, and performance characteristics of maintenance activities on LTPP test sections.</p>
+<p>Maintenance Documentation Practices control the process of recording all repairs and modifications made at test locations, using Sheet 15 as the official log. By requiring a complete, quickly accessible record of these maintenance actions, the practice ensures that the LTPP regional offices and agencies have reliable information for coordinating site changes across states. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>][<sup><a href="#ref-8" aria-label="Reference 8">8</a></sup>]</p>
+<p><small>[2] — Ch. 4 (p. 18), Ch. 5 (p. 20); [3] — Ch. 1 (p. 9), Ch. 2 (pp. 12–42), Ch. 4 (pp. 64–76); [4] — Ch. 2 (p. 126); [5] — TEST SECTION VIDEOS (p. 19); [6] — Ch. 8 (pp. 53–57), Ch. 15 (pp. 170–177), Ch. 17 (pp. 197–199); [7] — Ch. 8 (pp. 42–51); [8] — 1. INTRODUCTION (p. 71)</small></p>
+<p>Maintenance Documentation Practices are required to satisfy the LTPP program’s fundamental quality requirement that every maintenance or rehabilitation action on a test section be recorded in a controlled, complete, and verifiable manner so that longitudinal pavement performance data remain reliable. The practice ensures that the core inventory information—identification, original geometric configuration, material properties, and pre‑monitoring construction costs—remains unchanged throughout the monitoring period, while any post‑inception rehabilitation or maintenance is captured in accordance with prescribed guidelines. By mandating that basic inventory data be revised to describe new surface conditions after resurfacing or rehabilitation, yet retaining the original records for long‑term cost and deterioration analyses, the documentation prevents reliance on outdated or erroneous data that could undermine monitoring and cost assessments. The guides require that when a data element does not apply to a section an “N” be entered, and when the value is unknown a “U” be entered, thereby eliminating ambiguities in the database. Every reasonable effort must be made to obtain all minimum‑required items, especially those marked with an asterisk, to avoid gaps that could compromise the integrity of the monitoring program. A maintenance control zone is established and coordination with the Regional Support Center (RSC) office is required, which limits unplanned or excessive interventions that would reduce the value of long‑term performance data. The documentation also defines minimum forms and data elements that must be submitted for rehabilitated sections to remain in the LTPP monitoring program, preventing loss of a section from future study. Permissible maintenance activities are limited to seal coats, crack sealing, patching, joint sealing, grinding, grooving, and milling no deeper than 25.4 mm, a restriction intended to eliminate treatments that would reduce or destroy the information obtainable from a test site. For each maintenance or rehabilitation event a specific set of forms—Rehabilitation Information Form RI‑1, RI‑2 when continuation of monitoring is sought, and the Test Section Status Change Request (IMS Form 1)—must be completed, signed by the appropriate regional or highway‑agency official, and submitted promptly to the RSC, FHWA, and the Technical Support Services Contractor. A separate form is required for each test section even when multiple sections are treated simultaneously, ensuring that cause and treatment data are not ambiguous or missing. Field data‑collection sheets such as the Maintenance Location Summary sheet and Improvement Listing (Sheet 19) must be filled out at the time work is performed, allowing up to six maintenance actions per sheet and requiring additional sheets when more than six actions have occurred. When primary sources such as field notes or project diaries are unavailable, secondary sources like as‑built plans may be used, but reliance on engineering judgment alone is strongly discouraged. The documentation also captures variability of materials and layer thicknesses, which is known to influence pavement deterioration, and requires that “other” codes be accompanied by sufficient description of any new material or technique. By enforcing these comprehensive documentation steps, the practice addresses the potential problems of undocumented or unauthorized interventions, gaps or errors in the record, and unreliable maintenance records that could undermine the integrity of monitoring results and downstream analyses.</p>
+<p>Maintenance Documentation Practices are required to ensure that every LTPP test section has a complete record of any maintenance or rehabilitation activity, thereby satisfying the quality requirement for systematic, unambiguous, and traceable documentation of all treatments that could affect performance monitoring. The process begins with agencies notifying the regional office before any work is performed so that pre‑activity pavement condition can be captured and a paper form describing the work can be submitted, eliminating gaps that would obscure treatment effects. The Status of the Regions Test Sections form (PROF‑2) must be filled out for each section, recording recent maintenance, the condition of paint marks, and any missing LTPP signs or delineators, which prevents undocumented changes that could undermine data integrity. Information from the paper form is entered into the appropriate improvement table—MNT_IMP for maintenance or RHB_IMP for rehabilitation—using the standardized IMP_TYPE field populated with the MAINT_WORK code, which ensures consistent coding across the database. Creation of a record in these tables assigns a construction number even when detailed data are not yet available, and the DATA_AVAIL_IMS flag indicates whether supplemental details reside in other maintenance, rehabilitation, or SPS construction tables, thereby addressing the problem of missing or inaccessible supplemental information. The MNT_IMP_SOURCE table further removes ambiguity by specifying the exact location of additional details through the DETAIL_LOCATION field. Comprehensive tables such as MNT_IMP list each maintenance event and its date, while MNT_COST stores cost information, acknowledging that cost figures may vary among agencies and that users should expect inconsistencies, which the documentation practice makes transparent. All events occurring while a section participates in the program are required to be entered in the Maintenance and Rehabilitation modules, and major treatments applied before a section’s inclusion are recorded in the INV_MAJOR_IMP table, ensuring a complete historical record. For rehabilitation, the RHB_IMP table must be populated for every event, and the RHB_LAYER table is completed only when the treatment alters the pavement layer structure, preventing inappropriate use of layer‑change data in long‑term performance analyses. By enforcing these systematic steps, the documentation practice mitigates potential problems of missing or mis‑classified records, inconsistent coding, gaps in maintenance history, and cost inconsistencies, thereby supporting reliable baseline and post‑treatment pavement condition data for monitoring and analysis. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>]</p>
+<p>Maintenance Documentation Practices are intended to satisfy the requirement that all repairs and modifications at test locations be recorded so the Agency and LTPP can quickly access accurate change logs. By systematically logging these activities on Sheet 15, the LTPP regional office can coordinate information transfer between states and avoid gaps or inconsistencies in the data that could compromise analysis or planning. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>][<sup><a href="#ref-8" aria-label="Reference 8">8</a></sup>]</p>
+<p><small>[1] — Ch. 1 (pp. 8–10), Ch. 2 (p. 12); [2] — Ch. 4 (p. 18), Ch. 5 (p. 20), Ch. 7 (pp. 32–33); [3] — Ch. 1 (pp. 8–10), Ch. 2 (pp. 12–42), Ch. 4 (pp. 64–76); [4] — Ch. 2 (p. 126); [6] — Ch. 8 (pp. 53–62), Ch. 15 (pp. 170–177); [7] — Ch. 8 (pp. 42–46); [8] — 1. INTRODUCTION (p. 71)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>Maintenance Documentation Practices are required for any maintenance or rehabilitation activity performed on an LTPP test section, regardless of the material, construction method, pavement component, or project condition involved. These practices apply to pavement‑related treatments that modify the surface without substantially altering the underlying structure, such as seal coats, sand, cape, aggregate/chip, slurry or fog seals, crack sealing, joint cleaning or sealing, spot patching of potholes, punchouts, blowups, other surface defects, grinding and milling to a depth not exceeding 25 mm (approximately 1 inch), grooving, the addition of pressure‑relief joints, subseal coats, and load‑transfer restorations. The scope also encompasses more extensive rehabilitation actions that do materially change the pavement structure, including conventional virgin, recycled, or modified‑binder hot‑mix‑asphalt overlays, new Portland‑cement‑concrete layers of any type (plain jointed, jointed reinforced, or continuously reinforced), rubblization, diamond grinding, debond‑interlayer work, undersealing, drainage retrofits, and the removal and recycling of existing layers by cold milling. Any rehabilitation that adds or replaces overlay layers, installs or restores load‑transfer devices, or employs a product or technique recorded with an “other” code is likewise subject to the documentation requirements. The requirement extends to ancillary construction within 300 m of a test section that could affect traffic or performance, such as traffic signals, intersections, or ramps, and is triggered by project conditions including lane additions, route realignments, adjacent land‑use changes, or political factors. Safety‑related maintenance, including restoration of friction resistance, must be reported to the LTPP Research Support Center before treatment so that pre‑treatment observations can be made, and the appropriate rehabilitation information forms and Test Section Status Change Request must be completed and submitted promptly. For rehabilitation that materially alters the pavement, the agency must record the activity on the required LTPP data forms (including RI‑1 and RI‑2), conduct field material sampling and laboratory testing in accordance with LTPP guidelines, and submit resilient‑modulus tests on asphalt‑concrete cores and thermal‑coefficient tests on Portland‑cement‑concrete cores, all of which become part of the LTPP database for post‑rehabilitation monitoring. Maintenance activities are required to be performed within the designated maintenance control zone surrounding each test section, where coordination with the data‑collection office is mandatory; more extensive work may be performed outside this zone at the discretion of the State Highway Agency. Non‑pavement items such as guard rails, lighting, and signs are excluded from these documentation requirements. The practices also cover the condition of pavement markings, LTPP signs, and delineators, with the Status of the Regions Test Sections form (PROF‑2) completed for every test section after any maintenance or rehabilitation work to record recent activities, paint‑mark condition, missing signs or delineators, and other observations.</p>
+<!-- concept-tabular:begin key=048fda0d src=fhwa-hrt-06-068::tab:A.7 -->
+<p>The table below lists the material type codes for thin seals and interlayers.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-maintenance-documentation-practices-1-cap" tabindex="0"><table class="ct-table" id="ct-maintenance-documentation-practices-1" aria-describedby="ct-maintenance-documentation-practices-1-sum">
+<caption id="ct-maintenance-documentation-practices-1-cap">Material Type Codes for Thin Seals and Interlayers</caption>
+<thead>
+<tr><th scope="col">Material Type</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Grout</th><td>70</td></tr>
+<tr><th scope="row">Chip Seal Coat</th><td>71</td></tr>
+<tr><th scope="row">Slurry Seal Coat</th><td>72</td></tr>
+<tr><th scope="row">Fog Seal Coat</th><td>73</td></tr>
+<tr><th scope="row">Woven Geotextile</th><td>74</td></tr>
+<tr><th scope="row">Nonwoven Geotextile</th><td>75</td></tr>
+<tr><th scope="row">Stress Absorbing Membrane Interlayer</th><td>77</td></tr>
+<tr><th scope="row">Dense-Graded Asphalt Concrete Interlayer</th><td>78</td></tr>
+<tr><th scope="row">Aggregate Interlayer</th><td>79</td></tr>
+<tr><th scope="row">Open-Graded Asphalt Concrete Interlayer</th><td>80</td></tr>
+<tr><th scope="row">Chip Seal with Modified Binder (Does Not Include Crumb Rubber)</th><td>81</td></tr>
+<tr><th scope="row">Sand Seal</th><td>82</td></tr>
+<tr><th scope="row">Asphalt-Rubber Seal Coat (Stress Absorbing Membrane)</th><td>83</td></tr>
+<tr><th scope="row">Sand Asphalt</th><td>84</td></tr>
+<tr><th scope="row">Other</th><td>85</td></tr>
+<tr><th scope="row">Thin Seal Interlayer</th><td>86</td></tr>
+<tr><th scope="row">Plain PCC (only used for SPS-7)</th><td>90</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-maintenance-documentation-practices-1-sum">Rows list material types for thin seals and interlayers, columns give their corresponding standard codes.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.7.</em> [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p>Maintenance Documentation Practices must be applied to every maintenance or rehabilitation activity performed on LTPP test sections, whether the work occurs before the section is entered into the program or after, and regardless of the material or the extent of structural change. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>] The requirement spans both Portland‑cement‑concrete and asphalt‑concrete pavements, covering routine repair and preservation actions such as seal‑coat placement, patch repairs, joint resealing, crack sealing, full‑depth repairs, diamond grinding, milling, and grooving. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>] It also embraces a broader set of construction processes including overlay placement, shoulder replacement, joint repair, resurfacing, reconstruction, lane addition, and any other treatment that generates data, from mix design and placement through compaction, rolling, and finishing. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>] All pavement components that appear in the LTPP database are subject to documentation, including joints, shoulders, pavement layers, surface types, unbound or stabilized base and sub‑base layers, subgrade, subdrain systems, drainage structures, and any associated reinforcement or sealant materials. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The practices are mandatory for project‑level conditions such as original construction, major improvements, and any subsequent maintenance or rehabilitation events that alter the pavement structure, even when the activity does not produce a significant structural change. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>] Agencies are required to notify the LTPP regional office prior to conducting these treatments so that pre‑ and post‑condition data can be collected and entered into the program’s tables, ensuring a complete, searchable record of material properties, processes, components, and condition changes. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] For test locations that host permanent Automated Vehicle Classification or Weigh‑In‑Motion equipment, the documentation is recorded on Sheet 15 to provide a rapid reference for the agency and the LTPP regional office, regardless of the specific material or component involved. [<sup><a href="#ref-8" aria-label="Reference 8">8</a></sup>]</p>
+<p><small>[2] — Ch. 5 (p. 20); [3] — Ch. 1 (pp. 8–9), Ch. 2 (pp. 12–26), Ch. 4 (pp. 64–76); [4] — Ch. 2 (p. 126); [6] — Ch. 8 (pp. 53–57), Ch. 15 (pp. 170–177); [7] — Ch. 8 (pp. 42–45); [8] — 1. INTRODUCTION (p. 71)</small></p>
+<p>Maintenance documentation is required whenever a maintenance or rehabilitation activity is performed on an LTPP test section, regardless of the type of work. For routine corrective actions such as crack sealing, joint cleaning, or isolated spot patching, one set of guides permits the work to be carried out without prior notification to the Regional Support Center, but still obligates the agency to record the activity on the appropriate field sheets. Other guides stipulate that the participating agency must inform the regional office before any maintenance or rehabilitation is undertaken so that condition data can be collected both before and after the treatment. More extensive surface treatments, including seal coats, fog seals, or milling, are uniformly treated as requiring coordination with the Regional Support Center prior to execution. When a rehabilitation or restoration treatment is applied, the agency must provide early notice, ensure that the treatment is placed a sufficient distance from the monitoring portion to avoid influencing test‑section performance, and complete the prescribed LTPP rehabilitation forms as soon as practicable. The Rehabilitation Information Form RI‑1 is required for each individual test section, even when several sections are rehabilitated together, and must be submitted to the participating highway agency regardless of whether the section will remain in the program. If the agency wishes monitoring to continue and the proposed treatment conforms to current LTPP policy, a second form, RI‑2, is also required; this form must be coordinated with the agency official, signed, and sent to FHWA with a copy to the Technical Support Services Contractor. In every case a Test Section Status Change Request (IMS Form 1) must be prepared and submitted, signed by either the Regional Database Manager or the Regional Program Manager, with copies to the FHWA LTPP team and the TSSC. All activities that occur within the established maintenance‑control zone must be entered into the LTPP database using the appropriate data sheets; fields that do not apply are entered as “N,” unknown values as “U,” and any “other” material or technique must be described in sufficient detail with a manufacturer reference. The database provides space for up to six maintenance activities on Sheet 1; when more than six activities have been performed, an additional sheet is required. For post‑inclusion work the Maintenance module records treatment details, while the Rehabilitation module requires completion of the RHB_IMP table for every rehabilitation event, the RHB_LAYER table only when the treatment alters the material layer configuration, and the RHB_CAUSE_INFO table to capture cause and scheduled start date. Documentation of major maintenance or rehabilitation that occurred before a segment entered the LTPP program is considered inappropriate for the Maintenance and Rehabilitation modules and is instead captured in the INV_MAJOR_IMP table. The Status of the Regions Test Sections form (PROF‑2) must be completed for every test section to capture recent maintenance or rehabilitation activities, the condition of paint marks, missing LTPP signs and delineators, and any other comments. No guide identifies circumstances in which maintenance documentation is inappropriate for activities that actually occur; documentation is inappropriate only when no activity has taken place or when engineering judgment is used in place of actual source documents, a practice that is strongly discouraged. Sections that are fully reconstructed are excluded from the documentation requirement because they are removed from the LTPP program and only a final monitoring round is conducted. The overall process is limited by data availability: when a data element is not applicable it is entered as “N,” when it is applicable but unknown it is entered as “U,” and because replicate test results are often unavailable, single test values may be entered while mean and variability fields are left blank.</p>
+<p>Maintenance documentation is required whenever an agency intends to treat a segment that includes an LTPP test section. The agency must inform the LTPP regional office before any maintenance or rehabilitation so that pre‑ and post‑treatment condition data can be gathered. For every rehabilitation event the RHB_IMP table must be completed, and the RHB_CAUSE_INFO table must capture the cause and the scheduled start date of the work. Completion of the RHB_LAYER table is optional and is only justified when the rehabilitation modifies the pavement’s layer structure; the information it contains is intended for detailed study of an individual section rather than for long‑term performance analysis. Documentation of many maintenance activities is optional because data collection is performed for all rehabilitation and for many, but not necessarily every, maintenance action. Documentation becomes inappropriate when a rehabilitation does not belong to either the GPS or SPS experimental programs; in that case the section is removed from the study and no module data are recorded for that treatment. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>]</p>
+<p><small>[3] — Ch. 1 (p. 9), Ch. 2 (pp. 12–42), Ch. 4 (pp. 64–75); [4] — Ch. 2 (p. 126); [6] — Ch. 8 (pp. 53–62); [7] — Ch. 8 (pp. 42–46)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>Samples or measurements should be chosen to capture the inherent variability of the materials and layer thicknesses, with an effort to obtain replicate test data whenever feasible; if replicates cannot be obtained, a single test result is recorded and the mean and other statistical fields are left blank, using the appropriate codes for unknown or not applicable values. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 4 (pp. 74–75)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>Acceptable maintenance documentation is bounded by two quantitative constraints. The milling operation recorded for a test section must not exceed a depth of 25 mm, roughly one inch, and any work deeper than this is considered non‑conforming. The historical maintenance information sheet is limited to documenting no more than six distinct maintenance activities per sheet, organized chronologically; when a site accumulates more than six activities since construction, the sheet is duplicated so that each activity can be captured without surpassing the six‑item ceiling. Compliance with these limits, together with coordination with the responsible control office, constitutes the primary basis for determining acceptability, as no statistical thresholds or visual inspection criteria are prescribed. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[2] — Ch. 5 (p. 20); [3] — Ch. 2 (p. 28)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>Maintenance documentation must capture a complete inventory of each test section, beginning with a unique identifier and a description of its original geometric configuration and the material properties of each structural layer at the time of construction. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The recorded data must also include the construction expenditures and any anticipated or actual maintenance and repair costs incurred before the long‑term monitoring program begins, and these baseline cost figures are required to remain unchanged throughout the monitoring period to serve as a stable reference for quality assessment. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Because variability in material properties and layer thicknesses strongly influences pavement performance, the documentation must log the measured variability of each material and the thickness of each layer. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Every maintenance activity must be logged with the exact date it was performed, the specific materials applied, and the construction practices employed, ensuring that the information remains comparable across the life of the test section. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Activities such as seal coats, crack sealing, patching, joint sealing, grinding, and milling are permitted only when they do not significantly alter the pavement structure, and milling is limited to a depth of less than 25 mm (1 inch). [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] All maintenance work must be confined to the established maintenance control zone surrounding each test section, providing a consistent spatial boundary for recorded interventions. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The documentation must also capture any other construction activities occurring within 300 m (985 ft) of either end of the test section, as these may affect the monitoring results. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] For rehabilitation projects, the records must specify the experiment designation, the planned treatment actions—including milling depths, overlay thicknesses, and any additional procedures for both AC‑ and PCC‑surfaced sections—so that the intended modifications are clearly defined. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Baseline pavement condition must be documented before any work, and the properties and quantities of all materials used, together with the construction techniques applied, must be entered; when a material or method falls outside predefined codes, an “other” entry must provide the product name, manufacturer, or reference source. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Field material sampling and laboratory testing, such as resilient modulus and thermal coefficient of expansion, must be performed in accordance with the guidelines, and any tests not conducted by the contract laboratory must be documented. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Pre‑ and post‑rehabilitation measurements—including deflection, distress surveys, longitudinal profiles, and traffic data—must be recorded to verify that the treatment remains within acceptable ranges. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] All required LTPP forms, such as RI‑1 and RI‑2, together with signatures and supplemental information, must be completed and submitted to finalize the record. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] When a data element is not applicable it is marked “N,” and when the value is unknown it is marked “U,” ensuring that missing information is clearly identified. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p>During production and construction the documentation must record the current status of each test section, noting any recent maintenance or rehabilitation work, the condition of paint markings, the presence or absence of LTPP signs and delineators, and any other observations, all entered on the Status of the Regions Test Sections form. For every maintenance or rehabilitation event the record must specify the exact type of activity, such as crack sealing, joint resealing, partial‑depth or full‑depth repair, patching, seal‑coating, or surface treatments including grinding, milling or grooving. The calendar date of the intervention is captured together with a detailed description of the materials and sealants applied, the method of application, and the quantity placed. When a replacement slab or patch is installed the documentation must include the size and dimensions of the element, the material properties of the new pavement, the condition of the interface with the existing structure, the reasons for the repair, and the finishing or curing procedures employed. Cost information for the activity and any prior maintenance history for the section are retained to support longitudinal quality analysis. In addition to the maintenance attributes, the production and construction phase requires recording the key material and process characteristics that appear in the DCV tables, including compaction data for each asphalt‑concrete layer, the construction temperature at the time of placement, and the density measurements used for quality‑control acceptance. Details of the compaction equipment, the aggregate composition and its physical properties, and the binder and mixture properties as they are placed must also be logged. For concrete pavements the documentation must capture the type of sealant, how it was applied, and the amount of sealant used, as well as the dimensions and material of any full‑depth repairs and the curing methods applied. For asphalt pavements the record should note the crack‑seal type, seal‑coat properties, the size and technique of any patches, and any grinding, milling or grooving performed, together with the associated cost data and historic maintenance information. By entering each of these characteristics in a traceable manner the documentation provides a verifiable record that enables compliance verification, performance monitoring, and corrective action when measured values deviate from expected ranges. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>]</p>
+<p><small>[1] — Ch. 1 (pp. 8–10); [2] — Ch. 4 (p. 18), Ch. 5 (p. 20); [3] — Ch. 2 (pp. 19–26), Ch. 4 (pp. 64–76); [4] — Ch. 2 (p. 126); [6] — Ch. 8 (pp. 56–57), Ch. 15 (pp. 170–177); [7] — Ch. 8 (p. 45)</small></p>
+<p>Under the maintenance documentation guidelines, a change in the pavement condition—specifically when the section is resurfaced or rehabilitated—constitutes a trigger for revising the inventory records and may require additional data collection. Because the section is then treated as a new pavement structure, the basic inventory data must be updated to reflect the new surface and structural properties, while retaining the original data for long‑term analysis. Any deviation from the expectation that inventory data remain constant therefore prompts a process adjustment. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 1 (pp. 8–10)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>Quality records for maintenance and rehabilitation are reported by completing the required LTPP data forms, principally RI‑1 and RI‑2, which capture field observations, material sampling, and test results. The completed forms are submitted to the FHWA with a copy to the LTPP Test Section Steering Committee, and the LTPP Regional Support Center coordinates the submission, ensuring that a highway‑agency official and the responsible RSC engineer sign the documents in the indicated spaces. In parallel, the data‑collection sheets documenting the maintenance activities are transmitted to the RSC. The RSC first verifies that each sheet conforms to the chapter’s requirements, noting on each item whether the source is “actual,” “plans/specs,” or “judgment,” thereby conveying a confidence level for the data. When the submissions appear complete, the RSC conducts spot‑checks; any identified problems trigger additional communication with the State Highway Agency to resolve the issues. The RSC then reviews the records, marking the approval status as “Approved as submitted,” “Approved changes noted,” or “Not Approved.” Once approved, the records are processed and stored in the LTPP database in accordance with established protocols, and the rehabilitation activities are verified to fall within documented acceptable measurement ranges. The approved record serves as the official validation of the rehabilitation, provides baseline data for post‑rehabilitation monitoring, and informs decisions about whether monitoring will continue. The stored data are subsequently analyzed to produce usable engineering products and to support acceptance decisions as well as future performance evaluation of the rehabilitated pavement. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 2 (pp. 19–27), Ch. 4 (pp. 64–65)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>The rehabilitation data sheets require that measured material properties and layer‑thickness values be recorded, and they specifically call for capturing the variability of these properties because such variability is recognized as a major factor in pavement deterioration. By documenting the range and mean of material strengths, stiffness, and thicknesses, analysts can relate the observed variability to reductions in expected service life and lower resistance to distress, using the recorded data to predict performance and identify when corrective actions may be needed. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 4 (pp. 74–75)</small></p>
+<p>After a test section is constructed, its inventory data are assumed to remain constant unless the pavement is later resurfaced or rehabilitated, at which point the section is considered a new pavement structure and the basic inventory data must be revised to describe the new surface conditions while the original records are retained for long‑term cost analyses and studies of rehabilitation effects. The guides require the collection of a specific set of rehabilitation‑specific data elements to support ongoing monitoring and cost analysis. The rehabilitation type determines the subsequent monitoring pathway: certain treatments result in the section being removed from the study or transferred to a new experiment, whereas other treatments allow the section to remain in the existing experiment and continue to be monitored. For sections that remain under observation, additional post‑construction testing is prescribed by the Maintenance and Rehabilitation Data Collection Guide and related FHWA guidelines. The responsible research segment coordinator must submit a Monitoring Continuation Request by completing Rehabilitation Information Form RI‑2 and obtaining the highway agency’s signature; if the agency declines continued monitoring, a Test Section Status Change Request using IMS Form 1 is filed, thereby formalizing any required follow‑up testing within the LTPP documentation system. Once continuation is approved, the highway agency is required to maintain the regular LTPP monitoring program, scheduling the same suite of measurements that were taken before construction—including deflection testing, distress inventories, and longitudinal profile surveys—both before and after the rehabilitation, with the timing of each event defined in the operational memorandum. The agency must also continue to collect traffic data at the minimum level prescribed by LTPP guidelines, and may augment this effort with onsite traffic monitoring, traffic‑control observations, marking and signing of the section, and field sampling of construction materials. All dates of the last and planned monitoring measurements are recorded on Form RI‑2 and submitted to FHWA together with any supplemental information, and the field data are entered into the LTPP database using the appropriate maintenance data sheets and IMS Form 1 to ensure that any changes in surface condition are documented for later analysis. In addition to the in‑situ measurements, the agency must perform field material sampling and submit the required LTPP data forms, while the LTPP program conducts laboratory tests on cores obtained from the rehabilitation, including resilient modulus testing on asphalt‑concrete cores and thermal‑coefficient‑of‑expansion testing on new Portland‑cement‑concrete cores, to verify that the rehabilitation falls within acceptable measurement ranges. These combined monitoring and testing activities provide the data needed to assess the performance of the rehabilitation, support cost‑effectiveness analyses, and maintain a complete documentation record for future longitudinal studies. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p>After a test section is built, agencies are required to arrange post‑construction pavement‑condition monitoring that mirrors the data collection performed before the work, and the regional office must be notified in advance so it can schedule the collection of the same condition data. The monitoring includes gathering the standard pavement‑condition data both prior to and after any maintenance or rehabilitation activity, with the results entered on the standard paper forms that describe the work performed. In addition to the paper documentation, the maintenance documentation system records any subsequent maintenance or rehabilitation actions—such as patching, sealing, grinding, or joint resealing—by creating maintenance events in the MNT_IMP table and populating the appropriate detail tables, for example MNT_ASPHALT_PATCH, MNT_PCC_PART_DEPTH, and SPS6_PCC_FULL_DEPTH. The exact location of the supplemental data is captured in the MNT_IMP_SOURCE table through its DETAIL_LOCATION field, and linking these entries to the construction‑event record in CONSTRUCTION_EVENTS_EXP provides a complete, unambiguous timeline of post‑construction monitoring and testing. Video‑based follow‑up monitoring is also employed; staff‑recorded walking‑inspection videos are taken as staff walk the length of each test section and include an oral narrative of notable features. High‑speed profilers equipped with windshield‑mounted cameras capture through‑the‑windshield video during profiling runs, which is used to assess the overall condition of the section and to detect any maintenance work that may be required. All video files are archived in AIMS and LTPP InfoPave, providing an additional layer of documentation that can be reviewed later for analysis. This combination of pre‑ and post‑activity condition data, detailed maintenance event tables, and archived video ensures that the documentation reflects the true state of the pavement and supports later analysis of the effectiveness of the construction and any subsequent interventions. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-7" aria-label="Reference 7">7</a></sup>]</p>
+<p><small>[1] — Ch. 1 (pp. 8–10); [2] — Ch. 7 (pp. 32–33); [3] — Ch. 2 (pp. 12–26), Ch. 4 (pp. 64–65); [5] — TEST SECTION VIDEOS (p. 19); [6] — Ch. 8 (p. 53), Ch. 15 (pp. 170–177), Ch. 17 (p. 199); [7] — Ch. 8 (p. 42)</small></p>
+<!-- concept-tabular:begin section=reference-tables -->
+
+<h2 id="reference-tables">Reference tables</h2>
+<!-- concept-tabular:begin key=1585df97 src=fhwa-hrt-06-068::tab:A.4 -->
+<p>The table below lists the classification codes for various pavement surface material types. It relates to the section <a href="#scope-and-applicability">Scope and applicability</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-maintenance-documentation-practices-2-cap" tabindex="0"><table class="ct-table" id="ct-maintenance-documentation-practices-2" aria-describedby="ct-maintenance-documentation-practices-2-sum">
+<caption id="ct-maintenance-documentation-practices-2-cap">Pavement Surface Material Type Classification Codes</caption>
+<thead>
+<tr><th scope="col">Material Type</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Hot-Mixed, Hot-Laid Asphalt Concrete, Dense Graded</th><td>01</td></tr>
+<tr><th scope="row">Hot-Mixed, Hot-Laid Asphalt Concrete, Open Graded (Porous Friction Course)</th><td>02</td></tr>
+<tr><th scope="row">Sand Asphalt</th><td>03</td></tr>
+<tr><th scope="row">PCC (JPCP)</th><td>04</td></tr>
+<tr><th scope="row">PCC (JRCP)</th><td>05</td></tr>
+<tr><th scope="row">PCC (CRCP)</th><td>06</td></tr>
+<tr><th scope="row">PCC (Prestressed)</th><td>07</td></tr>
+<tr><th scope="row">PCC (Fiber-Reinforced)</th><td>08</td></tr>
+<tr><th scope="row">Plain PCC (Only Used for SPS-7 Overlays of CRCP)</th><td>90</td></tr>
+<tr><th scope="row">Plant Mix (Emulsified Asphalt) Material, Cold-Laid</th><td>09</td></tr>
+<tr><th scope="row">Plant Mix (Cutback Asphalt) Material, Cold-Laid</th><td>10</td></tr>
+<tr><th scope="row">Single Surface Treatment</th><td>11</td></tr>
+<tr><th scope="row">Double Surface Treatment</th><td>12</td></tr>
+<tr><th scope="row">Recycled Asphalt Concrete</th><td></td></tr>
+<tr><th scope="row">Hot, Central Plant Mix</th><td>13</td></tr>
+<tr><th scope="row">Cold Laid, Central Plant Mix</th><td>14</td></tr>
+<tr><th scope="row">Cold Laid, Mixed-In-Place</th><td>15</td></tr>
+<tr><th scope="row">Heater Scarification/Recompaction</th><td>16</td></tr>
+<tr><th scope="row">Recycled PCC</th><td></td></tr>
+<tr><th scope="row">JPCP</th><td>17</td></tr>
+<tr><th scope="row">JRCP</th><td>18</td></tr>
+<tr><th scope="row">CRCP</th><td>19</td></tr>
+<tr><th scope="row">Other</th><td>20</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-maintenance-documentation-practices-2-sum">Rows list pavement surface material types and their subcategories, columns provide the corresponding standard codes.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.4.</em> [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:end section=reference-tables -->
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson and C. R. Copeland, &quot;LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-066, 2006.</li><li id="ref-2">A. L. Simpson, B. K. Ostrom, and P. N. Schmalzer, &quot;Guidelines for the Collection of Long-Term Pavement Performance Data,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-067, 2006.</li><li id="ref-3">A. L. Simpson and T. Thompson, &quot;Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-068, 2006.</li><li id="ref-4">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li><li id="ref-5">G. E. Elkins, B. Ostrom, B. Visintine, and J. Groeger, &quot;Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide,&quot; AMEC Engineering and Infrastructure, Inc., Rep. FHWA-HRT-12-058, 2012.</li><li id="ref-6">G. E. Elkins and B. Ostrom, &quot;Long-Term Pavement Performance Information Management System User Guide,&quot; Wood Environment &amp; Infrastructure Solutions, Inc., Rep. FHWA-HRT-21-038; HRDI-30, 2021.</li><li id="ref-7">G. E. Elkins, P. Schmalzer, T. Thompson, and A. Simpson, &quot;Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-RD-03-088, 2003.</li><li id="ref-8">&quot;Guide to LTPP Traffic Data Collection and Processing,&quot; Turner-Fairbank Highway Research Center, 2001.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

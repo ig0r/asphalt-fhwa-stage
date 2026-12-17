@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FWD Data Calibration and Error Resolution</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html" class="active" aria-current="page">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><span class="crumb-sep">›</span><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><span class="crumb-sep">›</span><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><span class="crumb-sep">›</span><span class="crumb-current">FWD Data Calibration and Error Resolution</span></nav>
+<article><h1>FWD Data Calibration and Error Resolution</h1>
+<div class="meta"><div class="part-of">Part of: <a href="fwd-testing-procedures.html">FWD Testing Procedures</a> <span class="edge edge-taxonomic" title="FWD Data Calibration and Error Resolution is a topic under FWD Testing Procedures.">is-subtopic-of</span></div><div class="edge-reading">FWD Data Calibration and Error Resolution is a topic under FWD Testing Procedures.</div><div><a class="tag" href="index.html?q=falling-weight-deflectometer">falling-weight-deflectometer</a><a class="tag" href="index.html?q=ltpp-data-collection">ltpp-data-collection</a><a class="tag" href="index.html?q=calibration-procedures">calibration-procedures</a><a class="tag" href="index.html?q=deflection-error-resolution">deflection-error-resolution</a><a class="tag" href="index.html?q=quality-control-checks">quality-control-checks</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>FWD Data Calibration and Error Resolution is a set of procedures applied to Falling Weight Deflectometer measurements to ensure that the recorded deflection basin accurately represents the pavement’s structural response, especially when pavement conditions or site circumstances could bias the data [3][6]. The process starts with a visual inspection of surface distress—cracks, rutting, moisture exfiltration—within a defined lane segment and then evaluates deflection patterns for non‑decreasing values, overflow beyond the 2 000‑micron sensor range, excessive load‑ or deflection‑variation, and roll‑off, using the calibrated sensor configurations and offset estimates stored in the MON_DEFL tables [3][5]. When any error signature is flagged, the operator documents the condition, verifies sensor seating and load‑plate contact, may reposition the instrument or repeat the drop, and records the corrective action so that the final calibrated data—augmented by temperature‑gradient measurements—can be used directly in structural analyses and design calibrations [3][5][5].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-investigation-objectives">Purpose and investigation objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#existing-information-and-records">Existing information and records</a></li><li><a href="#visual-inspection-and-condition-assessment">Visual inspection and condition assessment</a></li><li><a href="#field-measurements-and-testing">Field measurements and testing</a></li><li><a href="#sampling-and-laboratory-investigation">Sampling and laboratory investigation</a></li><li><a href="#structural-and-functional-performance">Structural and functional performance</a></li><li><a href="#data-interpretation-and-diagnosis">Data interpretation and diagnosis</a></li><li><a href="#findings-confidence-and-next-actions">Findings, confidence, and next actions</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (6)</summary><div class="sources-body"><a href="#ref-1">Guidelines for the Collection of Long-Term Pavement Performance Data (2006)</a>, <a href="#ref-2">LTPP Manual for Falling Weight Deflectometer Measurements, Version 4.1 (2006)</a>, <a href="#ref-3">Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide (2012)</a>, <a href="#ref-4">Using Falling Weight Deflectometer Data with Mechanistic-Empirical Design and Analysis, Volume III: Guidelines for Deflection Testing, Analysis, and Interpretation (2017)</a>, <a href="#ref-5">Long-Term Pavement Performance Information Management System User Guide (2021)</a>, <a href="#ref-6">Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide (2003)</a></div></details>
+
+<h2 id="purpose-and-investigation-objectives">Purpose and investigation objectives</h2>
+<p>The FWD calibration and error‑resolution investigation is directed at pavement conditions that can distort the measured deflection response. It examines surface distress such as cracks, rutting and other defects, recording their type, severity and position within the lane—from roughly 0.3 m in front of the forwardmost sensor to 0.9 m behind the load plate—and assesses how these features may influence the observed deflections. The study also looks for anomalous deflection patterns, including non‑increasing values, excessive variation between repeat drops, and moisture leaking from surface cracks, as well as any observable changes in the pavement segment. When a deflection exceeds the 2,000‑micron sensor range, the investigation must determine whether the pavement is exceptionally weak or the load is unusually high, and verify that the sensor has proper contact with the surface. Similarly, it evaluates whether load‑normalized peak deflection variation surpasses the limit set out in the manual, distinguishing between genuine weakness or saturation of unbound layers and external factors such as uneven surface conditions, poor seating of the load plate or sensors, and vibrations from nearby equipment. Finally, the inquiry must decide if any error originates from a localized pavement anomaly or reflects the condition of the entire test section, and accordingly recommend repositioning the FWD, repeating the test, or accepting the result while documenting the condition and corrective action taken. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — 4 SETUP (pp. 29–36)</small></p>
+<p>The calibrated sensor configurations and offset estimates recorded in MON_DEFL_DEV_CONFIG, MON_DEFL_DEV_SENSORS, and MON_DEFL_EST_SENSOR_OFFSET provide engineers with reliable deflection measurements that can be directly used in structural analyses for new pavement designs and for evaluating existing sections. Peak deflection and load data stored in MON_DEFL_DROP_DATA, together with the computed Load Transfer Efficiency (LTE) values in MON_DEFL_LTE, quantify the performance of joints and cracks, allowing planners to prioritize maintenance or rehabilitation where LTE falls below acceptable levels. Temperature gradients captured in MON_DEFL_TEMP_DEPTHS and MON_DEFL_TEMP_VALUES further refine material property estimates, increasing confidence in design calibrations and life‑cycle predictions. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</p>
+<p><small>[5] — Ch. 9 (pp. 79–81)</small></p>
+<!-- formulas-check:begin fhwa-hrt-21-038::f:e35a686338be x fwd-data-calibration-and-error-resolution -->
+
+<p>The load transfer efficiency is determined by the peak measured deflection on the unloaded side relative to that on the loaded side:</p>
+<!-- gaps: d75203b8345c33bc -->
+
+<!-- formula-anchor: eq-fhwa-hrt-21-038-e35a686338be -->
+
+<div class="fc-math" id="eq-fhwa-hrt-21-038-e35a686338be" role="region" aria-label="Formula 1" tabindex="0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" alttext="L T E = \frac { d _ { u } } { d _ { l } } * 100 \%"><mrow><mi>L</mi><mi>T</mi><mi>E</mi><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>d</mi><mrow><mi>u</mi></mrow></msub></mrow><mrow><msub><mi>d</mi><mrow><mi>l</mi></mrow></msub></mrow></mfrac><mo>&#x0002A;</mo><mn>100</mn><mi>&#x00025;</mi></mrow></math></div>
+<p>The formula computes load transfer efficiency, expressed as a percentage, using the peak measured deflection on the unloaded side of the joint or crack and the peak measured deflection on the loaded side. As the peak measured deflection on the unloaded side grows, the load transfer efficiency rises. As the peak measured deflection on the loaded side grows, the load transfer efficiency falls.</p>
+<div class="table-scroll" role="region" aria-labelledby="tbl-cap-1" tabindex="0"><table class="fc-symbols">
+<caption id="tbl-cap-1">Symbols: Load transfer efficiency from peak deflections ([5] p. 68)</caption>
+<tr><th scope="col">Symbol</th><th scope="col">Meaning</th><th scope="col">Unit</th><th scope="col">Role</th><th scope="col">Value or range</th></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="LTE"><mrow><mi>L</mi><mi>T</mi><mi>E</mi></mrow></math></td><td>load transfer efficiency, percent.</td><td>percent</td><td>output</td><td></td><!-- gaps: 8f616bdff477455a --></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_u"><mrow><msub><mi>d</mi><mi>u</mi></msub></mrow></math></td><td>peak measured deflection on the unloaded side of the joint or crack.</td><td>not stated near this formula</td><td>input</td><td></td><!-- gaps: e26c9acc35a17cbc --></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="d_l"><mrow><msub><mi>d</mi><mi>l</mi></msub></mrow></math></td><td>peak measured deflection on the loaded side of the joint or crack.</td><td>not stated near this formula</td><td>input</td><td></td><!-- gaps: 7e7697fdd2b90b83 --></tr>
+</table></div>
+
+<p><small>[5] — p. 68; PDF p. 82</small></p>
+<p>See also:</p>
+<ul>
+<li><a href="nondestructive-structural-evaluation.html#eq-fhwa-hrt-21-038-e35a686338be">Nondestructive Structural Evaluation</a></li>
+</ul>
+<details class="fc-calc"><summary>Calculator: Load transfer efficiency from peak deflections ([5] p. 68)</summary><iframe src="_apps/fhwa-hrt-21-038-e35a686338be.html" title="Calculator: Load transfer efficiency from peak deflections ([5] p. 68)" loading="lazy"></iframe><p><a href="_apps/fhwa-hrt-21-038-e35a686338be.html">Open the calculator on its own page</a></p></details>
+<!-- formulas-check:end -->
+
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>FWD data calibration and error‑resolution procedures are required whenever the test encounters pavement conditions or site circumstances that can bias the measured deflections [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The guides identify extremely weak pavements—where the structure may be damaged by the test load and permanent deformation can produce non‑decreasing deflections between the first two sensors—as a primary situation demanding calibration and error handling [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Very stiff Portland cement concrete (PCC) sections that generate a nearly uniform deflection basin near the load plate, causing sensor differences that fall within the random error of the instruments, also trigger the need for calibration and error‑resolution steps [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Transverse cracks, joints, or other localized discontinuities in the surface layer are explicitly listed as distresses that can cause non‑decreasing deflection or overflow errors and therefore require the prescribed procedures [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Site conditions that saturate unbound layers, such as a base or subgrade that is water‑filled during spring thaw in wet‑freeze zones, are recognized as sources of load‑variation errors that must be addressed through calibration [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Deflection measurements that exceed the sensor’s 2,000‑micron operating range—an overflow condition that occurs only on exceptionally weak pavements or when unusually high loads are used—are another trigger for the error‑resolution sequence [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Conversely, very small‑magnitude deflections that approach the sensor resolution, defined as less than 10 μm (0.39 in), are accepted provided the operator records the observation, eliminating the need for repeat testing [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Uneven pavement surfaces, loose debris, or surface irregularities that prevent the load plate from seating flat are cited as conditions that require the error‑resolution steps, including possible repositioning of the FWD about 0.6 m (2 ft) [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Vibrations generated by nearby heavy equipment or traffic are also listed as external influences that can affect the measurements and therefore call for calibration and documentation [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The procedures are applicable across a variety of pavement materials and test locations, including concrete (PCC) surfaces where load‑transfer tests are performed at transverse joints and cracks, as well as other surface types indicated by the LANE_NO field such as lane edge, wheel path, lane center, or corner locations [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Temperature‑gradient measurements taken at multiple depths throughout the pavement structure, even when temperature holes penetrate the bound surface layer into the base, are accommodated by linking sensor configuration, calibration factors, and offset estimates to each test point [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. In all cases, operators are required to document the observed condition, follow the error‑resolution sequence, and ensure that the calibrated data reflect the true pavement response [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<!-- concept-tabular:begin key=eacc46b9 src=fhwa-hrt-16-011::tab:7 -->
+<p>The table below summarizes deflection testing recommendations for HMA and PCC pavements.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-fwd-data-calibration-and-error-resolution-1-cap" tabindex="0"><table class="ct-table" id="ct-fwd-data-calibration-and-error-resolution-1" aria-describedby="ct-fwd-data-calibration-and-error-resolution-1-sum">
+<caption id="ct-fwd-data-calibration-and-error-resolution-1-cap">Summary of deflection testing recommendations.</caption>
+<thead>
+<tr><th scope="col">Testing Component</th><th scope="col">HMA Pavements Recommendation</th><th scope="col">PCC Pavements Recommendation</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Sensor configuration, mm (inches)</th><td>0, 203, 305, 457, 610, 914, 1,219,1,524, -305(0, 8, 12, 18, 24, 36, 48, 60, −12)</td><td>0, 203, 305, 457, 610, 914, 1,219,1,524, -305(0, 8, 12, 18, 24, 36, 48, 60, −12)</td></tr>
+<tr><th scope="row">Load level, kN (lbf)</th><td>Seating, 26.7, 40.0, and 53.4(6,000, 9,000, and 12,000)</td><td>Seating, 40.0 and 53.4(9,000 and 12,000)</td></tr>
+<tr><th scope="row">Number of drops</th><td>One for each load level</td><td>One for seating, 9,000- and12,000-lbf (40- to 15.2-kN) loadlevels</td></tr>
+<tr><th scope="row">Testing locations</th><td>• Testing in outer traffic laneon multiple lane facilities• Possible directionallystaggered testing on two-lanefacilities• Midlane and outer wheelpath</td><td>• Testing in outer traffic laneon multiple lane facilities• Possible directionallystaggered testing on two-lanefacilities• Midlane, outer wheelpath,and transverse joint</td></tr>
+<tr><th scope="row">Testing increments, general</th><td>12 to 15 tests per uniformpavement section, at 30.5- to152.4-m (100- to 500-ft) intervals</td><td>12 to 15 tests per uniformpavement section, at 30.5- to152.4-m (100- to 500-ft) intervals</td></tr>
+<tr><th scope="row">Testing increments, project level</th><td>25- to 50-ft (7.62- to 15.24-m)intervals</td><td>25- to 50-ft (7.62- to 15.24-m)intervals</td></tr>
+<tr><th scope="row">Temperature measurements, air and surface</th><td>Measure at each test location</td><td>Measure at each test location</td></tr>
+<tr><th scope="row">Temperature measurements, in pavement</th><td>Measure at 1-h intervals at depthsof 25.0, 50.0, 100.0, 200.0 and300.0 mm (1, 2, 4, 8, and12 inches)</td><td>Measure at 1-h intervals at depthsof 25.0, 50.0, 100.0, 200.0 and300.0 mm (1, 2, 4, 8, and12 inches)</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-fwd-data-calibration-and-error-resolution-1-sum">Rows list various testing components and parameters, while columns provide specific recommendations for HMA and PCC pavements.</p>
+
+<p><em>Source: Using Falling Weight Deflectometer Data with Mechanistic-, Table 7.</em> [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[2] — 4 SETUP (pp. 31–35); [4] — Ch. 2 (pp. 32–33); [5] — Ch. 9 (pp. 79–81)</small></p>
+<p>The calibration and error‑resolution process for FWD data is limited by uncertainties in sensor placement and temperature‑depth measurements, and by gaps in legacy analysis data. When a sensor’s reported location is flagged as suspect, the system must rely on engineering estimates of offset rather than direct verification, and temperature holes that unintentionally penetrate beyond the bound surface layer require users to cross‑check depth information against other tables to confirm their structural position. Moreover, the discontinued FWDCHECK program leaves its results unlinked to the primary deflection records, so analysts must seek supplemental data sources or alternative testing when those gaps affect interpretation. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — Ch. 9 (pp. 58–60)</small></p>
+<h2 id="existing-information-and-records">Existing information and records</h2>
+<p>The reviewer should begin by gathering the complete set of LTPP FWD documentation that constitutes the condition surveys, maintenance history, and performance information for the calibration and error‑resolution effort [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Temperature measurement logs recorded on Form F01 provide site‑specific temperature conditions at the time of testing, while the field activity reports on Form F02 describe overall field conditions and observations made during the test [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The maintenance and repair history captured on Form F03 gives a chronological record of any work performed on the equipment or test slabs, and configuration details such as the buffer‑shape layout, operation plan, and operator comments are found on Forms F04, F05 and F06 [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Calibration settings for the digital measurement instrument are documented on Form F07 each time the DMI is calibrated and retained both at the regional support center and in the FWD tow vehicle, and sensor performance for infrared and air/manual temperature devices is tracked on Forms F08 and F09 [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Locations of the test slabs and associated performance observations are logged on Form F10, and any anomalies or problem conditions are recorded in the FWD Problem Report, completing the set of condition and performance records to be examined [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. In addition to the paper forms, the raw electronic FWD files stored in AIMS must be reviewed, as they contain the time‑history deflection and load‑sensor measurements that are not available elsewhere [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. The PPDB entries provide test time, test location, equipment calibration settings, configuration factors, air and pavement temperatures, and peak deflection basin values, and these metadata should be cross‑checked with the electronic files and the scanned paper sheets of subsurface temperature gradients also kept in AIMS [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Calibration records and pre‑upload quality‑control files retained in AIMS give the necessary context for resolving measurement errors and confirming data integrity [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. The MON_DEFL submodule of the database supplies a structured set of tables that record daily measurement activity (summary table), point‑specific information (location‑specific table), peak deflection and applied load for each drop (drop‑level table), and the FWD setup and sensor layout (device‑configuration tables) [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Complementary tables within MON_DEFL provide sensor‑offset estimates, temperature‑depth and temperature‑value data, and derived LTE parameters, which together supply calibration factors, sensor placements, load histories, and temperature profiles needed for the review [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Although the guides detail extensive measurement and equipment records, they do not identify additional condition surveys, maintenance histories, traffic data, or other performance information as required for this particular calibration and error‑resolution activity [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>].</p>
+<p><small>[2] — 4 SETUP (p. 40), App. B (pp. 68–78); [3] — FALLING WEIGHT DEFLECTOMETER (p. 16); [5] — Ch. 9 (pp. 79–81), Ch. 17 (p. 195)</small></p>
+<p>Field investigation must close record gaps that hinder reliable calibration and error resolution for FWD data, beginning with the requirement that data be stored in the FWDWin MDB format for LTPP devices or the R80‑20 format for non‑LTPP seven‑sensor units, and when a device cannot produce either format clarification from the FHWA task leader is needed. Deflection records that show non‑increasing trends, excess variation, or retain software‑generated errors after standard troubleshooting must be examined, and any accompanying notes on testing delays, adverse weather, pavement changes within the test section, or moisture seeping from cracks must be verified because they introduce uncertainty into the measured deflections. Unresolved scan errors, undocumented file modifications, and the absence of a backup of the Pavement Deflection Data Exchange file represent additional gaps that require confirmation that the required paperwork—forms F01, F02, and F05—accompanies the electronic files and that any warnings flagged by the FWDScan output are resolved before upload. Mismatches between the completed forms and the electronic data, as well as missing or inaccurate manual temperature measurements, must be identified and corrected to preserve calibration integrity. The documentation of the relative calibration schedule for periods when the FWD is out of service is ambiguous, lacking a defined length for extended idle periods and guidance on how field personnel should verify compliance, necessitating on‑site verification that equipment performance remains within acceptable limits during those intervals. A further inconsistency arises from the split‑record architecture in which the Pavement Performance Database stores only summary information—test time, location, calibration settings, configuration factors, air and pavement temperature, and peak deflection—while the detailed time‑history deflection and load‑sensor traces reside exclusively in AIMS, creating uncertainty about whether the recorded calibration parameters truly correspond to the raw sensor data. The reliance on scanned paper temperature‑gradient sheets for subsurface temperature profiles adds another layer of potential inconsistency, because the fidelity and completeness of those scanned records cannot be assured without field verification. Flagged uncertainties in the MON_DEFL tables, particularly the CENTER_OFFSET_FLAG indicating a suspect sensor location and analytically derived offsets in MON_DEFL_EST_SENSOR_OFFSET that lack corroborating field evidence, must be resolved through on‑site checks of sensor placement. Ambiguities in the depth of temperature‑gradient holes, where drilling sometimes penetrates beyond the bound surface layer into the base material, require verification against the TST_L05A/B records to ensure that temperature measurements are associated with the correct pavement layer. The absence of many drop‑data records from the pre‑populated Access files means that the completeness of peak deflection and load measurements must be confirmed in the field, and any missing documentation of calibration factors for load plates, load cells, and temperature sensors should be addressed through direct equipment inspections. Overall, the disconnect between PPDB and AIMS, combined with the scanned paper‑based temperature records and the various flagged data quality issues, creates a unified set of gaps that field investigation must resolve to guarantee that both electronic and paper‑derived records accurately reflect the actual field conditions.</p>
+<p>The records reveal several uncertainties that must be clarified in the field: sensor positions flagged as suspect (CENTER_OFFSET_FLAG) and estimated sensor offsets recorded when no physical evidence of misplacement exists indicate gaps in the documented sensor layout; temperature‑depth holes that sometimes penetrate beyond the intended surface layer create ambiguity about the true measurement depth and require verification against the TST_L05A/B tables; and the FWDCHECK comments cannot be directly linked to the corresponding deflection measurements, leaving a gap in associating homogeneity or non‑representative pit assessments with the raw data. Field investigation is needed to confirm sensor locations, validate temperature‑hole depths, and reconcile FWDCHECK observations with the measurement set. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[2] — 4 SETUP (pp. 19–54); [3] — FALLING WEIGHT DEFLECTOMETER (p. 16); [5] — Ch. 9 (pp. 79–81), Ch. 17 (p. 195); [6] — Ch. 9 (pp. 58–60)</small></p>
+<h2 id="visual-inspection-and-condition-assessment">Visual inspection and condition assessment</h2>
+<p>During FWD data collection, operators are required to record any visible pavement conditions that could influence the measurements, including moisture emerging from cracks and any observable changes within the test segment, to help explain abnormal deflection patterns or data errors. When a nondecreasing‑deflection condition is flagged, the operator must inspect the pavement between the two sensors for a transverse crack or any other discontinuity, documenting the presence or absence of such features as part of the distress comments. The field crew also verifies that the sensor holder is not resting on a loose stone or on a crack, because surface defects that compromise the holder’s support can produce deflection errors. Visual inspection for cracks is a specific step in the calibration and error‑resolution procedures, since the Load Transfer Efficient (LTE) parameter is derived from measurements taken at transverse joints and cracks in Portland cement concrete pavements. Tests identified with a lane number of J4 or C4 are designated load‑transfer tests in which the load plate is positioned on the approach side of a joint or crack to capture the LTE response. Across the guides, other visible distresses such as faulting, rutting, spalling, pumping, settlement, erosion, or drainage problems are not cited as calibration or error‑resolution concerns. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</p>
+<p>The following figure illustrates the joint approach testing procedure used to capture the LTE response.</p>
+<!-- concept-compliance:begin fig=8c1a3534 n=1 -->
+<figure class="cmp-figure" id="cmp-fwd-data-calibration-and-error-resolution-1">
+<img src="assets/fwd-data-calibration-and-error-resolution/8c1a35347c4251e80ad4c89515fb9f712e2aeabac94fabbfa464705bab5fdcfb.jpg" alt="Diagram showing the placement of the load plate and sensors for joint approach testing." aria-describedby="cmp-fwd-data-calibration-and-error-resolution-1-ld">
+<figcaption>Diagram showing the placement of the load plate and sensors for joint approach testing. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</figcaption>
+</figure>
+<div id="cmp-fwd-data-calibration-and-error-resolution-1-ld" hidden>
+<p>A schematic diagram illustrates the configuration for joint approach testing on a rigid pavement. A thick black arrow at the top indicates the direction of traffic moving from left to right. The pavement consists of two concrete slabs separated by a vertical joint: the &quot;APPROACH SLAB&quot; on the left and the &quot;SELECTED SLAB&quot; on the right.</p>
+<p>A rectangular load plate is positioned on the approach slab, with its right edge tangent to the joint. A large square load application device sits on top of the plate. Three vertical deflection sensors are labeled: &quot;D 9&quot; is located on the approach slab to the left of the load plate, while &quot;D 2&quot; and &quot;D 3&quot; are located on the selected slab to the right of the joint.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A schematic diagram illustrates the configuration for joint approach testing on a rigid pavement. A thick black arrow at the top indicates the direction of traffic moving from left to right. The pavement consists of two concrete slabs separated by a vertical joint: the &quot;APPROACH SLAB&quot; on the left and the &quot;SELECTED SLAB&quot; on the right.</p>
+<p>A rectangular load plate is positioned on the approach slab, with its right edge tangent to the joint. A large square load application device sits on top of the plate. Three vertical deflection sensors are labeled: &quot;D 9&quot; is located on the approach slab to the left of the load plate, while &quot;D 2&quot; and &quot;D 3&quot; are located on the selected slab to the right of the joint.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a schematic of a pavement joint separating an &lsquo;APPROACH SLAB&rsquo; from a &lsquo;SELECTED SLAB&rsquo;, with a load plate positioned on the approach slab tangent to the joint. This setup illustrates the specific field procedure for joint approach testing, where the load plate is located on the slab immediately before the selected slab to capture the load-transfer response.</p>
+<p><small>[2] — 4 SETUP (pp. 31–33); [4] — Ch. 2 (p. 33); [5] — Ch. 9 (pp. 79–81)</small></p>
+<p>FWD operators classify each observed distress by its type and severity, using the standard abbreviations provided in the manual, and record it in the Comments field immediately after the test. The recorded distress must be located within the lane segment extending roughly 0.3 m in front of the foremost sensor to 0.9 m behind the load plate and 0.3 m to either side of the plate, ensuring a consistent spatial definition for documentation. This procedure captures the necessary classification and location information for the data set. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:begin key=de20c6f0 src=fhwa-hrt-06-132::tab:8 -->
+<p>The table below provides the standard abbreviations for distress types and severity levels used in FWD data documentation.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-fwd-data-calibration-and-error-resolution-2-cap" tabindex="0"><table class="ct-table" id="ct-fwd-data-calibration-and-error-resolution-2" aria-describedby="ct-fwd-data-calibration-and-error-resolution-2-sum">
+<caption id="ct-fwd-data-calibration-and-error-resolution-2-cap">Standard abbreviation list—distress.</caption>
+<thead>
+<tr><th id="ct-fwd-data-calibration-and-error-resolution-2-h0-0" scope="col">Category</th><th id="ct-fwd-data-calibration-and-error-resolution-2-h0-1" scope="col">Full Word or Phrase</th><th id="ct-fwd-data-calibration-and-error-resolution-2-h0-2" scope="col">Standard Abbreviation</th></tr>
+</thead>
+<tbody>
+<tr><th id="ct-fwd-data-calibration-and-error-resolution-2-h1-0" scope="row" rowspan="30">Distress</th><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Bleeding</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">BLD</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Block cracking</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">BCR</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Blowups</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">BLWUP</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Corner break</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">CBRK</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Durability cracking</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">DCR</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Edge crack</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">ECR</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Fatigue crack</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">FCR</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Faulting</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">FLT</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Joint seal damage</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">JTSD</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Lane shoulder dropoff</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">LSDROP</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Longitudinal crack</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">LCR</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Map cracking</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">MAP</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Patch</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">PATCH</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">AC patch</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">ACPATCH</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">PCC patch</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">PCPATCH</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Polished aggregate</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">POLAG</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Popouts</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">POUT</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Pothole</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">PTHL</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Pumping</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">PUMP</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Ravelling</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">RVL</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Rough surface</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">RSURF</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Rutting</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">RUT</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Scaling</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">SCL</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Shoving</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">SHOV</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Spalling</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">SPL</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Transverse crack</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">TCR</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Transverse construction joint damage</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">TCJTD</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Low severity</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">LSEV</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">Moderate severity</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">MSEV</td></tr>
+<tr><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-1 ct-fwd-data-calibration-and-error-resolution-2-h1-0">High severity</td><td headers="ct-fwd-data-calibration-and-error-resolution-2-h0-2 ct-fwd-data-calibration-and-error-resolution-2-h1-0">HSEV</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-fwd-data-calibration-and-error-resolution-2-sum">Rows list distress types and severity levels, columns give their full names and standard abbreviations.</p>
+
+<p><em>Source: LTPP Manual for Falling Weight DeflectometerMeasurements, Version 4.1, Table 8.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[2] — 4 SETUP (p. 29)</small></p>
+<h2 id="field-measurements-and-testing">Field measurements and testing</h2>
+<p>The Falling Weight Deflectometer (FWD) is the principal nondestructive evaluation tool used to apply a prescribed load to the pavement surface and record the resulting deflection basin, which reflects the structural response of the pavement layers [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. During each test the instrument’s data‑collection software automatically captures ancillary information such as the date and time, air and pavement temperatures, geographic coordinates, the magnitude of the applied load, and the full load‑deflection time history, all of which are required for subsequent calibration and interpretation [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. An array of nine active deflection sensors positioned at prescribed radial spacings records the magnitude of surface deflection at each location, with the expected trend that deflections decrease as the distance from the load plate increases, thereby providing an indication of pavement stiffness and highlighting discontinuities such as cracks [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When the recorded deflections fail to show a decreasing trend with distance, a non‑decreasing deflection error is flagged; the guides note that this condition may arise from sensor seating problems, extreme pavement weakness, or cracking, although the error may be tolerated if the largest measured deflection is below the sensor‑resolution limit of about ten micrometres [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The peak deflection from each drop is normalized by the applied load and compared across repeat drops, and variation beyond the manual‑specified limit constitutes a deflection‑variation error, which can result from genuine changes in stiffness, uneven surface seating, sensor misalignment, or vibrations generated by nearby equipment [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The sensor’s post‑trigger response is also monitored; the recorded deflection should return to near zero within roughly sixty milliseconds, and a failure to do so—known as roll‑off—is treated as an error when the peak deflection exceeds approximately twenty‑five micrometres, while smaller peaks may be acceptable because they approach the sensor’s resolution [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. An overflow condition is generated when a measured deflection surpasses the sensor’s two‑thousand‑micron range, indicating either an extremely weak pavement or loss of proper sensor contact and prompting verification of sensor seating [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Accurate pavement temperature, which influences modulus calculations, is ensured through a verification procedure documented on a Temperature Sensor Checks form for the FWD‑mounted temperature sensors, and the guides further require manual pavement temperature‑gradient surveys and subsurface temperature probes at several depths to provide the temperature data needed for stiffness adjustments [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Calibration of the FWD system relies on two field tests: a relative calibration performed monthly to record the unit’s raw electronic deflection response, and an annual reference calibration that determines absolute gain factors to verify overall accuracy; both tests generate electronic data files using RelCal or WinFWDCal [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. All deflection and temperature measurements are subjected to these calibration and quality‑control checks before being entered into the database, ensuring that the final dataset is reliable for long‑term pavement performance analysis [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>].</p>
+<p>The core nondestructive evaluation method employed is the standard Falling‑Weight Deflectometer test, which for each impact drop records the peak surface deflection together with the applied load, providing a direct measure of the pavement’s structural response and stiffness. When a joint or crack is encountered the test also captures the peak deflection on the loaded side (dl) and on the opposite, unloaded side (du), and these values are used to compute the Load Transfer Efficiency (LTE), a percentage that reflects the ability of the pavement to transfer load across the discontinuity; LTE values are accepted only when they are below 130 percent and when both dl and du are non‑null and non‑zero. Complementary temperature profiling is performed to account for the temperature‑dependent stiffness of the materials, with manual temperature‑gradient surveys measuring the vertical temperature change through the pavement and subsurface temperature probes recording bound‑surface layer temperatures at several depths, typically three or more, to generate the temperature profile needed for stiffness adjustment. Detailed sensor‑specific information—including sensor spacing, calibration factors, offset estimates and serial numbers—is logged for each test point, and when analysis of the deflection basin suggests a misplaced sensor an estimated offset is derived and applied to correct the reported location. Calibration of the FWD system follows a dual schedule: once each year the load cell and each deflection sensor are compared with an independently calibrated reference device in an absolute calibration that confirms the magnitude of the applied load and the recorded deflections, and each month a relative calibration of all sensors is performed on the manufacturer‑supplied stand, a procedure that can be executed after any sensor replacement and does not require a certified technician, thereby guaranteeing mutual consistency among the sensors. During data acquisition the system continuously monitors a set of error signatures that serve as nondestructive evaluation checks, beginning with the roll‑off check that requires the deflection sensor to return to near zero within sixty milliseconds after the trigger; failure to meet this criterion indicates poor sensor‑pavement contact or limited sensor resolution. The pattern of recorded deflections is examined for non‑decreasing values with increasing distance from the load plate; when deflections do not diminish this condition points to the presence of cracks, unusually stiff concrete, or inadequate sensor seating. An overflow condition is flagged whenever a measured deflection exceeds the calibrated range of the sensor, a situation that typically occurs on very weak pavements or when the applied load is excessively high. Load variation is assessed by comparing the peak loads from repeated drops at the same height, and a variation greater than plus‑or‑minus (0.18 kN + 0.02 kN times the applied load) – equivalently plus‑or‑minus (40.5 lbf + 0.02 times the applied load) – signals possible pavement damage, thawed conditions, or improper load‑plate seating. Deflection variation examines the consistency of load‑normalized peak deflections across repeat drops, and a spread beyond plus‑or‑minus (2 mm + 0.01 mm times the measured deflection) – or plus‑or‑minus (0.079 mil + 0.01 times the measured deflection) – reveals weak or saturated layers, poor sensor seating, or external vibration influences. Consistent lane identifiers such as J4, J5, C4 and C5 are used to label transverse joints and cracks, ensuring uniform data collection across discontinuities. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[1] — Ch. 6 (pp. 22–23); [2] — 4 SETUP (pp. 31–53); [3] — App. A (p. 32), FALLING WEIGHT DEFLECTOMETER (p. 16); [4] — Ch. 2 (pp. 32–34); [5] — Ch. 9 (pp. 79–81), Ch. 17 (p. 195); [6] — Ch. 9 (pp. 58–60)</small></p>
+<p>Testing under the FWD calibration and error‑resolution framework is performed with a calibrated Falling Weight Deflectometer whose serial number is recorded for traceability [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The instrument must include a load cell and a set of deflection sensors whose performance is verified against an independently calibrated reference device and also cross‑checked among the sensors themselves [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Calibration of the load cell and the deflection sensors is required on an annual basis by a certified technician, and any replacement of a load cell or sensor triggers an immediate repeat of that full calibration [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. In addition, the deflection sensors undergo a relative calibration each month using the manufacturer‑provided calibration stand, a procedure that can be carried out without a certified technician [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The test configuration is defined by the number of deflection sensors employed, the radius of the load plate, and the calibration factors applied to both the load cells and the temperature sensors, with each configuration identified by a configuration number that links to tables containing the exact sensor spacing and offset values [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Sensor spacing and offset information are stored in those tables and are applied consistently at every test point to ensure comparable deflection measurements across the network [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. At each test location the system records the longitudinal and transverse coordinates together with the ambient air temperature and the pavement surface temperature measured by the FWD’s temperature sensors, providing the site and environmental conditions that govern data collection [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. No explicit testing frequency for the field measurements themselves is prescribed in the sources, leaving the timing of test points to be determined by the project’s data‑collection plan rather than by a mandated interval [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p><small>[4] — Ch. 2 (p. 34); [6] — Ch. 9 (pp. 58–60)</small></p>
+<h2 id="sampling-and-laboratory-investigation">Sampling and laboratory investigation</h2>
+<p>FWD testing records temperature at several points through the pavement, typically at a minimum of three depths that span the bound surface layer down into the base material, and the exact hole depths are checked against pavement‑structure tables to confirm their position.  Test points are chosen according to the LANE_NO codes, which specify whether the measurement is on a lane edge, wheel path, lane centre, corner or joint and also identify the surface material being evaluated.  The overall test configuration—including sensor spacing and calibration factors—is stored in the configuration tables and remains stable over many measurement days, ensuring that each sampling location is measured consistently. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — Ch. 9 (pp. 58–60)</small></p>
+<h2 id="structural-and-functional-performance">Structural and functional performance</h2>
+<p>The calibration and error‑resolution workflow records the exact time of each test, the ambient air temperature, the pavement surface temperature, and the geographic coordinates of the test site, providing the temporal and environmental context needed for structural assessment. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Central to the evaluation are the vertical deflections measured by an array of sensors positioned at increasing radial distances from the load plate, with the requirement that deflections decrease outward unless the larger of two adjacent readings is below the 10 µm resolution limit. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The sensors capture the full deflection basin, including the peak deflection at the load plate and the subsequent values at each radial station, and the recorded values must remain within the instrument’s 2 000 µm upper range to avoid overflow conditions that would invalidate the test. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Simultaneously, the applied load is measured with high accuracy and logged together with a selected load‑deflection time‑history record, allowing any load discrepancy to be identified and corrected. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The system also stores calibration information for the instrument and the complete time‑history of both deflection and load sensor signals, which together support the interpretation of the pavement’s structural response. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Subsurface temperature profiles of the bound surface layers are obtained at several depths, supplementing the surface temperature data and enabling temperature‑dependent calibration of the deflection response. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Collectively, these measurements—deflection magnitudes and patterns, accurate load magnitude, ambient and pavement temperatures, subsurface temperature gradients, test time, location, and calibration metadata—constitute the primary inputs required to evaluate both the structural capacity and the functional condition of the pavement. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p>The calibration and error‑resolution process for Falling Weight Deflectometer data supplies the measurements required to evaluate a pavement’s structural capacity, capturing for each impact the peak basin deflection together with the corresponding applied load and the complete time‑history of deflection and load sensor output [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. These measurements are recorded in the MON_DEFL tables, which store the peak deflection and load values for every drop at each test point and also retain the detailed sensor configuration such as the number of sensors, their spacing, load‑plate radius, calibration factors, sensor‑offset adjustments and serial identifiers [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Temperature information is collected at multiple depths—including air, surface and subsurface layers—and is recorded in the MON_DEFL_TEMP_DEPTHS table, providing gradients that are used to interpret material behavior and to support assessments of bearing strength and stiffness [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Load‑transfer efficiency is derived by comparing the peak deflection on the loaded side of a joint or crack with that on the adjacent unloaded side, expressed as a percentage of the unloaded deflection, and this parameter is computed from the same peak‑deflection and load data set [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. While the FWD data set furnishes the structural‑capacity indicators such as deflection response, load‑transfer efficiency and temperature‑derived stiffness, it does not directly contain functional‑condition metrics such as surface roughness, friction, ride quality, or bearing strength, which must be obtained from other sources [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Nevertheless, the temperature gradients and calibrated deflection measurements can be interpreted to infer bearing strength indirectly, as indicated by the guidance on using these data to support assessments of overall pavement performance [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>].</p>
+<p><small>[1] — Ch. 6 (pp. 22–23); [2] — 4 SETUP (pp. 32–36); [3] — FALLING WEIGHT DEFLECTOMETER (p. 16); [5] — Ch. 9 (pp. 79–81), Ch. 17 (p. 195); [6] — Ch. 9 (pp. 58–60)</small></p>
+<p>The overflow condition indicates a measured deflection that surpasses the sensor’s 2,000‑micron limit, a magnitude the manual expects only on pavements that are exceptionally weak or when loads far exceed the standard LTPP test levels. Because the prescribed load levels are not intended to produce such large deflections, encountering overflow suggests the pavement condition is poorer than the design assumptions and traffic loading anticipated, implying a reduced remaining service life. The operator should treat the flagged sensor as a contact issue and follow the resolution steps. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — 4 SETUP (p. 33)</small></p>
+<h2 id="data-interpretation-and-diagnosis">Data interpretation and diagnosis</h2>
+<p>The predominant triggers for the error conditions are an extremely weak pavement structure and the application of load levels that exceed the limits prescribed for the LTPP program. Such weakness can cause permanent deformation that pushes measured deflections toward or beyond the 2,000‑micron sensor range, producing overflow and non‑decreasing deflection flags. Weakness is further amplified when the unbound layers are saturated or water‑logged, a situation that typically results from inadequate drainage or from testing during a spring thaw, and this saturation reduces stiffness and generates large load‑normalized peak‑deflection variations. Material deterioration, including transverse cracks or other discontinuities between sensors, also disrupts the expected decreasing deflection pattern and can be a manifestation of aging‑related loss of structural integrity. Construction‑related defects, especially poor seating of the load plate or the deflection sensors due to debris, surface irregularities, or an overly stiff PCC surface, compromise sensor contact and give rise to roll‑off, non‑decreasing deflection, overflow, and load‑variation flags. Over‑loading the pavement, whether intentional or resulting from an improperly calibrated weight package, directly contributes to overflow errors and can exacerbate load‑variation problems. Environmental exposure, such as vibrations from nearby heavy equipment, traffic, or testing during seasonal thaw, can alter the pavement response between repeat drops and add to deflection‑variation errors. Collectively, weak structural support, inadequate drainage, material deterioration, construction defects, excessive loading, and environmental influences explain the observed condition. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[2] — 4 SETUP (pp. 32–33); [4] — Ch. 2 (pp. 32–33)</small></p>
+<h2 id="findings-confidence-and-next-actions">Findings, confidence, and next actions</h2>
+<p>The calibrated FWD procedures enable operators to determine when a measurement is valid and when it must be rejected, based on defined error conditions and thresholds. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] A roll‑off flag is interpreted as invalid when the peak deflection exceeds roughly 25 μm and the sensor does not return to near zero within 60 ms, because LTPP sections are sufficiently strong that such a response cannot be caused by permanent deformation. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When the peak deflection is below the 25 μm limit, the test may be accepted even if a roll‑off flag appears, although uncertainty remains because the sensor’s resolution or inadequate contact could be responsible. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] A nondecreasing‑deflection flag can be tolerated if a transverse crack is observed between the flagged sensors, if the larger of the two deflections is under 10 μm, or if the condition involves sensors 1 and 2 on an extremely weak or very stiff pavement; otherwise the flag usually points to poor sensor seating and requires detailed error‑resolution steps. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Deflection overflow, defined as a measured deflection beyond the sensor’s 2,000 μm range, should not occur under the prescribed load levels; its occurrence reliably indicates improper sensor contact, yet the true magnitude remains unknown for exceptionally weak pavements or unusually high loads. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Load‑variation errors are flagged when repeat‑drop peak loads differ beyond the manual‑specified threshold, and they may arise from genuine pavement damage, saturated base or subgrade conditions, or from an improperly seated load plate; the calibration protocol cannot quantify the degree of weakness or isolate the dominant cause without additional measurements, leaving an unresolved uncertainty. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Deflection‑variation errors, identified when load‑normalized peak deflections for repeat drops exceed the allowable limit, can reflect a real change in stiffness only in very weak or water‑saturated unbound layers, but they may also result from uneven surface conditions, poor load‑plate or sensor seating, or vibrations from nearby equipment, and the source cannot be definitively separated. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Systematic retesting, verification of analog connections, and modest repositioning of the instrument often eliminate load‑related errors, allowing the data to meet LTPP accuracy standards. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] If such remedial actions fail, the data may still be accepted provided the error is documented and flagged, which acknowledges a residual uncertainty about the measurement’s accuracy. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The overall quality‑control framework, including relative and reference calibrations, automated pre‑upload verification of raw electronic files stored in AIMS, and routine sensor checks, reinforces confidence that the deflection response and associated subsurface temperature gradients are recorded under known loading and temperature conditions. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Nevertheless, the time‑history deflection and load‑sensor data are retained only in AIMS and are not duplicated in the public PPDB, and the temperature records depend on manually completed paper sheets that are later scanned, introducing possible transcription or scanning errors. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Consequently, while data that pass all calibration checks can be regarded as reliable for evaluating pavement structural performance, persistent load‑related errors, incomplete sensor time histories, and potential temperature‑record inaccuracies constitute limitations that must be acknowledged in any analysis.</p>
+<p>The calibrated FWD records stored in the MON_DEFL tables contain sufficient detail to verify sensor configuration, load‑plate radius, and calibration factors for each load cell and temperature sensor for every test. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Both guides note that explicit flags such as CENTER_OFFSET_FLAG identify suspect sensor locations, and engineered offset estimates allow analysts to apply estimated offsets and compute performance metrics like load‑transfer efficiency. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Temperature gradients are captured at a minimum of three depths, although occasional drilling through the bound surface layer into the base material can make depth assignment ambiguous and requires cross‑checking with other tables. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The combination of relative and reference calibration procedures together with a suite of quality‑control checks applied to the raw electronic files supports the conclusion that the pavement’s deflection response under controlled loading is measured consistently. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] The data tables also enable detection of non‑decreasing deflection patterns through the NON_DECREASING_DEFL flag, providing another means to assess data integrity. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] However, confidence is reduced when sensor positions are flagged as suspect, when offset values are estimated rather than directly measured, and when temperature‑depth holes have penetrated the surface layer, because these conditions introduce uncertainty into the calibrated measurements. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] The reliance on manually recorded, scanned temperature sheets introduces potential digitization errors, and the need to extract large drop‑data sets on demand can delay analysis, further limiting confidence in some derived performance metrics. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Additionally, the discontinuation of FWDCHECK comments and the inability to directly associate those comments with the deflection records leave aspects of the data provenance uncertain. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Access to the time‑history deflection and load sensor records is limited to AIMS and not available in the PPDB, restricting immediate availability for analysis. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Consequently, while the calibrated data support conclusions about overall deflection response, sensor configuration, and temperature profile, uncertainties remain regarding sensor‑offset corrections, depth assignments, and data accessibility, which must be considered when interpreting performance results. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[2] — 4 SETUP (pp. 32–36); [3] — FALLING WEIGHT DEFLECTOMETER (p. 16); [4] — Ch. 2 (p. 34); [5] — Ch. 9 (pp. 79–81), Ch. 17 (p. 195); [6] — Ch. 9 (pp. 58–60)</small></p>
+<p>When a calibration irregularity or any error condition is identified during FWD testing, the operator must first document the anomaly together with any field circumstances that could have contributed, such as testing delays, pavement alterations, or moisture exfiltration. The data‑collection software should have all recommended data‑check routines active so that conditions such as non‑decreasing deflections, excessive variation, roll‑off, overflow, or load‑variation are flagged in real time. If a roll‑off is detected on a deflection exceeding 25 μm, the prescribed error‑resolution steps are applied; otherwise the measurement is accepted and testing proceeds. For non‑decreasing deflections the test is accepted only when the larger value is less than 10 μm or when a visible crack explains the pattern, and if not, the likely cause is poor sensor seating, prompting reseating of the sensor(s) and repetition of the measurement. An overflow error, defined by a measured deflection beyond the 2 000‑micron sensor range, is treated as a sensor‑contact problem and the same resolution steps are followed. Load‑variation errors, where repeat drops at the same height differ beyond the manual limit, also trigger a resolution protocol that may require equipment adjustment, retesting, or postponement under adverse moisture conditions. Before any repeat test the operator verifies hardware integrity by confirming that each sensor is securely seated, retaining screws are tight, the holder is not on a loose stone or crack, springs and foam bushings are intact, and analog connections are inspected when multiple sensors are flagged. If the hardware and pavement appear satisfactory, the suspect measurement is discarded and the test is repeated at the same spot without moving the instrument. Should the error recur, the technician checks analog connections, verifies that weight‑height targets are tight, raises the load plate, ensures the swivel rotates freely, and confirms that the rubber sheet and underlying pavement are free of debris. If the problem still persists, the device is shifted forward approximately 0.6 m and the test is performed again; when repositioning is not feasible, the data are retained but the unresolved error is documented for later analysis and for any design or preservation decisions. Persistent equipment failures that cannot be remedied result in submission of an FWD Problem Report, which removes the instrument from LTPP data collection until the issue is corrected. Any calibration discrepancy, equipment change, or replacement of a major component such as a deflection sensor, multisignal cable, or trailer PCB board mandates a relative calibration against the FHWA LTPP reference within 42 days of the previous calibration, while routine relative calibrations are performed on a nominal monthly basis. In addition, an independently calibrated reference device is used for an annual calibration of the load cell and all deflection sensors by a certified technician, and the same reference is employed each year to verify sensor consistency. Monthly relative checks are carried out on the sensors using the manufacturer‑supplied stand, and any sensor that is replaced is subjected to an immediate relative calibration to confirm its performance. Ongoing monitoring of calibration status is required, and any failure to meet calibration or verification criteria must be reported promptly so that subsequent testing, monitoring, design checks, and preservation strategies are based on reliable FWD measurements. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[2] — 4 SETUP (pp. 31–36); [4] — Ch. 2 (pp. 33–34)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson, B. K. Ostrom, and P. N. Schmalzer, &quot;Guidelines for the Collection of Long-Term Pavement Performance Data,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-067, 2006.</li><li id="ref-2">P. N. Schmalzer, &quot;LTPP Manual for Falling Weight Deflectometer Measurements, Version 4.1,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-132, 2006.</li><li id="ref-3">G. E. Elkins, B. Ostrom, B. Visintine, and J. Groeger, &quot;Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide,&quot; AMEC Engineering and Infrastructure, Inc., Rep. FHWA-HRT-12-058, 2012.</li><li id="ref-4">L. M. Pierce, J. E. Bruinsma, K. D. Smith, M. J. Wade, K. Chatti, and J. M. Vandenbossche, &quot;Using Falling Weight Deflectometer Data with Mechanistic-Empirical Design and Analysis, Volume III: Guidelines for Deflection Testing, Analysis, and Interpretation,&quot; Applied Pavement Technology Inc., Rep. FHWA-HRT-16-011, 2017.</li><li id="ref-5">G. E. Elkins and B. Ostrom, &quot;Long-Term Pavement Performance Information Management System User Guide,&quot; Wood Environment &amp; Infrastructure Solutions, Inc., Rep. FHWA-HRT-21-038; HRDI-30, 2021.</li><li id="ref-6">G. E. Elkins, P. Schmalzer, T. Thompson, and A. Simpson, &quot;Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-RD-03-088, 2003.</li>
+</ol>
+</section></article>
+<style>
+/* FR-MH-21.2: formula-block display math (md->html reverse builder; per-page inject) */
+div.fc-math { overflow-x: auto; margin: 1rem 0; }
+
+/* FR-MH-21.12(a): formula-block calculator disclosure (md->html reverse builder; per-page inject) */
+details.fc-calc { margin: 1rem 0; }
+details.fc-calc > summary { cursor: pointer; }
+details.fc-calc iframe { display: block; box-sizing: content-box; width: calc(100% - 2px);
+  height: 28rem; margin-top: .5rem; border: 1px solid var(--border); }
+</style>
+<script>
+window.addEventListener("message", function (e) {
+  if (!e.data || e.data.type !== "fc-calc-height") return;
+  var frames = document.querySelectorAll("details.fc-calc iframe");
+  for (var i = 0; i < frames.length; i++) {
+    if (frames[i].contentWindow === e.source) frames[i].style.height = e.data.height + "px";
+  }
+});
+</script>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

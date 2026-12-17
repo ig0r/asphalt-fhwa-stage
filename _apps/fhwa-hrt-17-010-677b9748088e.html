@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PG_{H,d}: Long-Term Pavement Performance Bind Online User Guide (fhwa-hrt-17-010, p. 11; PDF p. 19)</title>
+<style>:root{--fg:#1f2328;--bg:#fff;--muted:#57606a;--border:#d0d7de;--table-border:#8c959f;--chip:#f6f8fa;
+--accent:#0969da;--link:#0969da;--error:#b3261e}
+@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--bg:#0d1117;--muted:#8b949e;--border:#30363d;
+--table-border:#6e7681;--chip:#161b22;--accent:#2f81f7;--link:#58a6ff;--error:#ff7b72}}
+body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:46rem;padding:1rem;color:var(--fg);
+background:var(--bg)}
+.miniapp h1{margin:0 0 .35rem;font-size:1.25rem}
+.miniapp small{display:block;color:var(--muted)}[hidden]{display:none!important}
+/* Mini-app block; uses the wiki page's own CSS variables. */
+.miniapp { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 6px;
+  background: var(--chip); padding: .9rem 1.1rem 1rem; margin: 1.4rem 0 1.8rem; }
+.miniapp h3 { margin: 0 0 .35rem; font-size: 1rem; color: var(--fg); }
+.miniapp-kicker { margin: 0 0 .15rem; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.miniapp-formula { margin: .4rem 0 .6rem; font-size: 1.15rem; }
+.miniapp-formula var, .miniapp output var { font-family: Georgia, "Times New Roman", serif; }
+.miniapp-sqrt { border-top: 1.5px solid currentColor; padding-top: 1px; }
+.miniapp form { margin: .5rem 0 .4rem; }
+.miniapp label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .2rem; }
+.miniapp input { font: inherit; padding: .4rem .55rem; border: 1px solid var(--table-border);
+  border-radius: 4px; background: var(--bg); color: var(--fg); }
+.miniapp input { width: 9rem; }
+.miniapp input[aria-invalid="true"] { border-color: #b3261e; }
+.miniapp :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.miniapp-error { color: #b3261e; font-size: .85rem; margin: 0; min-height: 1em; }
+.miniapp output { display: block; margin-top: .3rem; }
+.miniapp output > span { display: block; }
+.miniapp-result { font-size: 1.15rem; font-weight: 700; }
+.miniapp-alt { font-weight: 400; color: var(--muted); font-size: .95rem; }
+.miniapp-steps { font-size: .85rem; color: var(--muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
+.miniapp-range { font-size: .85rem; margin-top: .35rem; }
+.miniapp-range-within::before { content: "\2713  "; }
+.miniapp-range-below::before, .miniapp-range-above::before { content: "\26A0  "; }
+.miniapp details { margin-top: .7rem; font-size: .85rem; color: var(--muted); }
+.miniapp details summary { cursor: pointer; }
+.miniapp dl { margin: .4rem 0; display: grid; grid-template-columns: max-content 1fr; gap: .2rem .7rem; }
+.miniapp dt { font-weight: 700; color: var(--fg); }
+.miniapp dd { margin: 0; }
+.miniapp-error{color:var(--error)}.miniapp input[aria-invalid="true"]{border-color:var(--error)}
+html.fc-embedded,html.fc-embedded body{height:auto}.fc-embedded .fck-page{display:none}
+
+/* FR-MH-21.2: formula-block display math (md->html reverse builder; per-page inject) */
+div.fc-math { overflow-x: auto; margin: 1rem 0; }
+
+/* FR-MH-21.13: a calculator's symbols table in its named scroll region (md->html reverse builder) */
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+</style></head>
+<body><main>
+<section class="miniapp" data-miniapp="fhwa-hrt-17-010-677b9748088e" aria-labelledby="fck-title">
+<p class="miniapp-kicker fck-page">Calculator</p>
+<h1 id="fck-title" class="fck-page"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="PG_{H,d}"><mrow><mi>P</mi><msub><mi>G</mi><mrow><mi>H</mi><mo>&#x0002C;</mo><mi>d</mi></mrow></msub></mrow></math>, base PG binder</h1>
+<div class="fck-page">
+<div class="miniapp-formula">
+<div class="fc-math" role="region" aria-label="Formula 1" tabindex="0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" alttext="P G _ { H , d } = 48.2 + 14 D D - 0.96 D D ^ { 2 } - 2 R D"><mrow><mi>P</mi><msub><mi>G</mi><mrow><mi>H</mi><mo>&#x0002C;</mo><mi>d</mi></mrow></msub><mo>&#x0003D;</mo><mn>48.2</mn><mo>&#x0002B;</mo><mn>14</mn><mi>D</mi><mi>D</mi><mo>&#x02212;</mo><mn>0.96</mn><mi>D</mi><msup><mi>D</mi><mrow><mn>2</mn></mrow></msup><mo>&#x02212;</mo><mn>2</mn><mi>R</mi><mi>D</mi></mrow></math></div>
+</div>
+<p>This formula estimates the base PG binder using degree-days and the target rut depth. As the degree-days input grows, the base PG binder rises at some values and falls at others. As the target rut depth grows, the base PG binder falls.</p>
+<div class="table-scroll" role="region" aria-labelledby="tbl-cap-1" tabindex="0"><table class="fc-symbols">
+<caption id="tbl-cap-1">Symbols: Base PG binder from degree-days and target rut depth (Long-Term Pavement Performance Bind Online User Guide, p. 11)</caption>
+<tr><th scope="col">Symbol</th><th scope="col">Meaning</th><th scope="col">Unit</th><th scope="col">Role</th><th scope="col">Value or range</th></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="PG_{H,d}"><mrow><mi>P</mi><msub><mi>G</mi><mrow><mi>H</mi><mo>&#x0002C;</mo><mi>d</mi></mrow></msub></mrow></math></td><td>base PG binder</td><td>not stated near this formula</td><td>output</td><td></td></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="DD"><mrow><mi>D</mi><mi>D</mi></mrow></math></td><td>degree-days</td><td>not stated near this formula</td><td>input</td><td></td></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="RD"><mrow><mi>R</mi><mi>D</mi></mrow></math></td><td>target rut depth</td><td>not stated near this formula</td><td>input</td><td></td></tr>
+</table></div>
+<p><small>Long-Term Pavement Performance Bind Online User Guide — p. 11; PDF p. 19</small></p>
+<p>See also:</p>
+<ul>
+<li><a href="../temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html#eq-fhwa-hrt-17-010-677b9748088e">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li>
+</ul>
+</div>
+<p class="miniapp-units">Units: not stated near this formula.</p>
+<form hidden>
+<p><label for="fck-in-0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="DD"><mrow><mi>D</mi><mi>D</mi></mrow></math>, degree-days</label>
+<input id="fck-in-0" type="number" inputmode="decimal" step="any" required data-name="DD" data-error="Enter a number for DD." aria-describedby="fck-err"></p>
+<p><label for="fck-in-1"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="RD"><mrow><mi>R</mi><mi>D</mi></mrow></math>, target rut depth</label>
+<input id="fck-in-1" type="number" inputmode="decimal" step="any" required data-name="RD" data-error="Enter a number for RD." aria-describedby="fck-err"></p>
+</form>
+<p class="miniapp-error" id="fck-err" aria-live="polite"></p>
+<output for="fck-in-0 fck-in-1" aria-live="polite" hidden>
+<span class="miniapp-result"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="PG_{H,d}"><mrow><mi>P</mi><msub><mi>G</mi><mrow><mi>H</mi><mo>&#x0002C;</mo><mi>d</mi></mrow></msub></mrow></math> = <span data-fck="value"></span></span>
+</output>
+<p class="miniapp-error" id="fck-selftest" role="alert" hidden>This calculator failed its self-check: it does not reproduce its test values, so it shows no result.</p>
+<div class="fck-page"><p>Used on:</p><ul>
+<li><a href="../temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li>
+</ul></div>
+</section>
+</main>
+<script>(function () {
+  "use strict";
+  var VECTORS = [{"inputs": {"DD": 7.874197798467257, "RD": 4.69043186349336}, "accept": [89.53503403140873, 89.53503421047877], "criterion": null}, {"inputs": {"DD": 0.6213302359446097, "RD": 0.2358777200724352}, "accept": [56.05625859540839, 56.056258707520904], "criterion": null}, {"inputs": {"DD": 1.0698859921008248, "RD": 0.5657608904315984}, "accept": [60.94801225295052, 60.94801237484654], "criterion": null}];
+  function bad() { throw new RangeError("outside the formula's domain"); }
+  function div(a, b) { return b === 0 ? bad() : a / b; }
+  function pow(a, b) {
+    if (b === 0 || a === 1 || (a === -1 && (b === Infinity || b === -Infinity))) return 1;
+    if ((a === 0 && b < 0 && isFinite(b)) || (a < 0 && isFinite(a) && isFinite(b) && b !== Math.floor(b))) bad();
+    var r = Math.pow(a, b);
+    return !isFinite(r) && isFinite(a) && isFinite(b) ? bad() : r;
+  }
+  function sqrt(x) { return x < 0 ? bad() : Math.sqrt(x); }
+  function ln(x) { return x <= 0 ? bad() : Math.log(x); }
+  function log10(x) { return x <= 0 ? bad() : Math.log10(x); }
+  function exp(x) { var r = Math.exp(x); return !isFinite(r) && isFinite(x) ? bad() : r; }
+  function min() { var m = arguments[0]; for (var i = 1; i < arguments.length; i++) if (arguments[i] < m) m = arguments[i]; return m; }
+  function max() { var m = arguments[0]; for (var i = 1; i < arguments.length; i++) if (arguments[i] > m) m = arguments[i]; return m; }
+  function guarded(f) { try { var x = f(); return isFinite(x) ? x : null; } catch (e) { return null; } }
+  function compute(v) {
+    var value = guarded(function () { return ((((48.2) + ((14.0) * v["DD"])) - ((0.96) * pow(v["DD"], (2.0)))) - ((2.0) * v["RD"])); });
+    if (value === null) return {value: null, criterion: null};
+    return {value: value, criterion: null};
+  }
+  function selfTest() {
+    var failed = VECTORS.filter(function (t) {
+      var r = compute(t.inputs);
+      return r.value === null || r.value < t.accept[0] || r.value > t.accept[1] || r.criterion !== t.criterion;
+    }).length;
+    return {total: VECTORS.length, failed: failed};
+  }
+  globalThis.FCK_APP = {compute: compute, vectors: VECTORS, selfTest: selfTest};
+  if (typeof document === "undefined") return;
+  var root = document.querySelector("[data-miniapp]"), form = root.querySelector("form");
+  var fields = root.querySelectorAll("input[data-name]"), err = root.querySelector(".miniapp-error");
+  var out = root.querySelector("output"), shown = root.querySelector('[data-fck="value"]');
+  var crit = root.querySelector('[data-fck="criterion"]');
+  function update() {
+    var v = {}, bad = null;
+    fields.forEach(function (f) {
+      var x = f.value === "" ? NaN : Number(f.value), lo = f.getAttribute("data-low");
+      var wrong = !isFinite(x) || (lo !== null && (x < Number(lo) || x > Number(f.getAttribute("data-high"))));
+      if (wrong) f.setAttribute("aria-invalid", "true"); else f.removeAttribute("aria-invalid");
+      if (wrong && bad === null) bad = f;
+      v[f.getAttribute("data-name")] = x;
+    });
+    var r = bad === null ? compute(v) : null;
+    err.textContent = bad !== null ? bad.getAttribute("data-error") :
+      r.value === null ? "No result for these values (outside the formula's domain)." : "";
+    out.hidden = failed || r === null || r.value === null;
+    if (out.hidden) return;
+    shown.textContent = r.value.toLocaleString("en-US", {maximumSignificantDigits: 6});
+    if (crit) {
+      crit.hidden = r.criterion === null;
+      crit.className = "miniapp-range miniapp-range-" + (r.criterion ? "within" : "below");
+      crit.textContent = crit.getAttribute(r.criterion ? "data-met" : "data-unmet");
+    }
+  }
+  var failed = selfTest().failed > 0;
+  if (failed) document.getElementById("fck-selftest").hidden = false;
+  else root.setAttribute("data-selftest", "passed");
+  form.hidden = false;
+  form.addEventListener("input", update);
+  form.addEventListener("submit", function (e) { e.preventDefault(); update(); });
+  if (window.self === window.top) return;
+  var doc = document.documentElement, main = document.querySelector("main"), box = document.createElement("div");
+  doc.classList.add("fc-embedded");
+  while (main.firstChild) box.appendChild(main.firstChild);
+  main.parentNode.replaceChild(box, main);
+  root.removeAttribute("aria-labelledby");
+  var last = null;
+  function post() {
+    var h = Math.ceil(doc.getBoundingClientRect().height);
+    if (h !== last) { last = h; window.parent.postMessage({type: "fc-calc-height", height: h}, "*"); }
+  }
+  window.addEventListener("load", post);
+  if (typeof ResizeObserver === "function") new ResizeObserver(post).observe(doc);
+})();
+</script>
+</body></html>

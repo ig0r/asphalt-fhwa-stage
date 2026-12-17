@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTPP Database Code Management</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html" class="active" aria-current="page">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><span class="crumb-sep">›</span><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><span class="crumb-sep">›</span><span class="crumb-current">LTPP Database Code Management</span></nav>
+<article><h1>LTPP Database Code Management</h1>
+<div class="meta"><div class="part-of">Part of: <a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a> <span class="edge edge-taxonomic" title="LTPP Database Code Management is a topic under LTPP Relational Database and SQL.">is-subtopic-of</span></div><div class="edge-reading">LTPP Database Code Management is a topic under LTPP Relational Database and SQL.</div><div><a class="tag" href="index.html?q=ltpp-database">ltpp-database</a><a class="tag" href="index.html?q=data-dictionary">data-dictionary</a><a class="tag" href="index.html?q=code-management">code-management</a><a class="tag" href="index.html?q=code-types">code-types</a><a class="tag" href="index.html?q=table-definitions">table-definitions</a></div><div>Created 2026-12-02 · Updated 2026-12-02</div></div>
+<p>The LTPP Database Code Management system is an online, relational data‑dictionary and code‑reference framework that enables engineers and researchers to locate, interpret, and standardize the coded fields found in the LTPP pavement‑performance and traffic data sets, thereby supporting accurate analysis, reporting, and design decisions[<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. It operates by having users identify the CODETYPE (or CODE_NAME) for a column in the LTPPDD or TRAFFICDD dictionary, then joining that identifier to the master CODES (or TRAFFIC_CODES) table—applying SQL type‑conversion when source tables store codes numerically—to retrieve the human‑readable DETAIL description alongside the raw code value[<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The framework’s defining characteristics include a suite of linked tables (LTPPDD, TRAFFICDD, CODES, CODETYPES, etc.), character‑based storage of code values that necessitates explicit casting for joins, and embedded quality‑assurance flags (e.g., QA_MINIMUM, QA_RANGE) that guide validation of code usage[<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-intended-use">Purpose and intended use</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#key-content-and-structure">Key content and structure</a></li><li><a href="#required-inputs-and-assumptions">Required inputs and assumptions</a></li><li><a href="#method-and-workflow">Method and workflow</a></li><li><a href="#criteria-outputs-and-interpretation">Criteria, outputs, and interpretation</a></li><li><a href="#authority-and-technical-basis">Authority and technical basis</a></li><li><a href="#limitations-and-cautions">Limitations and cautions</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">Long-Term Pavement Performance Information Management System User Guide (2021)</a>, <a href="#ref-2">Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide (2003)</a></div></details>
+
+<h2 id="purpose-and-intended-use">Purpose and intended use</h2>
+<p>The LTPP Database Code Management system is provided through the online LTPPDD data dictionary and is intended to enable engineers and researchers to locate, interpret, and standardize the coded fields that appear in the LTPP pavement‑performance and traffic data sets, thereby supporting accurate pavement performance analysis, traffic analysis, reporting, and design decisions. Users begin by consulting the appropriate data‑dictionary table—LTPPDD for general pavement tables or TRAFFICDD for LTAS traffic tables—to determine the CODETYPE (or CODE_NAME) associated with a particular column. The identified CODETYPE (or CODE_NAME) is then joined to the master CODES table, which holds the descriptive DETAIL for each code, while the CODETYPES table supplies contextual information about each group of codes. For traffic‑related data the process is analogous: the CODE_NAME from TRAFFICDD is linked to the corresponding entry in TRAFFIC_CODES, and the TRAFFIC_CODE_TYPES table provides the CODE_USAGE description and the CODE_SOURCE reference for each traffic code. Because some source tables store codes as numeric values whereas the CODES (or TRAFFIC_CODES) tables store them as character strings, the extraction must include a format conversion using SQL functions before the join can be performed. By presenting the code meaning alongside the raw code value, the system ensures that analysts can validate, extract, and apply the data with confidence, eliminating ambiguity and guaranteeing that engineering judgments are based on correctly interpreted information. The detailed definition of each field—including field name, table location, description, data type, units, and valid codes—allows users to select appropriate variables and satisfy quality‑assurance requirements when assembling data sets for analysis and decision‑making. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<p>The LTPP Database Code Management guidance is directed toward analysts, researchers, and contractors who work with the LTPP database SDRs and need to extract or interpret data from the system [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. These users rely on the data dictionary and the CODETYPES‑CODES structure to translate numeric or alphanumeric code values into their descriptive meanings [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The resource is most valuable during the data‑extraction and data‑management phases of a project, when users must identify appropriate fields, join released tables to the CODES table, and produce custom extracts that include both code values and their definitions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. At that stage the user typically employs SQL functions to align data types and perform the necessary joins, ensuring that the meaning of each code is presented alongside the raw data [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 31–33); [2] — Ch. 3 (pp. 24–25)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The LTPP code‑management system includes a view called SECTION_LAYER_STRUCTURE that consolidates pavement layer‑structure data for every test section, providing a single recommended thickness and material type for each layer based on material sampling, laboratory tests and falling‑weight‑deflectometer (FWD) measurements. By linking these layer definitions to the CODE and CODETYPES tables, the database can represent the material composition of flexible or rigid pavements and the testing processes used to evaluate them, although it does not enumerate specific pavement categories or detailed engineering problems. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 32–33)</small></p>
+<p>The code‑management utilities are only applicable when the analyst works with the LTPPDD and the associated administration tables that belong to the same data release, because those tables are revised for each new release. Meaningful code look‑ups require joining the CODETYPE recorded in LTPPDD to the matching entry in the CODES table, and for some code types an additional ADDL_CODE/ADDL_CODETYPE pair must be supplied to obtain a unique reference. The framework assumes that the LEGALTXT descriptions and their links to the appropriate CODETYPE are correct, even though many data‑dictionary entries such as DATASHEET, ITEM, QA_MINIMUM, QA_RANGE, and SHEETDATE may be outdated or incomplete, limiting confidence in code‑based queries. Quality‑control checks are enforced only for fields flagged with an X in the QA_MINIMUM column (level‑C validation) and only when a QA_RANGE specification exists (level‑D validation), so fields lacking these flags are excluded from those checks. Because the CODE column is stored as a character to accommodate alphanumeric entries, sorting the codes produces an apparently illogical, non‑numeric order, and any analysis that assumes a simple numeric sequence must explicitly account for this behavior. Many source tables keep code values in numeric fields while the CODES table defines them as character strings, obliging the user to apply appropriate SQL conversion functions before performing the join; failure to do so will cause the join to fail or return incorrect meanings. When traffic‑related codes are involved, the user must first join the TRAFFICDD table’s CODE_NAME to the TRAFFIC_CODES table using both CODE_NAME and CODE, and the same character‑based sorting limitation applies. The auxiliary ADDL_CODE field provides a secondary identifier only for the COUNTY and EXPERIMENT code types, limiting its usefulness to those specific contexts. The “NN” flag indicating nullable fields applies only to a limited set of columns in TRAFFICDD, and the majority of LTAS table columns are defined as non‑null, restricting the ability to store missing values. The CODETYPES table duplicates information already available through the Table Navigator and is slated for possible removal, which further constrains the long‑term stability and applicability of the code‑management system. Consequently, code look‑ups are dependable only when the relevant fields are populated, the appropriate release‑specific tables and conversion steps are observed, and the underlying data‑dictionary entries are current. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<h2 id="key-content-and-structure">Key content and structure</h2>
+<p>The LTPP code‑management framework is organized around a layered data‑dictionary architecture that supplies a complete reference for data extraction, validation, and interpretation [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The principal dictionary tables are LTPPDD for the pavement‑performance database and TRAFFICDD for the traffic‑related LTAS tables, each recording for every field the table name, field name, a concise description, the Oracle data type, source sheet, item number, units, collection protocol, primary‑key flag, and null‑check or quality‑assurance requirements such as the QA_MINIMUM indicator [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Critical metadata fields identified in both dictionaries include FIELDNAME, TABLENAME, and DESCRIPTION, which together allow users to locate data types, understand field contents, and verify key constraints [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. For fields that employ coded values, the dictionary stores a LEGALTXT or CODETYPE entry that identifies the code type applicable to the field and links it to the corresponding records in the CODES table [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The CODES table holds each code’s type, the code value itself (stored as a character to accommodate both numeric and alphanumeric identifiers), and a human‑readable DETAIL description, with composite identifiers supported through the ADDL_CODE and ADDL_CODETYPE columns for cases such as county or experiment identifiers [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Because source tables may store code values in numeric formats while the CODE column in CODES is character‑based, users must apply SQL conversion functions to cast one side to the other before performing a join that retrieves the code meaning [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The CODETYPES table supplies additional contextual metadata for each code type, including a TITLE that gives a general description and a SOURCE field that records the reference document or external origin of the definition [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Traffic‑specific codes are managed through the TRAFFIC_CODES and TRAFFIC_CODE_TYPES tables, where TRAFFIC_CODES contains the character code and its DETAIL, and TRAFFIC_CODE_TYPES provides a CODE_USAGE description and a CODE_SOURCE reference for each CODE_NAME [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. To decipher a traffic‑related code, a user links the CODE_NAME recorded in the TRAFFICDD entry for the field to the matching record in TRAFFIC_CODES that shares the same CODE_NAME and code value [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The LTPPTD table complements the dictionaries by offering a narrative description of each table’s purpose and the module to which it belongs, thereby aiding users in understanding the broader context of the data [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Quality‑assurance criteria captured in the dictionary include flags indicating whether a field must contain data, acceptable value ranges, and the QA_MINIMUM indicator that signals the applicability of level‑C checks [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. This systematic linking of dictionary tables, code tables, and type metadata ensures consistent interpretation of both numeric and alphanumeric codes across all LTPP data releases and supports custom extraction queries that can output code meanings alongside raw values [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<p>The LTPP Database Code Management content is arranged as a suite of relational tables that together constitute an online data dictionary and a code reference system [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. At the core of this arrangement is a table that enumerates every field in the pavement performance database, providing columns for the field name, the table to which it belongs, a description, the data type, source sheet, units and other metadata that enable users to locate, interpret and validate the data [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Critical fields such as FIELDNAME, TABLENAME and DESCRIPTION are defined in this dictionary table, and an additional column points to the appropriate code type for fields that store coded values [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The meanings of those coded values are stored in a dedicated CODES table, where each record contains the code itself, its type, a textual description and, when needed, an extra component for composite identifiers [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. A separate CODETYPES table supplies a descriptive title and source reference for each code type, allowing the code‑type identifier from the dictionary table to be matched with the corresponding entries in the CODES table [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Because some database tables hold code values in numeric format while the CODES table stores them as characters, users are instructed to apply conversion functions so that the numeric and character representations can be joined and the code meanings displayed alongside the codes [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Ancillary tables such as SECTION_LAYER_STRUCTURE, COMMENTS_GENERAL and TRAFFICDD add contextual information—including pavement layer structures, general comments on test sections and a traffic‑specific data dictionary—that further streamline data extraction and analysis [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. This table‑centric, metadata‑rich layout provides a self‑describing reference that users can consult directly, eliminating the need for supplemental checklists, decision trees, figures or worked examples [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<h2 id="required-inputs-and-assumptions">Required inputs and assumptions</h2>
+<p>The framework assumes that each data release is accompanied by a matching set of administration tables, so users must work with the LTPPDD table and related metadata for that release. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] It also assumes that the online data dictionary accurately describes each field and the codes applicable, even though many entries may be outdated or incomplete, limiting reliability of look‑ups. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Code meanings are derived by joining the CODETYPE recorded in LTPPDD to a record in the CODES table that shares both the same CODETYPE and CODE value. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] For traffic‑related fields, the meaning is obtained by linking the CODE_NAME in the TRAFFICDD dictionary to the identically named entry in the TRAFFIC_CODES table, and only codes present in TRAFFIC_CODES are interpretable. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The CODE column is defined as a character field to accommodate alphanumeric entries, which results in a non‑intuitive sort order and prevents reliable numeric sorting. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Some source tables store the CODE field in a numeric format, requiring explicit data‑type conversion (e.g., SQL cast) before a join can be performed. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] A secondary reference field, ADDL_CODE, is recognized only for three CODETYPEs—COUNTY, EXPERIMENT, and MAINT_WORK—establishing a boundary on when composite codes may be used. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Another source notes that only COUNTY and EXPERIMENT are defined for ADDL_CODE, implying that other types cannot form a combined key. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Null handling is limited to fields marked “NN,” which are the only ones permitted to contain nulls while still being checked; most fields are defined as non‑null, imposing a strict boundary on missing data. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Validation is bounded by QA flags: QA_MINIMUM requires a value for level‑C checks, and QA_RANGE supplies numeric limits for level‑D range checks. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The legitimacy of a code depends on the LEGALTXT description linked to the CODETYPE in the CODES table, so missing or stale LEGALTXT narrows the permissible set of codes. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] A field is treated as a code field only when its CODE_NAME is non‑null; missing CODE_NAME prevents any code lookup. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Ancillary comments are optional and entered at the discretion of regional data‑collection contractors, which can affect completeness of code metadata. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The CODETYPES table is considered redundant and may be removed in future releases, indicating that its existence is not essential to core operations. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Overall, these built‑in assumptions, limitations, and boundary conditions dictate how codes are interpreted, restrict operations such as sorting or extending ADDL_CODE logic, and require careful handling of data‑type mismatches during joins.</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<h2 id="method-and-workflow">Method and workflow</h2>
+<p>Applying LTPP Database Code Management begins by pinpointing the field that holds a coded entry in the data table of interest. The user then consults the LTPPDD table—or the TRAFFICDD table for traffic‑related fields—to obtain the CODETYPE or CODE_NAME that defines the code domain for that particular column. With the CODETYPE (or CODE_NAME) and the actual code value from the record, the user queries the master CODES table (or the TRAFFIC_CODES table for traffic codes) to locate the row whose CODETYPE (or CODE_NAME) and CODE match. Because the CODE column in the master tables is defined as a character string, any numeric‑formatted code values in the source table must be cast to character, or the master CODE field can be cast to numeric, using the appropriate SQL conversion functions before performing the join. Once the data types are harmonized, a standard SQL join retrieves the matching row, and the DETAIL field—together with any ADDL_CODE information—provides the human‑readable definition of the code. The final output lists each original code alongside its descriptive meaning. Users should note that alphanumeric codes stored as characters may appear out of numeric order when sorted, which is a limitation of the storage format. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (p. 184)</small></p>
+<h2 id="criteria-outputs-and-interpretation">Criteria, outputs, and interpretation</h2>
+<p>The LTPP data dictionary requires that every coded field be linked to a code‑type entry, which serves as the key connecting the field to a definition in the CODES table [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. To resolve a code, a user must match both the code‑type and the code value, recognizing that codes may be numeric or alphanumeric and that the code value must share the same data type as stored in the CODES table, otherwise a cast is required [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When a code type needs a composite identifier, the ADDL_CODE and ADDL_CODETYPE columns provide a secondary reference that, together with the primary code, uniquely identifies records for specific types such as COUNTY, EXPERIMENT, and MAINT_WORK [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The CODETYPES table classifies each code type by supplying a TITLE that describes the type and a SOURCE that records the reference document, thereby establishing provenance for the definitions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. In the traffic‑related portion, each traffic code in the TRAFFIC_CODES table is linked to supplemental metadata in the TRAFFIC_CODE_TYPES table, where CODE_USAGE offers a general description and CODE_SOURCE records the originating document [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The relationship between the TRAFFICDD data‑dictionary table and the TRAFFIC_CODES table is defined by matching the CODE_NAME from TRAFFICDD with a record in TRAFFIC_CODES that has the same CODE_NAME and CODE value, ensuring that any code—numeric or alphanumeric—can be resolved to its descriptive DETAIL entry [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The TRAFFICDD table classifies fields by using a non‑null CODE_NAME to mark a coded field, FIELD_KEY to indicate participation in the primary key, and an “NN” flag to signal that a non‑key field is subject to a null‑value check [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The DATA_TYPE entry in the dictionary specifies the Oracle format (VARCHAR, DATE, or NUMBER with precision) and the FIELD_ORDER determines the sequence of fields within a record, providing consistent interpretation and validation criteria across the database [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Validation criteria are embedded in the dictionary through flags such as QA_MINIMUM, where an “X” indicates that the field must contain data to satisfy level‑C quality checks, and QA_RANGE, which defines the acceptable numeric interval for level‑D range checks, establishing thresholds for each numeric field [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Each field entry also records measurement units and ties the field name to its table name, further classifying the data format and guiding extraction and quality‑assurance processes [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Code management follows a parallel classification scheme: every code is assigned a code type identified through the code‑type description stored in the field’s code‑list entry and linked to the central CODES table, with definitions stored in a detail column [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. For code types that require a composite identifier, the secondary component is used only for county and experiment codes, holding the state or province identifier for a county or the experiment mode “G” for GPS and “S” for SPS [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<h2 id="authority-and-technical-basis">Authority and technical basis</h2>
+<p>Across the FHWA documentation, the LTPP database code management is described as a set of procedural instructions for locating field definitions and interpreting code values, which the guides treat as an agency manual rather than a regulatory specification or test method [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. One source characterizes the material as an agency manual because it provides step‑by‑step guidance for users to access tables such as LTPPDD, LTPPTD, CODETYPES, and CODES, focusing on database administration rather than prescribing performance tests [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Another source classifies the same material as a research report, noting that it appears in a federal‑agency research publication and therefore does not constitute a formal specification, standard test method, advisory guide, manufacturer recommendation, or case study [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 31–33); [2] — Ch. 3 (pp. 25–26)</small></p>
+<p>The LTPP database implements code management through a comprehensive data‑dictionary that defines every field used in the pavement performance tables, specifying the field name, the table in which it resides, a textual description, data type, units and source information. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] For fields that contain coded values, the dictionary includes a CODE_NAME (or LEGALTXT) attribute that points to the appropriate entry in the TRAFFIC_CODES or CODETYPE listings, thereby establishing a direct link between the field and the set of permissible codes. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The presence of a non‑null CODE_NAME entry signals that the corresponding column is a coded field and triggers the system’s built‑in validation routine that checks the code against the referenced code table. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Primary‑key status and null‑check flags (FIELD_KEY and the “NN” indicator) are recorded in the dictionary to enforce relational integrity and to guarantee that required fields are populated, which constitutes a design procedure for structural soundness. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Additional validation attributes such as QA_MINIMUM and QA_RANGE are defined for each field to prescribe minimum‑presence checks and acceptable numeric ranges, providing a systematic test method for data quality assurance. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Together these metadata specifications, linkage mechanisms, and validation rules embody the engineering principle of a self‑describing, relational database where code interpretation and verification are embedded in the schema rather than applied ad‑hoc. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] By codifying the code types and their permissible values within the data dictionary, the LTPP system ensures consistent application of codes across all tables and supports reliable longitudinal analysis of pavement performance. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–25)</small></p>
+<h2 id="limitations-and-cautions">Limitations and cautions</h2>
+<p>When working with the LTPP code‑management system, analysts must first confirm that every administration table they query, such as LTPPDD, belongs to the same data release as the rest of the dataset, because each new release revises these tables and mixing versions can generate incorrect field definitions. The CODE field is stored as a character string to accommodate a minority of alphanumeric codes, which means that simple numeric sorting produces a non‑intuitive order that can be misread as a data‑quality problem. Because some source tables retain codes in a numeric format while the master CODES table uses a character format, an explicit type conversion is required before joins are attempted; otherwise the join will fail or return mismatched rows. Code meanings are derived by linking the CODE_NAME entry in the TRAFFICDD dictionary to the corresponding record in the TRAFFIC_CODES table, and if the linkage is missing or the CODE_NAME itself is null the field should be treated as uncoded rather than assumed to carry a valid meaning. The TRAFFICDD metadata, including the DATASHEET and ITEM columns, may be incomplete or outdated, and the “NN” flag indicates that a column can contain nulls even though null‑checking is performed, so presuming non‑null values is unsafe. Additional descriptive fields in the online data dictionary such as SHEETDATE and various QA flags can also be stale, creating uncertainty about the provenance and quality of the underlying measurements. The QA_MINIMUM flag, marked with an “X” when a field is required for level‑C checks, does not guarantee that the data actually satisfy that requirement, and the QA_RANGE flag only defines an acceptable numeric interval for level‑D checks without confirming that recorded values fall within that interval. Unit information may be expressed in either SI or U.S. customary units, so analysts must explicitly define the unit system as a boundary condition before performing any calculations. The LEGALTXT field provides a textual description of permissible codes and points to CODETYPE entries in the CODES table; assuming that code meanings are automatically enforced without cross‑checking can lead to erroneous conclusions. Some codes require a secondary ADDL_CODE field to form a unique identifier—for example, county and experiment types—and neglecting this composite reference can produce ambiguous or incorrect code identification. The CODETYPES table currently duplicates information that is already accessible through direct LTPPDD‑CODES links, and its planned removal in future releases represents a boundary condition that could affect compatibility; reliance on CODETYPES therefore introduces a risk of future incompatibility. User‑generated comments in the COMMENTS_GENERAL table are entered at the discretion of regional contractors and therefore vary in presence and content; they should not be regarded as authoritative. Coordinate information for test sections that were not measured with high‑precision GPS receivers is marked with a NULL in the MEASUREMENT_ACCURACY field, indicating that the spatial location is uncertain and analyses that depend on precise positioning should be limited to records with documented high‑precision measurements. In summary, analysts should treat the descriptive metadata, QA flags, unit conventions, code ordering, the relationship among LEGALTXT, CODETYPE, and ADDL_CODE, and the potential deprecation of CODETYPES as areas where uncertainties, simplifications, and boundary conditions exist, and they should employ explicit cross‑validation and careful handling to avoid misuse of the LTPP code‑management system. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 31–33), Ch. 16 (pp. 184–185); [2] — Ch. 3 (pp. 24–26)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">G. E. Elkins and B. Ostrom, &quot;Long-Term Pavement Performance Information Management System User Guide,&quot; Wood Environment &amp; Infrastructure Solutions, Inc., Rep. FHWA-HRT-21-038; HRDI-30, 2021.</li><li id="ref-2">G. E. Elkins, P. Schmalzer, T. Thompson, and A. Simpson, &quot;Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-RD-03-088, 2003.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

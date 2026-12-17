@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavement Maintenance Data Collection</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html" class="active" aria-current="page">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><span class="crumb-sep">›</span><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><span class="crumb-sep">›</span><span class="crumb-current">Pavement Maintenance Data Collection</span></nav>
+<article><h1>Pavement Maintenance Data Collection</h1>
+<div class="meta"><div class="part-of">Part of: <a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a> <span class="edge edge-taxonomic" title="Pavement Maintenance Data Collection is a topic under LTPP Maintenance and Rehabilitation Records.">is-subtopic-of</span></div><div class="edge-reading">Pavement Maintenance Data Collection is a topic under LTPP Maintenance and Rehabilitation Records.</div><div><a class="tag" href="index.html?q=pavement-maintenance">pavement-maintenance</a><a class="tag" href="index.html?q=data-collection">data-collection</a><a class="tag" href="index.html?q=maintenance-data-sheets">maintenance-data-sheets</a><a class="tag" href="index.html?q=pavement-structure">pavement-structure</a><a class="tag" href="index.html?q=cost-analysis">cost-analysis</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Pavement Maintenance Data Collection is a systematic field‑based system that records surface distresses—such as cracking, raveling, bleeding, and loss of skid resistance—along with the repair actions applied to address them, capturing dates, work‑type and material codes, ambient conditions, and precise geometric identifiers[<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]​. Its purpose is to support analysis of how these distresses influence pavement performance, to evaluate the effectiveness of maintenance treatments, and to calculate material costs per lane‑mile while deliberately excluding non‑pavement expenses[<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]​. The process begins with a field inspection that documents distress type and severity, measures treatment extent (percent sealed, thickness, aggregate gradation), notes surface cleanliness and temperature, and then enters standardized codes for pavement type, work‑type, material, location, and geometry—recording thickness to the nearest tenth of an inch and total cost in thousands of dollars per lane‑mile—within a set of eight mandated data elements that must meet strict formatting and content rules[<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-treatment-objectives">Purpose and treatment objectives</a></li><li><a href="#condition-assessment-and-timing">Condition assessment and timing</a></li><li><a href="#materials-and-repair-details">Materials and repair details</a></li><li><a href="#treatment-procedures">Treatment procedures</a></li><li><a href="#quality-and-workmanship">Quality and workmanship</a></li><li><a href="#performance-and-service-life">Performance and service life</a></li><li><a href="#reference-tables">Reference tables</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE (2006)</a>, <a href="#ref-2">Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide (2006)</a></div></details>
+
+<h2 id="purpose-and-treatment-objectives">Purpose and treatment objectives</h2>
+<p>Pavement Maintenance Data Collection is designed to capture information on surface distresses that prompt maintenance treatments, such as cracking, raveling, bleeding, and loss of skid resistance. By recording the primary reasons for seal‑coating, the severity and type of cracks, and the reasons for patching, the system supports analysis of how these conditions affect pavement performance and guides appropriate corrective actions. The collected data—including dates, work types, material rates, and ambient conditions—enable systematic evaluation of maintenance effectiveness across projects. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — Ch. 2 (pp. 43–54)</small></p>
+<h2 id="condition-assessment-and-timing">Condition assessment and timing</h2>
+<p>To decide whether pavement maintenance data collection is needed, a field inspection first documents the distress type and severity, such as the average crack severity level and primary crack type, using the Distress Identification Manual. The inspector then measures the extent of the problem, including the percent of the test section sealed, the finished surface‑treatment thickness, and aggregate gradation, while also noting ambient conditions at the time of work. Additional tests—deflection testing, coring, or a visual survey—are employed to locate and size any required patches, and all of these observations populate the maintenance data sheets that trigger the data‑collection process. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — Ch. 2 (pp. 43–54)</small></p>
+<h2 id="materials-and-repair-details">Materials and repair details</h2>
+<p>The pavement‑maintenance data‑collection system records the characteristics of the existing pavement and the specifics of any repair activity rather than prescribing particular repair materials, requiring the analyst to enter a pavement‑type code, the total number of through lanes, travel direction, and standard geographic identifiers such as district, county, functional class, route and HPMS number together with precise geometric data including milepoint to the nearest hundredth of a mile, elevation to the nearest foot, and latitude/longitude to the nearest hundredth of a second. Each maintenance activity is linked to a Work‑Type Code drawn from a prescribed list and to a Maintenance Material Code that identifies the product applied, with examples ranging from pre‑formed joint fillers and hot liquid asphalt to a variety of seal‑coat types (fog, sand, slurry, cape, aggregate) and crack‑seal sealants (asphalt cement, emulsified asphalt, cut‑back asphalt, proprietary emulsified sealants, slurry, modified asphalt) as well as patch materials such as hot‑mix asphalt concrete, plant‑mix with cut‑back or emulsified asphalt, other road‑mix variants, and Portland cement concrete. When a treatment adds material to the pavement structure, the finished surface‑treatment thickness must be entered to the nearest tenth of an inch (0.1 in, approximately 2.5 mm). For localized repairs such as patching, the average depth of material placed is recorded along with the patch configuration—whether surface only, full‑depth, or an overlay of asphalt concrete over Portland cement concrete—plus the compaction method and the technique used to locate, size, and cut the patch. Concrete‑related repairs require additional detail on coarse and fine aggregate, cement type, water quantity, air content, admixtures, slump, compressive strength, curing time, and maximum aggregate size. Joint repairs must note the sealant specification according to ASTM/AASHTO type and the dimensions of the sealant reservoir. Any structural addition such as a surface‑treatment layer, overlay, or inlay requires the thickness of the improvement to be recorded to the nearest tenth of an inch, and the quantity of material applied is captured in prescribed units, with application rates expressed in gallons per square yard for binders and pounds per square yard for aggregates, enabling calculation of material cost per lane‑mile. When a roadway is widened, the original and final lane counts are entered and the lane number added is identified by counting from the outside lane inward. The data sheet also records the length of the treated test section so that material quantities can be related to cost, which is reported in thousands of dollars per lane‑mile and includes only the cost of pavement‑structure materials, excluding non‑pavement items such as guardrails, lighting, labor, or traffic‑control expenses. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:begin key=e75833d3 src=fhwa-hrt-06-068::tab:A.16 -->
+<p>The table below lists the Maintenance and Rehabilitation Work Type Codes used to categorize pavement repair activities.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-1-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-1" aria-describedby="ct-pavement-maintenance-data-collection-1-sum">
+<caption id="ct-pavement-maintenance-data-collection-1-cap">Maintenance and Rehabilitation Work Type Codes</caption>
+<thead>
+<tr><th scope="col">Maintenance and Rehabilitation Work Type</th><th scope="col">Codes</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack Sealing (linear ft)</th><td>01</td></tr>
+<tr><th scope="row">Transverse Joint Sealing (linear ft)</th><td>02</td></tr>
+<tr><th scope="row">Lane-Shoulder, Longitudinal Joint Sealing (linear ft)</th><td>03</td></tr>
+<tr><th scope="row">Full Depth Joint Repair Patching of PCC (sq. yards)</th><td>04</td></tr>
+<tr><th scope="row">Full Depth Patching of PCC Pavement Other than at Joint (sq. yards)</th><td>05</td></tr>
+<tr><th scope="row">Partial Depth Patching of PCC Pavement Other than at Joint (sq. yards)</th><td>06</td></tr>
+<tr><th scope="row">PCC Slab Replacement (sq. yards)</th><td>07</td></tr>
+<tr><th scope="row">PCC Shoulder Restoration (sq. yards)</th><td>08</td></tr>
+<tr><th scope="row">PCC Shoulder Replacement (sq. yards)</th><td>09</td></tr>
+<tr><th scope="row">AC Shoulder Restoration (sq. yards)</th><td>10</td></tr>
+<tr><th scope="row">AC Shoulder Replacement (sq. yards)</th><td>11</td></tr>
+<tr><th scope="row">Grinding/Milling Surface (sq. yards)</th><td>12</td></tr>
+<tr><th scope="row">Grooving Surface (sq. yards)</th><td>13</td></tr>
+<tr><th scope="row">Pressure Grout Subsealing (no. of holes)</th><td>14</td></tr>
+<tr><th scope="row">Slab Jacking Depressions (no. of depressions)</th><td>15</td></tr>
+<tr><th scope="row">Asphalt Subsealing (no. of holes)</th><td>16</td></tr>
+<tr><th scope="row">Spreading of Sand or Aggregate (sq. yards)</th><td>17</td></tr>
+<tr><th scope="row">Reconstruction (Removal and Replacement) (sq. yards)</th><td>18</td></tr>
+<tr><th scope="row">Asphalt Concrete Overlay (sq. yards)</th><td>19</td></tr>
+<tr><th scope="row">PCC Overlay (sq. yards)</th><td>20</td></tr>
+<tr><th scope="row">Mechanical Premix Patch (using motor grader and roller) (sq. yards)</th><td>21</td></tr>
+<tr><th scope="row">Manual Premix Spot Patch (hand spreading and compacting with roller) (sq. yards)</th><td>22</td></tr>
+<tr><th scope="row">Machine Premix Patch (placing premix with paver, compacting with roller) (sq. yards)</th><td>23</td></tr>
+<tr><th scope="row">Full Depth Patch of AC Pavement (removing damaged material, repairing supportingmaterial, and repairing) (sq. yards)</th><td>24</td></tr>
+<tr><th scope="row">Patch Pot Holes—Hand Spread, Compacted with Truck (no. of holes)</th><td>25</td></tr>
+<tr><th scope="row">Skin Patching (hand tools / hot pot to apply liquid asphalt and aggregate) (sq. yards)</th><td>26</td></tr>
+<tr><th scope="row">Strip Patching (using spreader and distributor to apply hot liquid asphalt and aggregate)(sq. yards)</th><td>27</td></tr>
+<tr><th scope="row">Surface Treatment, single layer (sq. yards)</th><td>28</td></tr>
+<tr><th scope="row">Surface Treatment, double layer (sq. yards)</th><td>29</td></tr>
+<tr><th scope="row">Surface Treatment, three or more layers (sq. yards)</th><td>30</td></tr>
+<tr><th scope="row">Aggregate Seal Coat (sq. yards)</th><td>31</td></tr>
+<tr><th scope="row">Sand Seal Coat (sq. yards)</th><td>32</td></tr>
+<tr><th scope="row">Slurry Seal Coat (sq. yards)</th><td>33</td></tr>
+<tr><th scope="row">Fog Seal Coat (sq. yards)</th><td>34</td></tr>
+<tr><th scope="row">Prime Coat (sq. yards)</th><td>35</td></tr>
+<tr><th scope="row">Tack Coat (sq. yards)</th><td>36</td></tr>
+<tr><th scope="row">Dust Layering (sq. yards)</th><td>37</td></tr>
+<tr><th scope="row">Longitudinal Subdrains (linear ft)</th><td>38</td></tr>
+<tr><th scope="row">Transverse Subdrains (linear ft)</th><td>39</td></tr>
+<tr><th scope="row">Drainage Blanket (sq. yards)</th><td>40</td></tr>
+<tr><th scope="row">Well System</th><td>41</td></tr>
+<tr><th scope="row">Drainage Blankets with Longitudinal Drains</th><td>42</td></tr>
+<tr><th scope="row">Hot-Mix Recycled Asphalt Concrete (sq. yards)</th><td>43</td></tr>
+<tr><th scope="row">Cold-Mix Recycled Asphalt Concrete (sq. yards)</th><td>44</td></tr>
+<tr><th scope="row">Heater Scarification, Surface Recycled Asphalt Concrete (sq. yards)</th><td>45</td></tr>
+<tr><th scope="row">Fracture Treatment of PCC Pavement as Base for New AC Surface (sq. yards)</th><td>46</td></tr>
+<tr><th scope="row">Fracture Treatment of PCC Pavement as Base for New PCC Surface (sq. yards)</th><td>47</td></tr>
+<tr><th scope="row">Recycled PCC (sq. yards)</th><td>48</td></tr>
+<tr><th scope="row">Pressure Relief Joints in PCC Pavements (linear ft)</th><td>49</td></tr>
+<tr><th scope="row">Joint Load Transfer Restoration in PCC Pavements (linear ft)</th><td>50</td></tr>
+<tr><th scope="row">Mill Off Existing AC Pavement and Overlay with AC (sq. yards)</th><td>51</td></tr>
+<tr><th scope="row">Mill Off Existing AC Pavement and Overlay with PCC (sq. yards)</th><td>52</td></tr>
+<tr><th scope="row">Other</th><td>53</td></tr>
+<tr><th scope="row">Partial Depth Patching of PCC Pavement at Joints (sq. yards)</th><td>54</td></tr>
+<tr><th scope="row">Mill Existing Pavement and Overlay with Hot-Mix Recycled Asphalt Concrete (sq. yards)</th><td>55</td></tr>
+<tr><th scope="row">Mill Existing Pavement and Overlay with Cold-Mix Recycled Asphalt Concrete (sq. yards)</th><td>56</td></tr>
+<tr><th scope="row">Saw and Seal (linear ft)</th><td>57</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pavement-maintenance-data-collection-1-sum">Rows list maintenance and rehabilitation work types with their corresponding codes.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.16.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 2 (pp. 13–20); [2] — Ch. 2 (pp. 28–54), Ch. 4 (p. 77)</small></p>
+<p>The data collection system relies on a numeric pavement‑type code that identifies the general material composition and structural form—such as asphalt concrete over a granular base or jointed plain concrete—so that treatment outcomes can be consistently linked to the underlying pavement material. This code is entered for every test section, providing a uniform reference across all experiments. Compatibility rules limit the use of lanes created by roadway widening to those where the entire lane’s pavement structure was placed at the same time and exhibits uniform construction, thereby ensuring that the recorded information reflects a single, consistent material condition. For seal‑coat and crack‑seal treatments the type and grade of the bituminous binder, the size of the aggregate incorporated, and the application rate recorded to two‑decimal precision in gallons per square yard are required because they directly influence bond strength and durability. When cementitious materials are applied, the data must capture the cement type, the level of air‑entrainment, the slump, and the target compressive strength to verify that the mix will meet design expectations. Compatibility between the treatment material and the existing substrate is achieved by matching the seal‑coat or crack‑seal to the observed surface cleanliness, which is coded as clean (1), moderately clean (2), or dirty (3), and by limiting placement to ambient conditions defined by recorded air temperature in degrees Fahrenheit and surface moisture condition coded as dry (1) or wet (2). The structural condition of the existing pavement—such as crack severity level, primary crack type, and the method of surface preparation, whether a cold mill, shot blast, or simple sweep cleaning—is also logged because these factors affect the longevity of the repair. Cost data are restricted to pavement‑structure expenses; material costs must be expressed as cost per lane‑mile, and all non‑pavement items such as labor, traffic‑control, guardrails, lighting, or bridge work are excluded to maintain comparability across datasets. No additional material‑property or pavement‑condition constraints are imposed by the data collection format beyond those specified for treatment performance and cost compatibility. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–52); [2] — Ch. 2 (pp. 41–54)</small></p>
+<h2 id="treatment-procedures">Treatment procedures</h2>
+<p>The data‑collection forms require recording the specific equipment used for each treatment, such as the type of roller for seating aggregate, the method of compaction, and the tool employed to cut boundaries. The timing of activities is captured through the “date work began” and “date completed” fields, establishing the sequence of operations. Ambient conditions at the time of application—air temperature and whether the surface is dry or wet—are also recorded because they influence the acceptance of seal coats and crack‑sealing work. Traffic‑control requirements are not detailed in the forms, so they are not part of the documented constraints. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — Ch. 2 (pp. 43–54)</small></p>
+<h2 id="quality-and-workmanship">Quality and workmanship</h2>
+<p>Pavement maintenance data collection records the material characteristics—including the type or grade of bituminous or cementitious material, manufacturer name, and the application rates for binder and aggregate—as well as the resulting surface‑treatment thickness. It also documents preparation conditions such as the pre‑existing surface condition (clean, moderately clean, dirty, cold‑milled, shot‑blasted, or swept), ambient temperature and moisture at the time of application, and whether aggregate was precoated. Installation details are captured, covering the roller or compaction equipment used, methods for cutting boundaries, bonding agents, and for patch work the cement type, air content, slump, compressive strength, curing time, and maximum aggregate size, with post‑installation checks like crack severity, percent of section sealed, and the work‑type code. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — Ch. 2 (pp. 43–54)</small></p>
+<p>A satisfactory pavement‑maintenance data collection record is considered acceptable when it contains the full set of eight mandated data elements—year of completion, maintenance case number, work‑type code, location code, material code, work quantity, thickness, and total cost—and each element conforms to the formatting and content rules specified by the guides. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The completion date must be entered in the format prescribed by the source, which may be a two‑digit month followed by a four‑digit year or a six‑digit month‑day‑year code reflecting the date the improvement was finished and opened to traffic. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Location information must be recorded using the official HPMS coding scheme that includes state‑highway‑administrative area, county, functional class, route, and pavement type, and the material code must follow the same standardized coding system. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] For each project section the starting milepoint is recorded to the nearest hundredth of a mile, elevations to the nearest foot, and geographic coordinates in degrees, minutes and seconds to the nearest hundredth of a second when feasible. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Work quantity is expressed in the units defined for the specific activity, and when a treatment adds material the resulting thickness change is entered to the nearest tenth of an inch (0.1 in, 2.5 mm); if no thickness alteration occurs the field is populated with the placeholder “N”. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When a roadway has not been widened the widening fields are filled with “N”, and a lane created by widening may be entered only if the entire lane was constructed at the same time and possesses a uniform pavement structure. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Total cost is reported in thousands of dollars per lane‑mile, calculated from the material cost only and based on the measured length of the treated section and the number of lanes, while all non‑pavement items such as cut‑and‑fill, bridge, culvert, lighting, guard‑rail work, labor, traffic‑control, and other incidental expenses are excluded. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Meeting these formatting tolerances, unit conventions, rounding rules, and content exclusions constitutes the acceptance criteria and primary indicator that the pavement‑maintenance data set is satisfactory. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:begin key=66cc76eb src=fhwa-hrt-06-068::tab:A.17 -->
+<p>The table below lists the standardized codes for maintenance location identifiers.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-2-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-2" aria-describedby="ct-pavement-maintenance-data-collection-2-sum">
+<caption id="ct-pavement-maintenance-data-collection-2-cap">Maintenance Location Codes</caption>
+<thead>
+<tr><th scope="col">Maintenance Location</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Outside Lane (Number 1)</th><td>01</td></tr>
+<tr><th scope="row">Inside Lane (Number 2)</th><td>02</td></tr>
+<tr><th scope="row">Inside Lane (Number 3)</th><td>03</td></tr>
+<tr><th scope="row">All Lanes</th><td>09</td></tr>
+<tr><th scope="row">Shoulder</th><td>04</td></tr>
+<tr><th scope="row">All Lanes Plus Shoulder</th><td>10</td></tr>
+<tr><th scope="row">Curb and Gutter</th><td>05</td></tr>
+<tr><th scope="row">Side Ditch</th><td>06</td></tr>
+<tr><th scope="row">Culvert</th><td>07</td></tr>
+<tr><th scope="row">Other</th><td>08</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pavement-maintenance-data-collection-2-sum">Rows list maintenance location descriptions, columns give their corresponding numeric codes.</p>
+<p class="ct-notes">Notes: Note: LTPP only studies outside lanes.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.17.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 2 (pp. 13–52); [2] — Ch. 2 (pp. 28–41), Ch. 4 (p. 77)</small></p>
+<h2 id="performance-and-service-life">Performance and service life</h2>
+<p>Common distresses that are captured in pavement maintenance data collection include seal‑coat failures such as cracking, raveling, bleeding and loss of skid resistance, as well as the severity and type of existing cracks recorded on a low‑to‑high scale. Their development is closely tied to field conditions recorded at the time of work – ambient temperature and surface moisture, the cleanliness of the pavement before sealing, the specific seal‑coat type and grade of bituminous material, the application rate and finished thickness, and whether the aggregate is precoated – all of which are documented alongside the work type code and completion date. By systematically logging these variables, analysts can identify patterns that drive recurring distresses and evaluate whether the applied treatment meets the prescribed acceptance criteria. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — Ch. 2 (pp. 43–54)</small></p>
+<!-- concept-tabular:begin section=reference-tables -->
+
+<h2 id="reference-tables">Reference tables</h2>
+<!-- concept-tabular:begin key=db7f31f7 src=fhwa-hrt-06-066::tab:A.3 -->
+<p>The table below lists the standardized pavement type codes used to identify material composition and structural form. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-3-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-3">
+<caption id="ct-pavement-maintenance-data-collection-3-cap">Pavement Type Codes</caption>
+<thead>
+<tr><th scope="col">Type of Pavement</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><td>AC Surfaced Pavements:</td><td></td></tr>
+<tr><td>AC with Granular Base</td><td>01</td></tr>
+<tr><td>AC with Bituminous Treated Base</td><td>02</td></tr>
+<tr><td>AC with Nonbituminous Treated Base</td><td>07</td></tr>
+<tr><td>AC Overlay on AC Pavement</td><td>03</td></tr>
+<tr><td>AC Overlay on JPCP Pavement</td><td>28</td></tr>
+<tr><td>AC Overlay on JRCP Pavement</td><td>29</td></tr>
+<tr><td>AC Overlay on CRCP Pavement</td><td>30</td></tr>
+<tr><td>Other</td><td>10</td></tr>
+<tr><td>PCC Surfaced Pavements:</td><td></td></tr>
+<tr><td>JPCP—Placed Directly on Untreated Subgrade</td><td>11</td></tr>
+<tr><td>JRCP—Placed Directly on Untreated Subgrade</td><td>12</td></tr>
+<tr><td>CRCP—Placed Directly on Untreated Subgrade</td><td>13</td></tr>
+<tr><td>JPCP—Placed Directly on Treated Subgrade</td><td>14</td></tr>
+<tr><td>JRCP—Placed Directly on Treated Subgrade</td><td>15</td></tr>
+<tr><td>CRCP—Placed Directly on Treated Subgrade</td><td>16</td></tr>
+<tr><td>JPCP over Unbound Base</td><td>17</td></tr>
+<tr><td>JRCP over Unbound Base</td><td>18</td></tr>
+<tr><td>CRCP over Unbound Base</td><td>19</td></tr>
+<tr><td>JPCP over Bituminous Treated Base</td><td>20</td></tr>
+<tr><td>JRCP over Bituminous Treated Base</td><td>21</td></tr>
+<tr><td>CRCP over Bituminous Treated Base</td><td>22</td></tr>
+<tr><td>JPCP over Nonbituminous Treated Base</td><td>23</td></tr>
+<tr><td>JRCP over Nonbituminous Treated Base</td><td>24</td></tr>
+<tr><td>CRCP over Nonbituminous Treated Base</td><td>25</td></tr>
+<tr><td>JPCP Overlay on JPCP Pavement</td><td>31</td></tr>
+<tr><td>JPCP Overlay on JRCP Pavement</td><td>33</td></tr>
+<tr><td>JPCP Overlay on CRCP Pavement</td><td>35</td></tr>
+<tr><td>JRCP Overlay on JPCP Pavement</td><td>32</td></tr>
+<tr><td>JRCP Overlay on JRCP Pavement</td><td>34</td></tr>
+<tr><td>JRCP Overlay on CRCP Pavement</td><td>36</td></tr>
+<tr><td>CRCP Overlay on JPCP Pavement</td><td>38</td></tr>
+<tr><td>CRCP Overlay on JRCP Pavement</td><td>39</td></tr>
+<tr><td>CRCP Overlay on CRCP Pavement</td><td>37</td></tr>
+<tr><td>JPCP Overlay on AC Pavement</td><td>04</td></tr>
+<tr><td>JRCP Overlay on AC Pavement</td><td>05</td></tr>
+<tr><td>CRCP Overlay on AC Pavement</td><td>06</td></tr>
+<tr><td>Prestressed Concrete Pavement</td><td>40</td></tr>
+<tr><td>Other</td><td>49</td></tr>
+<tr><td>*Composite Pavements (Wearing Surface Included in Initial Construction):</td><td></td></tr>
+<tr><td>JPCP with Asphalt Concrete Wearing Surface</td><td>51</td></tr>
+<tr><td>JRCP with Asphalt Concrete Wearing Surface</td><td>52</td></tr>
+<tr><td>CRCP with Asphalt Concrete Wearing Surface</td><td>53</td></tr>
+<tr><td>Other</td><td>59</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-notes">Notes: *“Composite Pavements” are pavements originally constructed with an AC wearing surface over a PCC slab (1986 “AASHTO Guide for Design of Pavement Structures”).</p>
+
+<p><em>Source: Long-Term Pavement Performance Inventory Data Collection Guide, Table A.3.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=6b413bc7 src=fhwa-hrt-06-068::tab:A.15 -->
+<p>The table below lists the standard codes for asphalt, emulsified asphalt, and cutback asphalt grades. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-4-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-4">
+<caption id="ct-pavement-maintenance-data-collection-4-cap">Grades of Asphalt, Emulsified Asphalt, and Cutback Asphalt Codes</caption>
+<thead>
+<tr><th scope="col">Asphalt Grade</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><td>Asphalt Cements</td><td></td></tr>
+<tr><td>AC-2.5</td><td>01</td></tr>
+<tr><td>AC-5</td><td>02</td></tr>
+<tr><td>AC-10</td><td>03</td></tr>
+<tr><td>AC-20</td><td>04</td></tr>
+<tr><td>AC-30</td><td>05</td></tr>
+<tr><td>AC-40</td><td>06</td></tr>
+<tr><td>AR-1000 (AR-10 by AASHTO Designation)</td><td>07</td></tr>
+<tr><td>AR-2000 (AR-20 by AASHTO Designation)</td><td>08</td></tr>
+<tr><td>AR-4000 (AR-40 by AASHTO Designation)</td><td>09</td></tr>
+<tr><td>AR-8000 (AR-80 by AASHTO Designation)</td><td>10</td></tr>
+<tr><td>AR-16000 (AR-160 by AASHTO Designation)</td><td>11</td></tr>
+<tr><td>200-300 pen</td><td>12</td></tr>
+<tr><td>120-150 pen</td><td>13</td></tr>
+<tr><td>85-100 pen</td><td>14</td></tr>
+<tr><td>60-70 pen</td><td>15</td></tr>
+<tr><td>40-50 pen</td><td>16</td></tr>
+<tr><td>Other Asphalt Cement Grade</td><td>17</td></tr>
+<tr><td>Emulsified Asphalts</td><td></td></tr>
+<tr><td>RS-1</td><td>18</td></tr>
+<tr><td>RS-2</td><td>19</td></tr>
+<tr><td>MS-1</td><td>20</td></tr>
+<tr><td>MS-2</td><td>21</td></tr>
+<tr><td>MS-2h</td><td>22</td></tr>
+<tr><td>HFMS-1</td><td>23</td></tr>
+<tr><td>HFMS-2</td><td>24</td></tr>
+<tr><td>HFMS-2h</td><td>25</td></tr>
+<tr><td>HFMS-2s</td><td>26</td></tr>
+<tr><td>SS-1</td><td>27</td></tr>
+<tr><td>SS-1h</td><td>28</td></tr>
+<tr><td>CRS-1</td><td>29</td></tr>
+<tr><td>CRS-2</td><td>30</td></tr>
+<tr><td>CMS-2</td><td>31</td></tr>
+<tr><td>CMS-2h</td><td>32</td></tr>
+<tr><td>CSS-1</td><td>33</td></tr>
+<tr><td>CSS-1h</td><td>34</td></tr>
+<tr><td>Other Emulsified Asphalt Grades</td><td>35</td></tr>
+<tr><td>Cutback Asphalts (RC, MC, SC)</td><td></td></tr>
+<tr><td>30 (MC only)</td><td>36</td></tr>
+<tr><td>70</td><td>37</td></tr>
+<tr><td>250</td><td>38</td></tr>
+<tr><td>800</td><td>39</td></tr>
+<tr><td>3000</td><td>40</td></tr>
+<tr><td>Other Cutback Asphalt Grade</td><td>99</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-notes">Notes: Taken from Manual Series No. 5 (MS-5), “A Brief Introduction to Asphalt,” and Specification Series No. 2 (SS-2), “Specifications for Paving and Industrial Asphalts,” both publications by the Asphalt Institute.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.15.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=c0ab9ab6 src=fhwa-hrt-06-068::tab:A.21 -->
+<p>The table below lists the standardized codes for distress types on asphalt concrete and PCC pavements. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-5-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-5">
+<caption id="ct-pavement-maintenance-data-collection-5-cap">Distress Types</caption>
+<thead>
+<tr><th scope="col">Distress Type</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><td>Asphalt Concrete Pavement</td><td></td></tr>
+<tr><td>Alligator Cracking</td><td>01</td></tr>
+<tr><td>Block Cracking</td><td>02</td></tr>
+<tr><td>Edge Cracking</td><td>03</td></tr>
+<tr><td>Longitudinal Cracking</td><td>04</td></tr>
+<tr><td>Reflection Cracking</td><td>05</td></tr>
+<tr><td>Transverse Cracking</td><td>06</td></tr>
+<tr><td>Patch Deterioration</td><td>07</td></tr>
+<tr><td>Potholes</td><td>08</td></tr>
+<tr><td>Rutting</td><td>09</td></tr>
+<tr><td>Shoving</td><td>10</td></tr>
+<tr><td>Bleeding</td><td>11</td></tr>
+<tr><td>Polished Aggregate</td><td>12</td></tr>
+<tr><td>Raveling and Weathering</td><td>13</td></tr>
+<tr><td>Lane Shoulder Dropoff</td><td>14</td></tr>
+<tr><td>Water Bleeding</td><td>15</td></tr>
+<tr><td>Pumping</td><td>16</td></tr>
+<tr><td>Other</td><td>17</td></tr>
+<tr><td>PCC Pavement</td><td></td></tr>
+<tr><td>Corner Breaks</td><td>20</td></tr>
+<tr><td>Durability Cracking</td><td>21</td></tr>
+<tr><td>Longitudinal Cracking</td><td>22</td></tr>
+<tr><td>Transverse Cracking</td><td>23</td></tr>
+<tr><td>Joint Seal Damage</td><td>24</td></tr>
+<tr><td>Spalling</td><td>25</td></tr>
+<tr><td>Map Cracking/Scaling</td><td>26</td></tr>
+<tr><td>Polished Aggregate</td><td>27</td></tr>
+<tr><td>Popouts</td><td>28</td></tr>
+<tr><td>Punchouts</td><td>29</td></tr>
+<tr><td>Blowouts</td><td>30</td></tr>
+<tr><td>Faulting</td><td>31</td></tr>
+<tr><td>Lane/Shoulder Dropoff</td><td>32</td></tr>
+<tr><td>Lane/Shoulder Separation</td><td>33</td></tr>
+<tr><td>Patch Deterioration</td><td>34</td></tr>
+<tr><td>Water Bleeding/Pumping</td><td>35</td></tr>
+<tr><td>Slab Settlement</td><td>36</td></tr>
+<tr><td>Slab Upheaval</td><td>37</td></tr>
+<tr><td>Other</td><td>38</td></tr>
+</tbody>
+</table></div>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.21.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=92fc78b1 src=fhwa-hrt-06-068::tab:A.11 -->
+<p>The table below provides the standardized codes for Portland cement concrete admixtures. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-6-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-6" aria-describedby="ct-pavement-maintenance-data-collection-6-sum">
+<caption id="ct-pavement-maintenance-data-collection-6-cap">Portland Cement Concrete Admixture Codes</caption>
+<thead>
+<tr><th scope="col">Portland Cement Concrete Admixture</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Water-Reducing (AASHTO M194, Type A)</th><td>01</td></tr>
+<tr><th scope="row">Retarding (AASHTO M194, Type B)</th><td>02</td></tr>
+<tr><th scope="row">Accelerating (AASHTO M194, Type C)</th><td>03</td></tr>
+<tr><th scope="row">Water-Reducing and Retarding (AASHTO M194, Type D)</th><td>04</td></tr>
+<tr><th scope="row">Water-Reducing and Accelerating (AASHTO M194, Type E)</th><td>05</td></tr>
+<tr><th scope="row">Water-Reducing, High Range (AASHTO M194, Type F)</th><td>06</td></tr>
+<tr><th scope="row">Water-Reducing, High Range and Retarding (AASHTO M194, Type G)</th><td>07</td></tr>
+<tr><th scope="row">Air-Entraining Admixture (AASHTO M154)</th><td>08</td></tr>
+<tr><th scope="row">Natural Pozzolans (AASHTO M295, Class N)</th><td>09</td></tr>
+<tr><th scope="row">Fly Ash, Class F (AASHTO M295)</th><td>10</td></tr>
+<tr><th scope="row">Fly Ash, Class C (AASHTO M295)</th><td>11</td></tr>
+<tr><th scope="row">Other (Chemical)</th><td>12</td></tr>
+<tr><th scope="row">Other (Mineral)</th><td>13</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pavement-maintenance-data-collection-6-sum">Rows list Portland Cement Concrete Admixture; columns give Code.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.11.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=9d890fd4 src=fhwa-hrt-06-068::tab:A.10 -->
+<p>The table below lists the standardized codes for various Portland cement types used in pavement maintenance data collection. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-7-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-7" aria-describedby="ct-pavement-maintenance-data-collection-7-sum">
+<caption id="ct-pavement-maintenance-data-collection-7-cap">Portland Cement Type Codes</caption>
+<thead>
+<tr><th scope="col">Portland Cement Type</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Type I</th><td>41</td></tr>
+<tr><th scope="row">Type II</th><td>42</td></tr>
+<tr><th scope="row">Type III</th><td>43</td></tr>
+<tr><th scope="row">Type IV</th><td>44</td></tr>
+<tr><th scope="row">Type V</th><td>45</td></tr>
+<tr><th scope="row">Type IS</th><td>46</td></tr>
+<tr><th scope="row">Type ISA</th><td>47</td></tr>
+<tr><th scope="row">Type IA</th><td>48</td></tr>
+<tr><th scope="row">Type IIA</th><td>49</td></tr>
+<tr><th scope="row">Type IIIA</th><td>50</td></tr>
+<tr><th scope="row">TypeIP</th><td>51</td></tr>
+<tr><th scope="row">TypeIPA</th><td>52</td></tr>
+<tr><th scope="row">Type N</th><td>53</td></tr>
+<tr><th scope="row">Type NA</th><td>54</td></tr>
+<tr><th scope="row">Other</th><td>55</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pavement-maintenance-data-collection-7-sum">Rows list Portland Cement Type; columns give Code.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.10.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=11db0ee6 src=fhwa-hrt-06-068::tab:A.14 -->
+<p>The table below lists the codes for asphalt cement modifiers. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-pavement-maintenance-data-collection-8-cap" tabindex="0"><table class="ct-table" id="ct-pavement-maintenance-data-collection-8" aria-describedby="ct-pavement-maintenance-data-collection-8-sum">
+<caption id="ct-pavement-maintenance-data-collection-8-cap">Asphalt Cement Modifier Codes</caption>
+<thead>
+<tr><th scope="col">Asphalt Cement Modifier</th><th scope="col">Code</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Stone Dust</th><td>01</td></tr>
+<tr><th scope="row">Lime</th><td>02</td></tr>
+<tr><th scope="row">Portland Cement</th><td>03</td></tr>
+<tr><th scope="row">Carbon Black</th><td>04</td></tr>
+<tr><th scope="row">Sulfur</th><td>05</td></tr>
+<tr><th scope="row">Lignin</th><td>06</td></tr>
+<tr><th scope="row">Natural Latex</th><td>07</td></tr>
+<tr><th scope="row">Synthetic Latex</th><td>08</td></tr>
+<tr><th scope="row">Block Copolymer</th><td>09</td></tr>
+<tr><th scope="row">Reclaimed Rubber</th><td>10</td></tr>
+<tr><th scope="row">Polyethylene</th><td>11</td></tr>
+<tr><th scope="row">Polypropylene</th><td>12</td></tr>
+<tr><th scope="row">Ethylene-Vinyl Acetate</th><td>13</td></tr>
+<tr><th scope="row">Polyvinyl Chloride</th><td>14</td></tr>
+<tr><th scope="row">Asbestos</th><td>15</td></tr>
+<tr><th scope="row">Rock Wool</th><td>16</td></tr>
+<tr><th scope="row">Polyester</th><td>17</td></tr>
+<tr><th scope="row">Manganese</th><td>18</td></tr>
+<tr><th scope="row">Other Mineral Salts</th><td>19</td></tr>
+<tr><th scope="row">Lead Compounds</th><td>20</td></tr>
+<tr><th scope="row">Carbon</th><td>21</td></tr>
+<tr><th scope="row">Calcium Salts</th><td>22</td></tr>
+<tr><th scope="row">Recycling Agents</th><td>23</td></tr>
+<tr><th scope="row">Rejuvenating Oils</th><td>24</td></tr>
+<tr><th scope="row">Amines</th><td>25</td></tr>
+<tr><th scope="row">Fly Ash</th><td>26</td></tr>
+<tr><th scope="row">Other</th><td>27</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-pavement-maintenance-data-collection-8-sum">Rows list Asphalt Cement Modifier types, columns give their corresponding standard codes.</p>
+
+<p><em>Source: Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide, Table A.14.</em> [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:end section=reference-tables -->
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson and C. R. Copeland, &quot;LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-066, 2006.</li><li id="ref-2">A. L. Simpson and T. Thompson, &quot;Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-068, 2006.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

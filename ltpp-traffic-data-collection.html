@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTPP Traffic Data Collection</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html" class="active" aria-current="page">LTPP Traffic Data Collection</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><span class="crumb-sep">›</span><span class="crumb-current">LTPP Traffic Data Collection</span></nav>
+<article><h1>LTPP Traffic Data Collection</h1>
+<div class="meta"><div class="part-of">Part of: <a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a> <span class="edge edge-taxonomic" title="LTPP Traffic Data Collection is a topic under Traffic Data Collection and Loading Inputs.">is-subtopic-of</span></div><div class="edge-reading">LTPP Traffic Data Collection is a topic under Traffic Data Collection and Loading Inputs.</div><div><a class="tag" href="index.html?q=ltpp">ltpp</a><a class="tag" href="index.html?q=traffic-data-collection">traffic-data-collection</a><a class="tag" href="index.html?q=data-processing">data-processing</a><a class="tag" href="index.html?q=truth-in-data">truth-in-data</a><a class="tag" href="index.html?q=data-retention">data-retention</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>The LTPP Traffic Data Collection program gathers site‑specific vehicle‑volume, classification, and axle‑weight data using on‑site automatic vehicle classification (AVC) and weigh‑in‑motion (WIM) sensors positioned immediately upstream or downstream of a 152‑meter test section, with the WIM calibrated before each sampling event and the AVC validated at least twice a year [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Its purpose is to quantify the loading conditions of test pavements—vehicle weights, classification patterns, and seasonal or weekday/weekend variations—so that reliable annual load estimates, equivalent single‑axle load (ESAL) values, and traffic‑volume statistics can be entered into the LTPP Performance Prediction Database and used to calibrate mechanistic‑empirical design models, evaluate existing pavement performance, and guide design, rehabilitation, and maintenance decisions [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The defining characteristic of the program is a minimal sampling plan of two full days of WIM weight collection per year supplemented by continuous AVC, which—provided the equipment is well‑calibrated and the roadway does not exhibit unusually high traffic variability—yields annual load estimates with an expected error of roughly 25 % and 95 % confidence that the true load lies within ±50 % of the estimate, with all records retained for ten years under a strict “truth‑in‑data” protocol [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<!-- HIER-DIAGRAM:START -->
+<p><a href="https://highways.dot.gov">FHWA</a> asphalt pavement guides covering <strong>“LTPP Traffic Data Collection”</strong> also include the following subtopics: <a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a>, <a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a>, <a href="traffic-count-data-entry.html">Traffic Count Data Entry</a>, <a href="traffic-data-estimation.html">Traffic Data Estimation</a>, and <a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a>.</p>
+<figure class="hier-diagram">
+  <svg class="hd" viewBox="0 0 886 192" width="886" height="192" role="group" aria-label="Concept map: LTPP Traffic Data Collection and its subtopics" xmlns="http://www.w3.org/2000/svg">
+    <g class="hd-hub"><rect x="338" y="16" width="210" height="48" rx="6"/><text class="hd-hub-label" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="443" y="40">LTPP Traffic Data Collection</tspan></text></g>
+    <path class="hd-edge" d="M443 64 V 96 H 91 V 128"/>
+    <path class="hd-edge" d="M443 64 V 96 H 267 V 128"/>
+    <path class="hd-edge" d="M443 64 V 96 H 443 V 128"/>
+    <path class="hd-edge" d="M443 64 V 96 H 619 V 128"/>
+    <path class="hd-edge" d="M443 64 V 96 H 795 V 128"/>
+    <g class="hd-child" data-slug="ltpp-lane-traffic-data-collection" data-desc="LTPP Lane Traffic Data Collection is the process of obtaining quantitative, lane‑specific traffic counts—including total vehicle volumes by classification and the proportion of trucks that use the…"><title>LTPP Lane Traffic Data Collection is the process of obtaining quantitative, lane‑specific traffic counts—including total vehicle volumes by classification and the proportion of trucks that use the…</title><a href="ltpp-lane-traffic-data-collection.html"><rect x="16" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="91" y="144">LTPP Lane Traffic</tspan> <tspan x="91" y="160">Data Collection</tspan></text></a></g>
+    <g class="hd-child" data-slug="traffic-analysis-software-guidelines" data-desc="The Traffic Analysis Software Guidelines are a series of FHWA‑issued advisory user‑guide volumes that prescribe how engineers operate the LTPP Traffic Analysis Software (LTAS) and associated…"><title>The Traffic Analysis Software Guidelines are a series of FHWA‑issued advisory user‑guide volumes that prescribe how engineers operate the LTPP Traffic Analysis Software (LTAS) and associated…</title><a href="traffic-analysis-software-guidelines.html"><rect x="192" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="267" y="144">Traffic Analysis</tspan> <tspan x="267" y="160">Software Guidelines</tspan></text></a></g>
+    <g class="hd-child" data-slug="traffic-count-data-entry" data-desc="Traffic Count Data Entry is the structured process of linking each traffic count to a defined temporal window and methodological description."><title>Traffic Count Data Entry is the structured process of linking each traffic count to a defined temporal window and methodological description.</title><a href="traffic-count-data-entry.html"><rect x="368" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="443" y="144">Traffic Count Data</tspan> <tspan x="443" y="160">Entry</tspan></text></a></g>
+    <g class="hd-child" data-slug="traffic-data-estimation" data-desc="Traffic Data Estimation is the process of characterizing the loading environment of a pavement test section by quantifying the annual average daily traffic, separating the truck component, and…"><title>Traffic Data Estimation is the process of characterizing the loading environment of a pavement test section by quantifying the annual average daily traffic, separating the truck component, and…</title><a href="traffic-data-estimation.html"><rect x="544" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="619" y="144">Traffic Data</tspan> <tspan x="619" y="160">Estimation</tspan></text></a></g>
+    <g class="hd-child" data-slug="vehicle-classification-data-submission" data-desc="In my review, Vehicle Classification Data Submission is the process by which agencies provide raw traffic‑count files that are converted to the FHWA 13‑class vehicle‑category system, yielding a…"><title>In my review, Vehicle Classification Data Submission is the process by which agencies provide raw traffic‑count files that are converted to the FHWA 13‑class vehicle‑category system, yielding a…</title><a href="vehicle-classification-data-submission.html"><rect x="720" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="795" y="144">Vehicle</tspan> <tspan x="795" y="160">Classification Dat…</tspan></text></a></g>
+  </svg>
+</figure>
+<!-- HIER-DIAGRAM:END -->
+
+<p>LTPP Traffic Data Collection incorporates lane-specific volume and truck-share metrics from <a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a>, while relying on <a href="traffic-count-data-entry.html">Traffic Count Data Entry</a> to define the temporal windows and methods for each count. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The program processes raw files into standardized formats using <a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a> and converts local vehicle categories into the FHWA 13-class system via <a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a>. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] These inputs feed into <a href="traffic-data-estimation.html">Traffic Data Estimation</a>, which characterizes the loading environment by converting counts into annual average daily traffic and equivalent single-axle loads. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-investigation-objectives">Purpose and investigation objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#existing-information-and-records">Existing information and records</a></li><li><a href="#field-measurements-and-testing">Field measurements and testing</a></li><li><a href="#structural-and-functional-performance">Structural and functional performance</a></li><li><a href="#data-interpretation-and-diagnosis">Data interpretation and diagnosis</a></li><li><a href="#findings-confidence-and-next-actions">Findings, confidence, and next actions</a></li><li><a href="#related-concepts">Related Concepts</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (6)</summary><div class="sources-body"><a href="#ref-1">Guidelines for the Collection of Long-Term Pavement Performance Data (2006)</a>, <a href="#ref-2">Long-Term Pavement Performance Compliance with Department of Transportation Information Dissemination Quality Guidelines (2008)</a>, <a href="#ref-3">Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide (2012)</a>, <a href="#ref-4">Long-Term Pavement Performance Information Management System User Guide (2021)</a>, <a href="#ref-5">Practical Guide for Quality Management of Pavement Condition Data Collection (2013)</a>, <a href="#ref-6">Guide to LTPP Traffic Data Collection and Processing (2001)</a></div></details>
+<details class="subconcepts-toggle"><summary>Sub-concepts (5)</summary><div class="subconcepts-body"><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a> · <a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a> · <a href="traffic-count-data-entry.html">Traffic Count Data Entry</a> · <a href="traffic-data-estimation.html">Traffic Data Estimation</a> · <a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></div></details>
+<h2 id="purpose-and-investigation-objectives">Purpose and investigation objectives</h2>
+<p>The LTPP traffic data collection evaluates the loading condition of a test pavement by quantifying vehicle weights, classification patterns, and any seasonal or weekday/weekend variations that could affect the annual load estimate, while also assessing the road’s overall traffic volume and loading variability and confirming that the measurement equipment is properly calibrated and functioning at the time of collection. The investigation must determine whether the traffic data accurately reflect roadway use, which depends on well‑calibrated, operating equipment, and whether the site experiences unusually high traffic or loading variation that would invalidate small‑sample estimates. It must also quantify the magnitude of error in the annual load estimate, ensuring it remains around a 25 percent expected error with 95 percent confidence that the estimate lies within ±50 percent, and verify that truck loading patterns are consistent throughout the year. If inconsistencies or seasonal or day‑of‑week weight variations are identified, the study must decide whether additional WIM data are required to achieve the required confidence. For the minority of sites—approximately twenty percent—where significant traffic stream variations occur, a modest increase in data collection can markedly improve the accuracy of both annual and seasonal loading estimates. The minimum recommended effort is two days of vehicle‑weight data per year supplemented by continuous automatic vehicle classification data, which together support a reliable reduced‑day sampling plan for annual load statistics. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — 1. INTRODUCTION (pp. 16–23)</small></p>
+<p>The LTPP traffic‑data program provides engineers with a complete, site‑specific record of vehicle volumes, classifications and axle‑weight distributions that can be traced directly to the moment of measurement, establishing an independent quantitative basis for calibrating mechanistic‑empirical design models and evaluating existing pavement performance. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] These measurements are entered into the LTPP Performance Prediction Database where annual traffic load characteristics and equivalent single‑axle load (ESAL) estimates are stored after passing the LTAS quality‑check process, ensuring that the data are consistent, truth‑in‑data and compatible with the Mechanistic‑Empirical Pavement Design Guide. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Engineers can use the ESALCalc program to convert observed axle weights into 18‑kip (80‑kN) equivalent single‑axle loads following the AASHTO methodology, and the resulting ESAL values are incorporated into the PPDB for direct application in pavement design, rehabilitation and maintenance planning. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Forward‑calculation spreadsheets derived from Falling‑Weight Deflectometer (FWD) measurements enable the estimation of layer moduli, while a rigid‑pavement design spreadsheet automates updates to the AASHTO design supplement, together providing calibrated traffic‑loading inputs for structural thickness and material selection decisions. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The annual summaries of axle loads by type, load range and vehicle class, stored in the Central Traffic Database, serve as independent variables in the Institute for Materials and Structures performance models, allowing planners to forecast traffic‑induced stresses, select appropriate structural configurations, and schedule routine maintenance or rehabilitation actions with confidence. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Because the data are collected at or near each test section and retained for ten years, long‑term trend analysis and validation of design assumptions are possible, supporting both new facility planning and the refinement of existing design criteria. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The program demonstrates that reliable annual load estimates can be derived from relatively few high‑quality monitoring days, provided the equipment is well calibrated; additional permanent sensors may be deployed where traffic variability is high to improve precision. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Calibration checks such as examining shifts in weight‑distribution peaks and the proportion of Class 9 trucks exceeding 80 000 lb (or 100 000 lb) help identify scale‑calibration problems that could otherwise inflate ESAL calculations, thereby safeguarding the accuracy of the engineering inputs used for decision making. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] By supplying documented, site‑specific traffic loading information that is directly usable in the MEPDG, ESALCalc, FWD analysis and rigid‑pavement design tools, the LTPP findings support planning, design, material selection, maintenance prioritization, and rehabilitation strategy development across the highway system. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[3] — RESOURCE DOCUMENTS AND TOOLS (pp. 22–23); [4] — Ch. 12 (p. 112); [6] — 1. INTRODUCTION (pp. 4–42)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>LTPP traffic data collection is appropriate on roadways where the traffic and loading are not unusually high or highly variable, and where the equipment can accurately measure the traffic at the time of collection. In such conditions, small samples can still yield reasonably accurate annual load estimates, provided the equipment is well‑calibrated and operating properly. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — 1. INTRODUCTION (pp. 16–17)</small></p>
+<p>The LTPP traffic‑data collection system is limited by its reliance on voluntary participation from state and local highway agencies, which means data are only received when agencies choose to submit them and when they provide advance notice of any maintenance or rehabilitation actions. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When agencies fail to notify the program or omit required measurements, critical gaps appear in both traffic‑volume records and pavement‑condition data, creating incomplete datasets that cannot support reliable analysis. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] These gaps are further amplified by the frequent absence of measured vehicle counts, axle‑weight values, and full load spectra, forcing the program to depend on unstructured sample data and on very basic time‑expansion algorithms that apply day‑of‑week and month‑of‑year weighting factors to produce annual estimates. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Because the “truth‑in‑data” principle forbids the inclusion of imputed or forecasted values, any missing critical measurement typically results in the exclusion of the affected test section from analysis. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] A second limitation stems from the definition of “near the test section,” which is left to the judgment of each jurisdiction; consequently, data collected on parallel roadways or on roads of similar functional classification, while useful for historical AADT and ESAL calculations, do not satisfy the monitoring‑phase requirements of LTPP. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The accuracy of the collected loads also depends on the proper calibration and operation of weigh‑in‑motion (WIM) equipment, and when calibration cannot be assured, when scale peaks are shifted, or when an unusually high proportion of Class 9 trucks exceed the 80 000‑lb (100‑kip) threshold, the reliability of the measurements is called into question. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The standard collection plan is deliberately minimal—generally two days of vehicle‑weight sampling per year combined with continuous automatic vehicle classification—which yields an expected annual‑load error of roughly 25 % and only a 95 % confidence that the true load lies within ±50 % of the estimate. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] For the roughly 20 % of sites that exhibit significant weekday/weekend or seasonal traffic‑stream variations, this level of precision is insufficient, and the use of portable WIM units, which are often employed to meet the minimal requirement, further erodes data quality relative to permanently installed systems. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Whenever any of these conditions arise—whether missing or incomplete agency submissions, ambiguous “near” locations, equipment calibration problems, high variability in traffic, or the inherent limitations of the minimal sampling effort—agencies should turn to complementary or alternative investigation methods. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Such alternatives include conducting pooled‑fund studies with participating agencies to obtain missing traffic‑monitoring data on high‑priority test sections, extending the sampling period with additional WIM days, deploying permanent WIM installations, integrating state or provincial traffic‑monitoring programs, or using parallel‑road or similar‑road data for historical estimates when they cannot satisfy monitoring‑phase requirements. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] By employing these supplemental actions whenever the primary data collection cannot meet the required accuracy or completeness thresholds, the program ensures that critical investigations retain an empirical foundation. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:begin key=75c08a5e src=fhwa-x-trfcol::tab:2 -->
+<p>The table below summarizes expected errors and confidence intervals for various LTPP traffic data sampling plans.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-ltpp-traffic-data-collection-1-cap" tabindex="0"><table class="ct-table" id="ct-ltpp-traffic-data-collection-1" aria-describedby="ct-ltpp-traffic-data-collection-1-sum">
+<caption id="ct-ltpp-traffic-data-collection-1-cap">Summary of Expected Errors for Selected Sampling Plans</caption>
+<thead>
+<tr><th id="ct-ltpp-traffic-data-collection-1-h0-0" scope="col" colspan="2">Sampling Plan</th><th id="ct-ltpp-traffic-data-collection-1-h0-2" scope="col" rowspan="2">Expected Bias to the Annual Estimate</th><th id="ct-ltpp-traffic-data-collection-1-h0-3" scope="col" rowspan="2">Expected Error (percent)</th><th id="ct-ltpp-traffic-data-collection-1-h0-4" scope="col" rowspan="2">95 Percent Confidence Interval</th></tr>
+<tr><th id="ct-ltpp-traffic-data-collection-1-h1-0" scope="col">Classification</th><th id="ct-ltpp-traffic-data-collection-1-h1-1" scope="col">WIM</th></tr>
+</thead>
+<tbody>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">1 weekday</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 weekday</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">+20</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">45</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">200</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">1 weekend day</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 weekend day</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">-50</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">55</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">50</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">2 weekdays</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">2 weekdays</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">20</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">45</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">100</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">1 week</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 week</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">30</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">50</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">1 week during each of 4 seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 week during each of 4seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">30</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">50</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">1 weekday and 1 weekend day per season for 4 seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 weekday and 1weekend day perseason for 4 seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">35</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">80</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 weekday</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">30</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">50</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">2 weekdays</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">25</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">50</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 weekday and 1weekend day</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">25</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">50</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 week</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">25</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">40</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 weekday during eachof 4 seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">12</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">30</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">2 weekdays during eachof 4 seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">10</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">25</td></tr>
+<tr><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-0">Continuous</td><td headers="ct-ltpp-traffic-data-collection-1-h0-0 ct-ltpp-traffic-data-collection-1-h1-1">1 week during each of 4seasons</td><td headers="ct-ltpp-traffic-data-collection-1-h0-2">0</td><td headers="ct-ltpp-traffic-data-collection-1-h0-3">8</td><td headers="ct-ltpp-traffic-data-collection-1-h0-4">20</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-ltpp-traffic-data-collection-1-sum">Rows list various sampling plan classifications and WIM types, while columns provide the expected bias, expected error, and confidence interval for each plan.</p>
+<p class="ct-notes">Notes: All values expressed as a percentage of annual load. Source: Results of the Empirical Analysis of Alternative Data Collection Sampling Plans For Estimating Annual Vehicle Loads at LTPP Test Sites, July 1997</p>
+
+<p><em>Source: U.S. Department of Transportation Federal Highway Administration, Table 2.</em> [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[2] — Ch. 2 (pp. 19–20), Ch. 3 (p. 26); [6] — 1. INTRODUCTION (pp. 13–42)</small></p>
+<h2 id="existing-information-and-records">Existing information and records</h2>
+<p>A comprehensive review should begin with all existing traffic records that pertain to each test section, encompassing historical traffic data that extend from the date a pavement segment first opened to traffic or from its most recent overlay or rehabilitation through the start of formal monitoring [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Historical records include vehicle‑class distributions, axle‑load categories, days of collection, average annual daily traffic, and truck percentages, as well as both estimated and measured traffic volumes, classifications, and axle‑load information captured on the nine agency‑submitted data sheets for each site [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The period of traffic monitoring data is defined as beginning after 1989, with site‑specific counts of vehicle volume, classification, and truck axle‑weight obtained by equipment positioned immediately up‑ or downstream of the 152‑meter test sections, and these data are stored as raw vehicle‑by‑vehicle files offline and as summarized axle‑load and class counts entered into the Information Management System [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. In addition to the primary monitoring records, the review must incorporate ancillary traffic files such as the LTAS measurement output files, legacy LTQC and SAS‑based files, and internal LTAS database files now housed in the LTPP SDR [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The AIMS data set, which includes vendor‑proprietary binary raw outputs and corresponding ASCII files generated by iANALYZE, should also be examined alongside electronic scans of the original paper traffic forms, scale‑calibration logs, historical traffic counts, and agency‑generated traffic estimates used when onsite measurements were unavailable [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Large vehicle‑image files linked to per‑vehicle classification results are part of the record set and are accessible through the LTPP CSSC [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Backup copies created by regional offices, entries entered into the regional traffic database, and the quality‑control reports produced after the initial LTPP QC process—including flag lists and QC results—are additional sources that must be reviewed [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Aggregated outputs stored in the Central Traffic Database and uploaded to the Information Management System, such as the Annual Load/Count Summary Records, Annual Loads By Vehicle Class Records, Daily Summary Traffic Records, and the raw Submitted Traffic Loading Records, constitute higher‑level summaries that should also be examined [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. While the primary emphasis is on data collected at or near the test section in the same direction of travel, volume counts, classification, and weight studies from nearby parallel roadways with comparable functional classification may be consulted to aid in estimating historic AADT and ESALs, recognizing that such parallel data are not acceptable for the active monitoring phase [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The guides do not describe any specific condition surveys, maintenance histories, or performance metrics that need to be reviewed, indicating that these categories are not part of the prescribed traffic‑data review process [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — Ch. 10 (p. 48); [4] — Ch. 17 (p. 199); [6] — 1. INTRODUCTION (pp. 4–13)</small></p>
+<p>The LTPP traffic database contains several uncertainties that can only be clarified through on‑site investigation, including undocumented counting and classification algorithms and any changes to them, which prevents tracing the impact of specific vehicle types such as large pickups. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Submission schedules differ among agencies, ranging from twice‑monthly to annual, creating potential temporal gaps and inconsistencies in the record. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] When electronic counts are unavailable, agencies rely on estimated traffic forms, introducing gaps in the raw vehicle‑volume and axle‑weight data. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The coexistence of FHWA TMG classification schemes and agency‑specific schemes leads to inconsistencies in how axle loads and vehicle classes are reported. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] On a number of high‑priority test sections, traffic‑monitoring measurements are entirely absent, and the agencies responsible for providing materials information have supplied incomplete or missing data. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Critical data elements submitted by participating highway agencies are often missing or appear questionable, reflecting the voluntary nature of participation and inconsistent reporting practices. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The database stores only the sample size used to generate volume and axle‑weight estimates, leaving the true magnitude of missing observations unknown and forcing analysts to rely on statistical imputation. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Consequently, annual traffic‑volume and load estimates comprise a mixture of measured values and projected or imputed figures that have not been clearly separated, undermining confidence in the completeness and reliability of the records. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Because participating agencies employ heterogeneous data‑collection practices, the program cannot quantify the breadth of accuracy and variability inherent in the traffic‑load estimates, nor can it produce reliable variance estimates for the annual projections derived from raw monitoring data. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Documentation of data edits is inconsistent and the original, unedited records are not consistently retained, creating uncertainty about the conditions under which measurements were made and threatening the truth‑in‑data principle. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Agencies sometimes supply traffic estimates in the absence of on‑site measurements, leaving a direct observation gap for vehicle volumes and axle weights. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] High‑resolution vehicle images that support per‑vehicle classifications are so large that they cannot be provided through on‑demand download, limiting access to ancillary information needed to validate classification results and scale calibrations. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Resolving these gaps requires targeted field work to obtain missing on‑site measurements, retrieve or make available the large image files, and ensure rigorous documentation and preservation of original data. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p>The LTPP traffic data records contain several gaps and uncertainties that can only be clarified through on‑site investigation. First, there are no direct measurements of axle loads that existed before the monitoring program began, so the historical load history must be inferred; field work must verify that the axle‑load distributions currently in the database truly represent the complete loading history for each test section and that any discontinuities or calibration issues are resolved. Second, the regional quality‑control review has identified irregular or flagged records that are labeled as questionable, creating inconsistencies between agency‑submitted measurements and the QC assessment; investigators must determine whether these records reflect actual traffic conditions or equipment problems. Third, the definition of &ldquo;near the test section&rdquo; is not specified, leaving agencies to decide whether a count location captures the exact same vehicles that cross the test section; this ambiguity, together with the exclusion of parallel‑roadway data from the monitoring‑phase requirements, creates a gap that field verification of count locations must close. Fourth, the reliability of the data depends on the condition and calibration of weigh‑in‑motion or classification devices; on‑site checks of calibration status, manual performance reviews, and assessment of any equipment failures are required to confirm that the recorded loads are trustworthy. Fifth, where traffic is highly variable, the prescribed minimum of two days of weight data plus continuous automatic vehicle counts may be insufficient, leading to an expected 25 % error and a ±50 % confidence interval in annual load estimates; additional sampling days are needed for sites that exhibit significant weekday/weekend or seasonal variations, which affect roughly one‑fifth of the sites. Sixth, weight‑distribution plots sometimes show peaks displaced from their expected positions, indicating possible scale mis‑calibration or other problems, especially when an unusually high percentage of Class 9 trucks exceed the 80,000‑lb legal limit or the 100 kip (100,000‑lb) threshold; investigators must obtain recent calibration data, commodity information, and evidence of scale malfunction to decide whether to retain or discard those records. Finally, equipment failures such as tube‑loose events can leave portions of a count missing, and lane‑by‑lane data may be incomplete; field investigation must assess the internal consistency of the remaining data, document any ancillary information about anomalies, and resolve the status of &ldquo;questionable&rdquo; records that lack a confirmed machine fault. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[1] — Ch. 10 (p. 48); [2] — Ch. 2 (pp. 19–20), Ch. 3 (p. 26); [4] — Ch. 12 (p. 112), Ch. 17 (p. 199); [6] — 1. INTRODUCTION (pp. 4–46)</small></p>
+<h2 id="field-measurements-and-testing">Field measurements and testing</h2>
+<p>The LTPP traffic data collection program employs on‑site automatic vehicle classification (AVC) together with weigh‑in‑motion (WIM) sensors as its primary field measurements. The AVC continuously records vehicle counts and classifies each vehicle, providing volume counts and a vehicle‑type distribution that directly reflect the traffic traversing the test segment in the same direction of travel. The WIM system measures axle weights and total vehicle loads as vehicles pass over the sensors, supplying the axle‑load data required for load spectra. Both systems must be selected, installed, and calibrated by the highway agency; the WIM device is calibrated immediately before each data‑collection session and the AVC operation is validated at least twice a year, with on‑site manual performance checks performed during the initial quality‑control phase. The minimum data‑collection effort consists of two days of WIM weight sampling each year combined with the continuously operating AVC, which is aggregated into daily estimates of traffic volume and load by vehicle class. When seasonal or weekday/weekend weight variations are observed, additional WIM sampling may be added. This protocol yields an annual load estimate with an expected error of roughly 25 % and, with 95 % confidence, the true load lies within ±50 % of the estimate. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — 1. INTRODUCTION (pp. 4–23)</small></p>
+<p>The LTPP traffic monitoring program collects vehicle‑volume, classification, and axle‑weight data over a defined 152‑meter (500‑foot) test section. Traffic‑count instrumentation is installed immediately upstream or downstream of the test segment, and the primary sensors consist of a weight‑in‑motion (WIM) scale together with a continuously operating automatic vehicle classifier (AVC). The prescribed test configuration calls for two full days of WIM weight measurements each year, supplemented by the AVC’s uninterrupted count stream. The WIM device must be calibrated immediately before each sampling period, and the AVC’s performance is verified at least twice annually, with any necessary adjustments applied to maintain classification accuracy. While the guidance does not mandate a fixed sensor spacing, the placement of the equipment relative to the test section is fixed as described, and any spacing adjustments are driven by site‑specific factors such as equipment failures or observed traffic‑load variability. Data collection frequency is generally limited to the annual two‑day WIM effort, but additional WIM sampling may be scheduled when seasonal or weekday/weekend loading patterns are identified, ensuring that variations in truck weights are captured. No explicit environmental‑condition requirements are prescribed, although the program only accepts traffic data collected after 1989 as valid monitoring data. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — 1. INTRODUCTION (pp. 6–23)</small></p>
+<h2 id="structural-and-functional-performance">Structural and functional performance</h2>
+<p>Measured traffic conditions at most LTPP sites align with the expected loading and design assumptions, as the standard two‑day weight collection plus continuous AVC data yields an annual load estimate with an error of roughly 25 % and 95 % confidence within ±50 %, which is considered acceptable for service‑life assessments. However, about one‑fifth of sites exhibit significant weekday/weekend or seasonal variations that can cause the measured loads to deviate from the assumed thresholds, prompting additional data collection to improve the accuracy of annual and seasonal loading estimates. Decisions about equipment repair or replacement are made case‑by‑case, weighing the pavement’s remaining service life, data availability, and analysis needs. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — 1. INTRODUCTION (pp. 22–23)</small></p>
+<h2 id="data-interpretation-and-diagnosis">Data interpretation and diagnosis</h2>
+<p>When both weight‑distribution peaks are shifted in the same direction, the condition is most often traced to a scale that is out of calibration; similarly, an unusually high share of Class 9 trucks weighing over 100 kips points to either calibration failure or the presence of overloaded vehicles. Consequently, the likely causes are scale calibration problems and, where extreme weights are observed, truck overloading rather than physical pavement issues such as drainage, support, material deterioration, construction defects, environmental exposure, or aging. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[6] — 1. INTRODUCTION (pp. 38–42)</small></p>
+<h2 id="findings-confidence-and-next-actions">Findings, confidence, and next actions</h2>
+<p>The LTPP traffic data collection program can generate reliable descriptions of the vehicle mix by class, including distributions of single, tandem, and tridem axle loads, and, when data from all lanes are reported, can provide average annual daily traffic and truck‑percentage estimates that serve as a historical baseline for each test section. From the raw records, summary metrics such as axle counts in specified weight bins, equivalent axle loads, and annual ESAL (equivalent single axle load) values can be derived and stored in the information management system for subsequent analysis. The database supplies cumulative annual traffic‑volume and load estimates that are explicitly distinguished from any imputed or estimated values, thereby preserving a “truth‑in‑data” record of measured observations. Sampling designs based on statistically grounded schemes and simple time‑expansion weighting by day‑of‑week and month‑of‑year are recorded, and the size of each sample is retained, giving users an indication of data completeness. On‑site measurements are emphasized wherever feasible, with installed WIM (weigh‑in‑motion) scales and the AIMS system providing detailed per‑vehicle raw and ASCII data that support vehicle classification and axle‑weight distribution analyses. The LTAS quality‑control workflow reads TMG‑formatted files, performs automated checks, generates data graphs, produces quality‑assurance reports, and stores the resulting annual traffic statistics in the PPDB, thereby adhering to the truth‑in‑data protocol. Data collection is confined to the outside lane in a single direction, and the raw vehicle‑by‑vehicle records are retained offline, limiting direct access to the full traffic stream. Because classification schemes and any algorithmic changes over time are not documented in the database, the effect of specific vehicle types such as large pickups cannot be explicitly traced, introducing uncertainty about consistency across submissions. Many participating agencies submit unstructured samples, resulting in substantial gaps in the record that are not imputed; when critical, these gaps cause entire test sections to be omitted from analyses, leaving uncertainty about the representativeness of the remaining data. The database does not provide built‑in uncertainty quantification or variance estimates for the annual projections, and the diverse monitoring methods—including occasional reliance on agency‑provided estimates rather than onsite measurements—prevent quantification of the full range of accuracy and variability in the traffic‑load estimates. Large vehicle‑image files associated with classification results are not available for on‑demand download, requiring users to contact the LTPP CSSC for access, which limits immediate verification of classification outcomes. Consequently, analysts must evaluate the sampling design, missing‑data rates, and any documented estimation procedures themselves, acknowledging the inherent uncertainties that remain despite the program’s systematic collection and quality‑control processes.</p>
+<p>Through a systematic workflow that includes regional quality‑control and a permanent audit trail, the LTPP traffic‑data program can generate daily volume and load estimates and compile annual loading tables once data have cleared QC. Because the program adheres to the AASHTO “truth‑in‑data” principle and never alters submitted records except to remove those proven invalid, it can reliably support the calculation of equivalent single‑axle loads (ESALs) and other summary traffic statistics for the test lane. When traffic is measured at or near the test section in the same direction of travel, the database provides lane‑specific volume, classification and load analyses that reflect the actual vehicles traversing the pavement.</p>
+<p>The minimum recommended effort—two days of weigh‑in‑motion sampling each year together with continuous automatic vehicle classification—produces annual load estimates with an expected error of roughly 25 % and, with 95 % confidence, a ±50 % interval. For the roughly one‑fifth of sites that exhibit significant weekday or seasonal weight variations, adding a modest number of additional weigh‑in‑motion days markedly improves the precision of both annual and seasonal loading estimates. Even when only a small sample of days is collected, reasonable accuracy can be achieved provided the equipment is well calibrated, operating correctly, and the roadway does not experience unusually high traffic or load fluctuations. Permanently installed WIM sensors tend to be more dependable than portable units, and agencies may supplement the minimum data with extra counts to further enhance research quality.</p>
+<p>Nevertheless, several sources of uncertainty remain. Records flagged as “questionable” because a specific machine error cannot be confirmed are excluded from LTPP estimations, and any data that cannot be verified as accurate are omitted from the final products. Undetected equipment failures, hidden scale malfunctions, or calibration biases can leave residual doubt even after QC, and gaps caused by loose road tubes or years without counts must be represented by estimates rather than measured values. The lack of a precise definition of “near the test section” introduces judgment variability among jurisdictions, affecting the spatial representativeness of the counts, and data from parallel roadways, while useful for historical purposes, are not acceptable for meeting monitoring‑phase requirements. Flexibility granted to agencies in modifying collection plans can lead to uneven data density and methodological differences that limit comparability across the network. Finally, diagnosing scale calibration relies on recognizing simultaneous shifts in gross‑vehicle‑weight peaks and on the proportion of Class 9 trucks exceeding 80 000 lb (≈ 40 kips) or 100 000 lb (≈ 50 kips); without detailed knowledge of state weight‑permitting rules and commodity mixes, some uncertainty about overloads or hidden scale errors persists. All accepted records are retained for ten years, but the need for documented justification and the possibility of withholding data when calibration concerns cannot be resolved further constrain the certainty of the conclusions. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[1] — Ch. 10 (p. 48); [2] — Ch. 3 (p. 26); [4] — Ch. 12 (p. 112), Ch. 17 (p. 199); [6] — 1. INTRODUCTION (pp. 4–46)</small></p>
+<p>To safeguard the truth‑in‑data principle, agencies must institute corrective actions that reinforce data completeness whenever gaps are discovered, including the maintenance of contractor‑run data‑tracking systems, the use of positive‑feedback forms to flag non‑applicable items, regular regional agency meetings, and on‑site visits to retrieve undocumented records [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When missing traffic or materials information is identified, a pooled‑fund study should be launched to collect the absent monitoring data on high‑priority test sections, and program funds may be reallocated to acquire the missing materials data, with all actions documented through signed agency agreements to ensure accountability [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. After a pilot data collection phase, the submitted data must be examined for proper format and quality, and any deficiencies should trigger a review of the collection procedures and targeted retraining of raters, with feedback that may call for revising data‑gathering methods before the full‑scale network survey begins [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Once the pilot data have received formal approval, the agency may proceed with network‑level traffic data collection [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Following each collection cycle, the agency is required to review the regional office’s quality‑control report, verify any flagged records, and either confirm their validity or remove questionable observations from further processing [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Invalid machine‑generated points are deleted and the nature of the failure is recorded in ancillary information, while any known calibration bias must be reported together with the monitoring data so that it can be accounted for in annual load‑estimate calculations [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The cleaned data are then aggregated into daily and annual loading tables and stored in the central traffic database, where they must be retained for ten years without alteration except for the removal of invalid data [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Routine quality‑focused actions require that weigh‑in‑motion devices and automatic vehicle classifiers be calibrated immediately before each use and validated at least twice a year, with additional routine calibration checks performed whenever a scale exhibits displaced peaks in the Class 9 weight‑distribution plot [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. If a scale is found out of calibration, the agency must recalibrate on site and collect a fresh sample; when only one peak is shifted, the agency should investigate high counts of classified‑but‑unweighed vehicles, recent scale failures, or an unusually high proportion of trucks exceeding 80 000 lb (especially those over 100 000 lb) and withhold suspect data unless a valid explanation is documented [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Quarterly quality‑control reviews constitute the minimum frequency for most sites, whereas designated SPS sites require QC within two weeks of data receipt to enable rapid corrective action [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. In the event of equipment failure, the agency must promptly notify the regional office and, together with the appropriate LTPP representative, decide whether to repair, replace, adopt a lower‑cost alternative, or discontinue monitoring, taking into account the site’s experimental importance, the availability of other data, and the pavement’s remaining service life [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. When traffic patterns are highly variable, agencies should schedule additional collection days and, where feasible, install permanent sensors such as permanently mounted weigh‑in‑motion equipment to improve reliability and to monitor long‑term trends [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Design checks should also confirm that the roadway does not exhibit unusually high traffic or load variability before a reduced‑sample plan is applied, and if a calendar year yields no usable counts, the agency must complete the no‑count traffic sheet to maintain a continuous record [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p><small>[2] — Ch. 2 (pp. 19–20); [5] — 10. ADDITIONAL QUALITY MANAGEM… (p. 89); [6] — 1. INTRODUCTION (pp. 4–46)</small></p>
+<h2 id="related-concepts">Related Concepts</h2>
+<ul>
+<li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li>
+<li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li>
+<li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li>
+<li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li>
+<li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li>
+</ul>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson, B. K. Ostrom, and P. N. Schmalzer, &quot;Guidelines for the Collection of Long-Term Pavement Performance Data,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-067, 2006.</li><li id="ref-2">G. E. Elkins, &quot;Long-Term Pavement Performance Compliance with Department of Transportation Information Dissemination Quality Guidelines,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-08-065, 2008.</li><li id="ref-3">G. E. Elkins, B. Ostrom, B. Visintine, and J. Groeger, &quot;Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide,&quot; AMEC Engineering and Infrastructure, Inc., Rep. FHWA-HRT-12-058, 2012.</li><li id="ref-4">G. E. Elkins and B. Ostrom, &quot;Long-Term Pavement Performance Information Management System User Guide,&quot; Wood Environment &amp; Infrastructure Solutions, Inc., Rep. FHWA-HRT-21-038; HRDI-30, 2021.</li><li id="ref-5">L. M. Pierce, G. McGovern, and K. A. Zimmerman, &quot;Practical Guide for Quality Management of Pavement Condition Data Collection,&quot; Applied Pavement Technology, Inc., 2013.</li><li id="ref-6">&quot;Guide to LTPP Traffic Data Collection and Processing,&quot; Turner-Fairbank Highway Research Center, 2001.</li>
+</ol>
+</section></article>
+<style>
+/* FR-MH-D.3: hierarchy concept-map diagram (md->html reverse builder; per-page inject) */
+figure.hier-diagram { overflow-x: auto; margin: 1.5rem 0; }
+svg.hd { max-width: 100%; height: auto; display: block; margin-inline: auto;
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+svg.hd text { text-anchor: middle; dominant-baseline: middle; }
+svg.hd .hd-hub rect { fill: var(--accent); stroke: var(--accent); }
+svg.hd .hd-hub text { fill: var(--bg); }
+svg.hd .hd-child rect { fill: var(--chip); stroke: var(--border); stroke-width: 1; }
+svg.hd .hd-child text { fill: var(--fg); }
+svg.hd .hd-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+svg.hd .hd-stub { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+svg.hd .hd-child { cursor: pointer; }
+svg.hd .hd-child a rect { transition: fill .12s ease, stroke .12s ease; }
+svg.hd .hd-child:hover rect,
+svg.hd .hd-child a:focus rect,
+svg.hd .hd-child a:focus-visible rect { fill: var(--chip); stroke: var(--link); stroke-width: 2; }
+.hd-tooltip { position: fixed; z-index: 10000; max-width: 22rem; padding: .45rem .7rem;
+  background: var(--fg); color: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  font-size: .8rem; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity .12s ease; box-shadow: 0 3px 12px rgba(0, 0, 0, .28); }
+.hd-tooltip.hd-tooltip-show { opacity: 1; visibility: visible; }
+</style>
+<script>
+(function () {
+  var tip = null;
+  function ensureTip() {
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "hd-tooltip";
+      tip.setAttribute("role", "tooltip");
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+  function show(node) {
+    var desc = node.getAttribute("data-desc");
+    if (!desc) return;
+    var t = ensureTip();
+    t.textContent = desc;
+    var r = node.getBoundingClientRect();
+    t.style.left = Math.max(8, Math.round(r.left)) + "px";
+    t.style.top = Math.round(r.bottom + 8) + "px";
+    t.classList.add("hd-tooltip-show");
+  }
+  function hide() { if (tip) tip.classList.remove("hd-tooltip-show"); }
+  var nodes = document.querySelectorAll(".hd-child");
+  for (var i = 0; i < nodes.length; i++) {
+    (function (node) {
+      node.addEventListener("mouseenter", function () { show(node); });
+      node.addEventListener("mouseleave", hide);
+      var focusTarget = node.querySelector("a") || node;
+      focusTarget.addEventListener("focus", function () { show(node); });
+      focusTarget.addEventListener("blur", hide);
+    })(nodes[i]);
+  }
+})();
+</script>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

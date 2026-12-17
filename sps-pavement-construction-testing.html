@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPS Pavement Construction Testing</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html" class="active" aria-current="page">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><span class="crumb-sep">›</span><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><span class="crumb-sep">›</span><span class="crumb-current">SPS Pavement Construction Testing</span></nav>
+<article><h1>SPS Pavement Construction Testing</h1>
+<div class="meta"><div class="part-of">Part of: <a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a> <span class="edge edge-taxonomic" title="SPS Pavement Construction Testing is a topic under LTPP Specific Pavement Studies.">is-subtopic-of</span></div><div class="edge-reading">SPS Pavement Construction Testing is a topic under LTPP Specific Pavement Studies.</div><div><a class="tag" href="index.html?q=sps">sps</a><a class="tag" href="index.html?q=gps">gps</a><a class="tag" href="index.html?q=pavement-studies">pavement-studies</a><a class="tag" href="index.html?q=materials-sampling">materials-sampling</a><a class="tag" href="index.html?q=construction-testing">construction-testing</a></div><div>Created 2026-12-02 · Updated 2026-12-02</div></div>
+<p>SPS Pavement Construction Testing is an experimental program that records the type and properties of the subgrade, the thickness and material composition of each pavement layer, and any maintenance or rehabilitation treatment applied, establishing an accurate as‑built inventory for each test section [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. By constructing multiple test sections at a single site with controlled variations in structural design, material type, environmental and loading conditions, and by employing site‑specific material sampling, field cores, auger samples, and laboratory analyses of binders and mixtures, the program creates a baseline of initial conditions that can be directly compared because traffic and climate are essentially identical across sections [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Detailed documentation on Forms L05, L05A, and L05B, together with metadata such as FIELD_SET, TEST_NO, and sequential sheet numbering, links each sample to its pavement layer and construction event, enabling verification of construction conformity and detection of any discrepancies through visual core inspection and supplemental nondestructive measurements before the final layer description is approved [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (6)</summary><div class="sources-body"><a href="#ref-1">LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE (2006)</a>, <a href="#ref-2">Guidelines for the Collection of Long-Term Pavement Performance Data (2006)</a>, <a href="#ref-3">Long Term Pavement Performance Project Laboratory Materials Testing And Handling Guide (2007)</a>, <a href="#ref-4">Long-Term Pavement Performance Compliance with Department of Transportation Information Dissemination Quality Guidelines (2008)</a>, <a href="#ref-5">Long-Term Pavement Performance Information Management System User Guide (2021)</a>, <a href="#ref-6">Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide (2003)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>The SPS pavement construction testing program records the type of subgrade material underlying each test section, entering the properties of the predominant subgrade on a dedicated data sheet so that this foundational material characteristic can be evaluated against design expectations. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] In addition, the program controls the structural design of the pavement by specifying and documenting the thickness of each layer and the material composition of those layers, as well as the type of maintenance or rehabilitation treatment applied to the section. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] By constructing multiple test sections at a single location, the program ensures that traffic and climate conditions are essentially identical, allowing direct comparison of how the differing structural designs and treatments perform. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Detailed material sampling and laboratory mixture‑design testing are performed on the asphalt binder and the resulting asphalt concrete, following standard laboratory protocols for the SPS‑9A SUPERPAVE™ material, to obtain consistent measurements of binder and mixture characteristics. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Field sampling includes six‑inch (152‑mm) cores, auger samples, and visual layer characterization, and the measured thickness of every pavement layer is recorded on Form L05A for each section and summarized on Form L05B, establishing the as‑built layer composition for analysis. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] These as‑built layer measurements are compared with the expected layer arrangement defined in the project‑specific experimental design and with adjacent GPS test‑section layering to verify construction consistency. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] When significant discrepancies are identified, construction records, as‑built documents, and supplemental nondestructive data such as falling‑weight‑deflectometer or profilometer measurements are reviewed to assess homogeneity and to identify any special circumstances affecting the pavement. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p>SPS pavement construction testing is designed to evaluate the material properties of the individual pavement components by employing site‑specific materials sampling, field testing, and laboratory testing plans that are tailored to the particular site conditions, construction sequence, and test‑section arrangement. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The program deliberately varies and records a defined set of structural and material variables, including the thickness of each pavement layer, the type and thickness of the base, joint spacing, and the percentage of steel reinforcement incorporated in the slab. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Environmental and loading conditions are also controlled, with experiments set up to represent distinct moisture states (wet or dry), temperature regimes (freeze‑thaw or non‑freeze), subgrade grain‑size classifications (fine‑grained versus coarse‑grained soils), and traffic loading rates (low versus high). [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Construction practices are tightly specified; each site contains multiple test sections that may be newly constructed or subjected to maintenance or rehabilitation treatments, and the intended design and construction features are monitored to ensure consistent implementation. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] During and immediately after construction, samples are taken from each layer and tested by the state or provincial highway agencies to determine material composition, bulk specific gravity, theoretical maximum specific gravity, and, for the asphalt layer, the resulting air‑void content. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Each layer is assigned a project layer number that links the material source, placement time, and construction method, thereby controlling construction variability between adjacent sections. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Because the sampling and testing plans for SPS sites are customized rather than uniform, results from samples obtained in multiple test sections are combined to compute the desired material properties. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The data recorded in the SPS module tables capture the initial material composition and thicknesses for each experiment, providing a baseline of initial conditions that can later be linked to performance observations. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</p>
+<p><small>[1] — Ch. 2 (p. 43); [2] — Ch. 9 (p. 36); [3] — Ch. 4 (pp. 67–74), Ch. 5 (pp. 550–581); [4] — App. A (pp. 57–58); [5] — Ch. 1 (pp. 15–17), Ch. 11 (p. 98); [6] — Ch. 1 (p. 11), Ch. 11 (p. 72), Ch. 13 (pp. 112–114), App. A (p. 128)</small></p>
+<p>SPS pavement construction testing is designed to guarantee that the baseline inventory of each test section—material properties, layer thicknesses, and construction details—is recorded accurately at the time of construction and remains unchanged for the life of the test section. This requirement addresses the quality need for consistent, reliable baseline data so that any variability that could cause premature pavement deterioration can be identified and controlled. To meet that need, the program requires that every test section be built exactly to the experimental design specifications, including prescribed thicknesses, material types, and treatment applications, thereby allowing performance differences to be attributed to the pavement structure rather than to construction inconsistencies. The guides also emphasize that construction data for each section must be recorded, providing a mechanism to detect uncontrolled construction quality that would otherwise undermine reliable comparisons across sections. A further quality safeguard is the establishment of an accurate and consistent as‑built layer description through a project‑level layering code and the completion of Forms L05, L05A, and L05B, which together create an accounting system linking material samples and laboratory test packets to the specific pavement layer they represent. Evaluation personnel must gather field sampling data, construction plans, the SPS experimental design, and the relevant test packets before finalizing the layer description, providing an inherent quality check on both construction and testing. Because destructive sampling of existing pavements can cause damage and incur high costs, the SPS approach limits such sampling and instead relies on the detailed project‑level layering information captured on Form L05 to relate laboratory results to the appropriate layers. For SPS‑3 and SPS‑4 sections a six‑inch (152‑mm) core is extracted, its layers are visually characterized, and the resulting thicknesses and material classifications are compared with the adjacent GPS reference section. When significant variations are identified, the as‑built construction records, state documentation, and supplemental FWD or profilometer measurements are reviewed to determine any special circumstances and to confirm homogeneity before the final layer description is approved. By enforcing these procedures, the SPS testing program mitigates the potential problem of mis‑classification of layers and the misinterpretation of performance data that would compromise the validity of maintenance‑effectiveness experiments.</p>
+<p>The SPS pavement construction testing program is designed to meet a quality requirement that each newly constructed test section conform exactly to the prescribed experimental factorial, including the designated layer thicknesses, base types, and joint spacing, so that construction variability does not mask the true performance response. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] To enforce this conformity, the program mandates systematic documentation of every material sample, recording the sampling event with the FIELD_SET field as a surrogate for the sampling date, assigning a TEST_NO identifier to the laboratory analysis, and applying COMMENT codes that flag expected error conditions such as insufficient sample size or specimen fracture. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] By capturing when and where samples are taken, which laboratory performs each test, and any anomalies, analysts can identify and correct deviations, thereby preserving consistent and reproducible test conditions that are not always attainable in GPS studies of existing pavements. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] A further quality concern addressed by the SPS effort is the potential mis‑linkage of material test results to the pavement layers they represent, a problem that can arise because layer numbering may differ across clustered SPS sections. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The program therefore employs project‑wide layer identifiers and cross‑references comparable layers—illustrated by the recognition that layer F in adjacent sections is virtually identical—to ensure that bulk and theoretical specific gravity values and other material properties are assigned to the correct structural layer. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] This layered cross‑referencing also enables sharing of traffic, climate, and materials data among clustered sections while acknowledging the more complex data structure required for SPS compared with GPS. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Together, these documentation and layer‑identification practices safeguard data quality by preventing construction deviations and material‑data mis‑attribution from contaminating the experimental results. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[1] — Ch. 1 (pp. 8–10); [2] — Ch. 9 (p. 36); [3] — Ch. 5 (pp. 550–581); [5] — Ch. 1 (pp. 15–16), Ch. 13 (pp. 129–130); [6] — Ch. 1 (p. 11), Ch. 13 (pp. 112–114)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>SPS Pavement Construction Testing is intended for experimental projects that consist of several test sections built at a single location, allowing each section to vary in structural design such as pavement thickness, material type, or maintenance/rehabilitation treatment while sharing the same traffic and climate environment. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The procedure can be used on any pavement project, whether new construction or rehabilitation, provided the materials fall within the categories enumerated in the sampling plan, which includes asphalt concrete, Portland cement concrete (including 14‑day, 28‑day, and 365‑day specimens), treated or bound base and sub‑base, granular or unbound base and sub‑base, and subgrade soils. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Samples may be obtained as cores, blocks, bulk material, thin‑walled tubes, split‑spoon specimens, or molded beams or cylinders, each linked to a specific pavement layer by the recorded layer number on the standard forms. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The testing framework is organized into field‑set periods—such as before an overlay, immediately after construction, or at the end of the test—so that material conditions at each construction stage are captured. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The SPS program encompasses a full range of experiment types, including flexible‑pavement structural studies, rigid‑pavement structural studies, environmental‑effects studies without heavy loads, preventive‑maintenance studies for both flexible and rigid pavements, asphalt‑concrete rehabilitation, jointed Portland‑cement‑concrete rehabilitation, bonded Portland‑cement‑concrete overlays, and mixed‑purpose projects that may involve new construction or rehabilitation. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] For each test section a single 6‑inch (152‑mm) core is extracted and visually characterized through all layers down to the subgrade, providing detailed layer‑by‑layer information for surface, base, and subgrade components. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] When the core’s layer sequence differs from that of an adjacent GPS test section, the as‑built construction records, falling‑weight‑deflectometer or profilometer data, and engineering judgment are consulted to resolve discrepancies, especially in cases where the project straddles two construction contracts or incorporates material from multiple sources. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Because the sampling and testing plans are customized to the specific site conditions, construction sequence, and arrangement of test sections, SPS testing is applicable wherever a site‑specific testing regime is required, including situations with mixed material sources, overlapping projects, or varying construction phases that could affect homogeneity. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The detailed sampling and laboratory testing of the materials used in each section, as outlined in the associated sampling and testing documents, are integral to the SPS approach and support the interpretation of material properties across the test sections. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p>SPS Pavement Construction Testing is applicable to any purpose‑built test section that is specially constructed, maintained, or rehabilitated under a controlled experimental design [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The procedure can be used for newly built sections identified in the program as SPS‑1, SPS‑2, SPS‑8 and some SPS‑9 experiments, as well as for maintenance or rehabilitation sections designated SPS‑3, SPS‑4, SPS‑5, SPS‑6, SPS‑7 and some SPS‑9 experiments [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. It encompasses all pavement layer materials and their specified thicknesses, including subgrade, granular base, treated base, intermediate layers, and surface asphalt, each identified by a project‑layer number that denotes material from the same source placed at the same time with the same construction method [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Within the defined experiments, key design variables may be deliberately varied, such as layer thickness, base type and thickness, joint spacing, and the percentage of steel reinforcement incorporated in the pavement structure [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Environmental and loading conditions that can be altered include the moisture state (wet or dry), temperature regime (freeze or no‑freeze), subgrade grain‑size classification (fine‑grained or coarse‑grained), and traffic loading rate (low or high) [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Material sampling is required during construction‑related events, with the FIELD_SET identifier linking each sample to its construction phase, allowing sampling from the initial placement through the final surface layer for new construction or prior to the application of a maintenance or rehabilitation treatment [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Each SPS site contains multiple core test sections—ranging from two sections for SPS‑8 to as many as twelve for SPS‑1 and SPS‑2—and agencies may add supplemental sections to explore additional materials or construction practices of interest [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The testing relies on construction data sheets completed by state or provincial highway agencies and on laboratory testing of samples collected during and immediately after the construction or rehabilitation activities, ensuring that the initial conditions of every pavement layer are documented [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Because the sampling, field, and laboratory testing plans are tailored to the particular site conditions, construction sequence, and test‑section sequence, any pavement material, construction activity, component, or project circumstance encountered at an SPS test site can be captured within the testing framework [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p><small>[2] — Ch. 9 (p. 36); [3] — Ch. 4 (pp. 67–74), Ch. 5 (pp. 552–581); [4] — App. A (pp. 57–58); [5] — Ch. 1 (pp. 15–17), Ch. 11 (p. 98), Ch. 13 (pp. 129–130); [6] — Ch. 1 (pp. 11–12), Ch. 11 (p. 72), Ch. 13 (pp. 112–114), App. A (p. 128)</small></p>
+<p>SPS pavement construction testing is required whenever an SPS experiment involves a newly constructed or rehabilitated test section—specifically the SPS‑1, SPS‑2 and SPS‑8 new‑construction studies and the SPS‑3 through SPS‑7 maintenance and rehabilitation studies—because the project‑level layering must be captured on Form L05 using field sampling and laboratory results. For the SPS‑3 and SPS‑4 Maintenance Effectiveness Experiments the testing is mandated, not optional, and cannot be applied outside those experiments. In those cases a single six‑inch borehole is taken per test section; the visual description of the core provides only limited information, so the layer structure is derived primarily from the adjacent GPS test section and must be verified against the core data. Completion of the GPS section’s layering and all associated QC/QA on Form L05B must precede finalization of the SPS layer structure, and any significant discrepancy triggers a review of construction records and supplemental FWD or profilometer data. Testing is optional or generally avoided for existing pavements where destructive sampling would cause damage or be cost‑prohibitive; in such situations the procedure is limited to reliance on construction documents and inventory data. The principal limitations therefore are the potential damage to the pavement, the cost of destructive sampling, the limited value of a six‑inch core, and the requirement that a comparable GPS section with detailed as‑built records be available. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 5 (pp. 552–581)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>In SPS pavement construction testing the determination of sampling locations, the number of samples to be taken, and the frequency of testing is governed by a project‑specific material sampling and testing plan rather than a single universal standard. Prior to construction each SPS experiment receives a unique plan that is prepared in accordance with experiment‑specific guidelines and is recorded on the designated Form L05. The plan assigns every sampling area a two‑digit identifier (SA‑##) that appears on all sampling documentation and links together every sample collected within that area. Within each area a laboratory‑test number designates the station or portion of the test section from which a sample originates; for example, number 1 corresponds to stations at the 0‑ft marker, number 2 to stations at the 5‑ft marker, and number 3 to locations between the 0+00 and 5+00 stations, and the same number also indicates whether the sample is taken individually, combined from several points, or aggregated across sections. The timing of sampling events is controlled by a sequential field‑set number that is applied to all material samples and field tests collected during a continuous thirty‑day period, with a new field‑set number introduced only when a construction event creates a separate sampling session. Because new‑construction experiments such as SPS‑1, SPS‑2, and SPS‑8 have the full pavement structure available, their sampling strategies are more extensive, whereas studies of existing pavements or rehabilitations limit destructive sampling to reduce damage and cost. For the SPS‑3 and SPS‑4 studies engineering judgment, often using the adjacent GPS test section as a reference, selects a single 6‑inch (152‑mm) borehole per test section; the core is visually examined through all layers to the subgrade and its layer thicknesses are compared with the GPS section, with any significant discrepancy prompting a review of construction records and supplemental measurements such as FWD or profilometer data. The selection of sampling points, the quantity of material to be extracted, and the frequency of testing are further shaped by the particular site conditions, the construction sequence, and the sequence of test sections so that the data reflect the actual build process. When material properties are calculated, test results from samples obtained in different test sections are combined to provide the required information for the experiment.</p>
+<p>Sampling locations are recorded using a field such as TEST_NO that denotes the longitudinal position of each sample, most often at the approach or leave end of a test section and only rarely within the section to minimize disturbance to performance. The timing of each sample is tied to site visits, with every visit that yields material being assigned a new FIELD_SET identifier; FIELD_SET starts at 1 for a given section and increments with each subsequent sampling visit, so the count of FIELD_SET values serves as the effective sampling frequency. Across the guides, the overall sampling and testing schedule is not prescribed by a uniform protocol but is customized to the specific site, taking into account local conditions, the construction sequence, and the order of test sections, which results in widely varying numbers of samples and intervals between them. When a test requires a minimum specimen weight, the sampling plan may combine material from multiple ends of the same test section or, in some cases, from different test sections within the SPS project to satisfy the weight requirement, thereby determining the quantity of material collected. Because material properties are often derived from aggregated results, data from samples taken in different test sections are routinely merged to compute the required properties, reflecting the site‑specific and flexible nature of the SPS sampling strategy. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[2] — Ch. 11 (p. 59); [3] — Ch. 4 (pp. 67–74), Ch. 5 (pp. 552–581); [4] — App. A (pp. 57–58); [5] — Ch. 13 (pp. 129–130); [6] — App. A (p. 128)</small></p>
+<p>Sampling for SPS pavement construction testing is organized through a project‑specific materials sampling plan that is tailored to the site conditions, construction sequence, and the order of test sections so that the collected data faithfully represent the material, process, lot, or completed work [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The plan assigns a two‑digit sampling‑area number to group all samples taken from a particular area and a sequential field‑set number to indicate the distinct time periods or construction events during which material is collected [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Laboratory test numbers are linked to specific stations or to combined material sources, ensuring that each pavement layer and location is represented in the testing program [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. When the inherent variability of a material cannot be captured by a single field sample, bulk material from several field locations is combined to produce a representative specimen for laboratory analysis [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. For each SPS test section a single 6‑inch (152‑mm) core is extracted; the core is visually examined, its layer thicknesses and material types are recorded, and these characteristics are compared with the documented layer structure of the adjacent GPS test section to confirm consistency [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. If the core shows significant deviation from the GPS reference, the as‑built construction records and other state documentation are reviewed, and additional nondestructive measurements such as falling‑weight‑deflectometer or profilometer data are obtained to evaluate whether the section still reflects the intended material and construction process [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. In parallel, the experimental design employs a factorial arrangement of pavement‑type variables (such as layer thickness, base type, reinforcement) and environmental or loading conditions (moisture, temperature, subgrade, traffic rate); test sections are constructed to match each factor level, thereby ensuring that the collection of specimens represents the full range of conditions intended for the experiment [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. This combination of factor levels across all test sections serves as the sampling basis, analogous to a classical experimental factorial, and provides a template for selecting pavement structures included in the study [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. When a material property requires integration across the test section, results from samples taken in the different sections are combined to yield a representative value for the overall pavement [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Across the guides, the consistent practice is to use the customized sampling plan with defined area and field‑set identifiers, to combine bulk samples when necessary, to extract and compare cores to GPS references, to consult construction records and nondestructive testing for anomalies, and to employ a factorial‑based selection of test sections, all to achieve a representative set of samples or measurements for SPS pavement construction testing [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>].</p>
+<p>In SPS pavement construction testing, the selection of samples or measurements is driven by the experimental factorial that combines the significant pavement, environmental, and loading factors identified for the study. This factorial defines the combinations of material properties, construction processes, production lots, or completed work that must be represented. For each experiment, a site‑specific sampling plan is developed that reflects the particular material, construction sequence, and arrangement of test sections. The plan calls for constructing multiple test sections at each site; the number of sections varies by the specific SPS study, ranging from two sections in SPS‑8 to up to twelve sections in SPS‑1 and SPS‑2. Specimens are drawn from several of these replicated sections so that, when combined, the test results capture the variability across the defined factor levels and provide a representative picture of the material and process for the completed pavement. By using this set of replicated sections and a tailored sampling scheme, the data collected collectively represent the conditions of the pavement under investigation. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[3] — Ch. 4 (pp. 67–74), Ch. 5 (pp. 580–581); [4] — App. A (pp. 57–58); [5] — Ch. 1 (pp. 15–16); [6] — Ch. 1 (pp. 11–12), App. A (p. 128)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>The SPS program requires that a full set of project and sample metadata be recorded on each laboratory form, including the laboratory performing the test, its identification code, region and state, experiment and SHRP identifiers, a sequential field‑set number, the crew that collected the sample, the sampling date, pavement layer and sampling‑area numbers, laboratory test and location numbers, the LTPP sample code, and the signatures and dates of the submitter and approver [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Sheet numbers are assigned sequentially from the receipt report through all subsequent L‑type and T‑type testing forms, creating a traceable chain of documentation for every experiment [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The material type placed in each pavement layer and the as‑built thickness of that layer are entered into the SPS tables for virtually every experiment, with the information drawn from construction data sheets completed by state or provincial highway agencies or LTPP contractors [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. These layer‑material and thickness entries are verified by laboratory testing of samples collected during and immediately after placement, providing a baseline of initial conditions for later analysis [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Physical verification of each layer includes visual inspection of the material type and measurement of thickness from six‑inch (152‑mm) core and auger samples, which are directly compared with the corresponding GPS test‑section data [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. When a significant deviation between the measured core thickness or material classification and the GPS reference is observed, the as‑built construction records and other state documentation are reviewed to resolve the discrepancy [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The thickness of any maintenance treatment and the overall pavement homogeneity are further assessed using construction records together with falling weight deflectometer measurements and profilometer profiles [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. By integrating detailed metadata tracking, systematic visual and core‑based checks of material type and layer thickness, and structural response measurements, the SPS construction testing maintains consistent quality across production and construction activities [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p><small>[3] — Ch. 4 (pp. 67–74), Ch. 5 (pp. 580–581); [5] — Ch. 11 (p. 98); [6] — Ch. 11 (p. 72)</small></p>
+<p>Process adjustments or extra testing are warranted whenever the as‑built layer information from the 6‑inch core or auger differs markedly from the GPS test‑section layering. If the thicknesses or material types identified in the core are not fairly consistent with the GPS section, the project records, construction logs, and possibly FWD or profilometer data must be reviewed to determine special circumstances such as mixed material sources or overlapping construction contracts. Only after the GPS Form L05B QC/QA is complete should the SPS layer structure be finalized; any identified inconsistencies trigger further investigation or additional sampling. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 5 (pp. 580–581)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>SPS pavement construction testing records must capture a complete set of data on each LTPP laboratory form, including the sheet identifier, the laboratory performing the test and its identification code, the LTPP region and state, the experiment number, state code, SHRP ID, field set number, the crew that sampled, the sampling date, the LTPP test designation and protocol, the pavement layer number, the sampling‑area number, the laboratory test number, the location number and the LTPP sample number, and finally the signatures of the laboratory chief (Submitted by) and the LTPP representative (Checked and Approved) with their dates. All related data sheets—from the initial sample receipt report through each subsequent test report—are numbered sequentially to provide a traceable inspection record and test result archive, while any deviations or issues are entered in the comment‑code field of the report, as the source does not prescribe a separate corrective‑action entry. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 4 (pp. 67–74)</small></p>
+<p>Quality records for SPS pavement construction testing are first entered on the standard LTPP test forms supplied with each protocol. All required fields—including laboratory ID, region, experiment number, sample identifiers, dates and comment codes—are completed and the sheets are numbered sequentially beginning with the receipt report (Form L01). Each form is signed by the laboratory chief as “Submitted by” and by an LTPP representative as “Checked and Approved,” providing formal review and approval. The completed, signed set constitutes the documented evidence used to accept the test results and to populate the SPS database for later performance evaluation and comparison with GPS studies. In parallel, the three‑layered forms L05, L05A and L05B are entered into the PPDB before any other material data. Form L05 records the inventory and field sampling information; L05A captures the material classification and measured thickness for each pavement layer on a test‑section basis; and L05B, the analysis section, establishes the final pavement layer structure for each section. Evaluation personnel compile the inventory, sampling packets, construction plans and supplemental documents, then review the completed forms to verify classifications, thicknesses and to derive the final layer structure, which serves as the baseline for accepting the constructed layers. For SPS‑3 and SPS‑4 sections, the layer‑structure documentation is further reviewed by comparing the 6‑inch (152‑mm) core and auger data with the GPS test‑section layering recorded on GPS Form L05B. Any significant discrepancy triggers a review of as‑built construction records and other state documentation, and supplemental FWD or profilometer measurements are examined to assess homogeneity. This systematic reporting, sequential numbering, dual‑signature approval, database entry and comparative review ensures that the as‑built pavement matches the intended design, supports acceptance of the test sections, and provides a documented baseline that can be referenced in future performance assessments across the SPS and GPS programs. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 4 (pp. 67–74), Ch. 5 (pp. 550–581)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>After the construction phase of an SPS test section is completed, the program initiates a long‑term monitoring effort that periodically reviews the inventory data and re‑measures material properties that are known to vary over time, such as subgrade strength and moisture content. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] When a pavement is later resurfaced or rehabilitated, the section is considered a new structure, requiring the basic inventory data to be revised to reflect the new surface conditions while retaining the original data for reference in cost and performance analyses. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] In those cases the guides prescribe the collection of additional rehabilitation data elements as outlined in the Maintenance and Rehabilitation Data Collection Guide. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] In parallel, the SPS program calls for a post‑construction core extraction, typically a single six‑inch (152‑mm) borehole per test section, whose layers are visually characterized through to the subgrade. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The visual layer record from the core is then compared with the adjacent GPS test‑section layer record to confirm consistency between the two programs. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] If discrepancies are observed, the as‑built construction logs and other state records are examined for special circumstances, and supplemental falling‑weight‑deflectometer measurements and, when available, profilometer data are obtained to evaluate the homogeneity of the finished section before the final layer structure is documented. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Completion of this follow‑up work also requires that all GPS quality‑control and quality‑assurance documentation, such as the Form L05B, be finalized prior to the SPS layer description being closed out. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[1] — Ch. 1 (pp. 8–10); [3] — Ch. 5 (pp. 580–581)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson and C. R. Copeland, &quot;LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-066, 2006.</li><li id="ref-2">A. L. Simpson, B. K. Ostrom, and P. N. Schmalzer, &quot;Guidelines for the Collection of Long-Term Pavement Performance Data,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-067, 2006.</li><li id="ref-3">A. L. Simpson, P. N. Schmalzer, and G. R. Rada, &quot;Long Term Pavement Performance Project Laboratory Materials Testing And Handling Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-07-052, 2007.</li><li id="ref-4">G. E. Elkins, &quot;Long-Term Pavement Performance Compliance with Department of Transportation Information Dissemination Quality Guidelines,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-08-065, 2008.</li><li id="ref-5">G. E. Elkins and B. Ostrom, &quot;Long-Term Pavement Performance Information Management System User Guide,&quot; Wood Environment &amp; Infrastructure Solutions, Inc., Rep. FHWA-HRT-21-038; HRDI-30, 2021.</li><li id="ref-6">G. E. Elkins, P. Schmalzer, T. Thompson, and A. Simpson, &quot;Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-RD-03-088, 2003.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

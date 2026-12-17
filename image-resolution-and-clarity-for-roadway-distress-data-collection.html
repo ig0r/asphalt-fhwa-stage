@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Resolution and Clarity for Roadway Distress Data Collection</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html" class="active" aria-current="page">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><span class="crumb-sep">›</span><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><span class="crumb-sep">›</span><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><span class="crumb-sep">›</span><span class="crumb-current">Image Resolution and Clarity for Roadway Distress Data Collection</span></nav>
+<article><h1>Image Resolution and Clarity for Roadway Distress Data Collection</h1>
+<div class="meta"><div class="part-of">Part of: <a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a> <span class="edge edge-taxonomic" title="Image Resolution and Clarity for Roadway Distress Data Collection is a topic under High-Speed Cracking Data Collection and Verification.">is-subtopic-of</span></div><div class="edge-reading">Image Resolution and Clarity for Roadway Distress Data Collection is a topic under High-Speed Cracking Data Collection and Verification.</div><div><a class="tag" href="index.html?q=image-quality-assessment">image-quality-assessment</a><a class="tag" href="index.html?q=roadway-distress-data-collection">roadway-distress-data-collection</a><a class="tag" href="index.html?q=image-resolution">image-resolution</a><a class="tag" href="index.html?q=image-coverage">image-coverage</a><a class="tag" href="index.html?q=standardized-guidelines">standardized-guidelines</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Image resolution and clarity guidelines define the technical performance that roadway‑distress imaging systems must meet to deliver a clear, unobstructed view of pavement defects across the entire driven lane. They require sufficient transverse pixel density, dynamic range, bit depth, and uniform illumination so that cracks as narrow as 1 mm at low speed (or up to 3 mm at high speed) and low‑contrast features such as oil stains can be reliably identified, while the image footprint spans roughly 13.5–14 ft to accommodate vehicle wander [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The standards also mandate capture on a dry surface free of shadows, water, or debris, sequential frames with no gaps, and typically rely on three‑dimensional line‑scan laser scanners to provide the required resolution, coverage, and clarity for direct use in pavement condition models and maintenance planning [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-investigation-objectives">Purpose and investigation objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#existing-information-and-records">Existing information and records</a></li><li><a href="#visual-inspection-and-condition-assessment">Visual inspection and condition assessment</a></li><li><a href="#field-measurements-and-testing">Field measurements and testing</a></li><li><a href="#data-interpretation-and-diagnosis">Data interpretation and diagnosis</a></li><li><a href="#findings-confidence-and-next-actions">Findings, confidence, and next actions</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services (2020)</a>, <a href="#ref-2">Practical Guide for Quality Management of Pavement Condition Data Collection (2013)</a></div></details>
+
+<h2 id="purpose-and-investigation-objectives">Purpose and investigation objectives</h2>
+<p>The investigation evaluates the condition of the pavement surface and its right‑of‑way as captured by imaging systems, focusing on whether the imagery provides a clear, unobstructed view of distress features such as cracks, oil stains, patches, and highway signs. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] It must determine if the resolution, coverage, dynamic range, and illumination are sufficient to detect prescribed crack widths under realistic field speeds and lighting, and whether each frame is clear enough to identify distress type, severity, and read signs. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Core questions include what transverse pixel resolution is required to reliably identify 1 mm, 2 mm, and 3 mm cracks, how vehicle speed influences the minimum detectable width, and what bit depth or dynamic range is needed for three‑dimensional imaging. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Additional questions address whether the image width of roughly 13.5 to 14 ft adequately covers the driven lane and accommodates vehicle wander, and whether illumination provides uniform, consistent lighting that yields sufficient contrast and crack‑shadows without ambient or vehicle shadows. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The investigation also asks whether the pavement surface is dry and free of standing water at the time of capture, and whether wet‑pavement reflections or other artefacts are controlled to prevent loss of clarity. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] It must verify that the image sequence proceeds forward without gaps, that no frames are missing or substituted, and that pavement imagery is properly synchronized with right‑of‑way views. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Finally, the study seeks confirmation that any three‑dimensional imaging platform or alternative technology can consistently meet these clarity thresholds across varying field conditions, including durability of hardware and automation level needed for agency requirements. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — 1. Imaging System Clarity (pp. 34–50), 2. Image Resolution (pp. 34–51), 4. Image Capture Width (p. 51), 7. Define a quality image (p. 36), App. C (pp. 100–107), App. D (pp. 113–119); [2] — 6. DATA QUALITY STANDARDS AND … (p. 60), 7. AGENCY &amp; DATA COLLECTOR QM … (pp. 141–142)</small></p>
+<p>The guidelines require that imaging systems capture the full lane width of approximately 13.5 to 14 ft, ensuring that vehicle wander does not create gaps in surface coverage. Three‑dimensional line‑scan technologies satisfy this requirement while delivering the resolution needed to detect cracks as small as 1 mm when the vehicle is traveling at low speed and as small as 2 mm at speeds above 60 mph, meeting agency thresholds that also accept visibility of a 3 mm crack at higher speeds. The higher dynamic range, fill factor, and elimination of motion blur inherent to 3‑D line‑scan data improve the identification of low‑contrast defects such as oil stains, further enhancing the reliability of distress inventories. In addition to resolution, the acceptance criteria stipulate that all images be clear enough for highway signs to be readily read, that most pavement distresses be evident in every view, and that debris be minimal in the camera’s line of sight. Images must be collected under sufficient natural illumination, with the rule‑of‑thumb that the presence of street or security lighting indicates conditions that are too dark for reliable capture. The pavement surface must be dry and free of standing water at the time of acquisition, and the delivered dataset must be sequential with virtually no missing frames, guaranteeing completeness of the inventory. By adhering to these resolution, coverage, clarity, lighting, moisture, and completeness thresholds, agencies obtain distress data that are trustworthy enough to be fed directly into pavement condition models, to support the prioritization of preservation activities, and to inform the selection of appropriate rehabilitation treatments. The quantitative performance specifications—such as the speed‑dependent crack detectability limits and the lane‑width coverage requirement—provide a concrete basis for procurement decisions, allowing agencies to select equipment that aligns with planning and design needs. The availability of semi‑automated or fully automated interpretation of the high‑resolution 3‑D imagery further streamlines the translation of raw data into actionable engineering decisions, reducing the time required to develop design specifications and to allocate maintenance resources. Consequently, the standardized image‑quality guidelines enable consistent, agency‑wide application of distress inventories, which improves the accuracy of condition assessments and enhances the effectiveness of planning, design, maintenance, and rehabilitation strategies across the transportation network. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — 2. Image Resolution (pp. 34–51); [2] — 6. DATA QUALITY STANDARDS AND … (p. 60)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The image‑resolution and clarity guidelines are applicable to any highway pavement surface, whether the deck is standard asphalt, Portland‑cement concrete, or a transition segment such as an asphalt roadway that traverses a concrete bridge. They are intended to cover the entire pavement cross‑section and the adjacent right‑of‑way, provided that the imaging system captures a forward‑moving sequence of frames that together span the full lane width. To meet the lane‑coverage requirement the image frame must be wide enough to encompass the driven lane, typically between 13.5 ft and 14 ft, allowing for normal vehicle wander on active highways. The approach works across the usual highway speed envelope of roughly 25 mph to 65 mph, with the ability to resolve fine longitudinal or transverse cracks as narrow as 1 mm when the vehicle is stationary or traveling at low speed, and cracks about 2 mm wide when data are collected at speeds near 60 mph; under typical field conditions detection can extend to cracks of approximately 3 mm. Successful application requires a uniform and consistent illumination of the pavement surface so that sufficient contrast and crack‑shadows are produced for clear discernment of cracking, patching, and low‑contrast defects such as oil stains. Images must be free of ambient or vehicle shadows, wet‑surface reflections, and other obscuring conditions; the control section must be dry with no standing water, and the camera’s line of sight must be clear of debris. Data collection should be avoided during night periods when street or security lighting dominates, under heavy cloud cover, or during rainstorms, because insufficient brightness leads to grainy or over‑exposed frames. Laser‑based three‑dimensional scanners largely eliminate shadow and damp‑pavement problems, although wet‑pavement checks are still required during quality‑control verification. When these illumination and site‑condition criteria are satisfied, the resulting images are sufficiently clear for analysts to read highway signs and to identify and grade a range of distress types, including transverse, longitudinal, alligator, block, and patch distresses, as well as low‑contrast defects such as oil stains. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — 2. Image Resolution (pp. 34–51), 6. System capabilities (p. 36), 7. Define a quality image (p. 36), App. D (p. 119); [2] — 6. DATA QUALITY STANDARDS AND … (p. 60), 7. AGENCY &amp; DATA COLLECTOR QM … (pp. 141–142)</small></p>
+<p>Image resolution and clarity for roadway distress data collection are constrained by several technical and environmental factors that can necessitate the use of alternative or supplementary investigation methods. When frame‑type digital cameras are used, distortion commonly appears along the image periphery, reducing the reliability of distress identification at the margins, a limitation that can be avoided by employing line‑scan cameras that construct the image from sequential single‑pixel rows and thus eliminate edge distortion. Even with line‑scan systems, the achievable resolution is dependent on vehicle speed; at low speeds the three‑dimensional line‑scan system can resolve cracks as narrow as one millimeter, whereas speeds exceeding 60 mph increase the detectable crack width to roughly two millimeters. Agency specifications typically require detection thresholds between one and three millimeters, but the lack of clear measurement methodology creates uncertainty about compliance, especially when data are collected at speeds that push the resolution beyond the lower end of that range. Fully automated distress interpretation has not yet attained reliable performance for all distress types, so high‑speed acquisitions or distress categories beyond the proven automated capability often require additional post‑processing, human review, or a semi‑automated workflow. Environmental conditions also limit image clarity: inadequate lighting, darkness, rain, standing water on the pavement, debris on the camera lens, and missing frames can produce grainy, out‑of‑focus, or completely black images that fail to meet required brightness, sharpness, and completeness standards. In particular, images captured when street or security lights are on are considered too dark, and control sections with standing water are rejected because water on the protective glass reduces sharpness. Whenever any of these optical or environmental deficiencies prevent images from meeting the required clarity, brightness, or sequential playback criteria, the survey should be halted and a different or complementary data‑collection technique employed to ensure reliable distress identification. Accordingly, a complementary inspection method—such as a manual visual survey, supplemental sensor technologies, or a shift to line‑scan imaging combined with manual or semi‑automated interpretation—should be used when edge distortion is anticipated, when vehicle speed degrades resolution beyond the required threshold, when lighting or weather conditions compromise image clarity, or when the distress type exceeds the current capabilities of automated analysis. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — 1. Imaging System Clarity (p. 33), 2. Image Resolution (pp. 34–35); [2] — 6. DATA QUALITY STANDARDS AND … (p. 60)</small></p>
+<h2 id="existing-information-and-records">Existing information and records</h2>
+<p>The current record base reveals several critical gaps that can only be resolved through systematic field investigation. First, there is no universally accepted definition of image quality or a calibrated method for measuring crack‑detectable resolution; agency specifications vary from a 3 mm to a 1 mm detectable crack width without clear evaluation procedures. The guidance that a stationary or low‑speed system should capture 1 mm cracks and a vehicle traveling at 60 mph should capture 2 mm cracks lacks empirical verification, and the theoretical requirement of 4,096 transverse pixels to resolve a 1 mm crack has not been validated under realistic survey speeds. Likewise, the influence of image bit depth—minimum 16‑bit, with possible 32‑bit formats—on shade discrimination and the dynamic‑range values that vendors will deliver remain undocumented. The records also omit confirmation that the minimum 90 % fill factor is achieved, and they do not clarify whether lower fill factors might still satisfy the clarity needed for a lane‑width image of 13.5 to 14 ft that must accommodate vehicle wander. Data‑compression methods, file‑size limits, and image‑size specifications are inconsistent across vendors, and the proposed FHWA standard data format is still pending publication, leaving metadata and container requirements undefined. Illumination uniformity across the pavement surface has not been demonstrated, and the impact of ambient light or vehicle shadows—conditions expressly prohibited in the guidelines—remains uncertain. Although collection speeds of 25 to 65 mph are prescribed, the effect of operating within this range on the ability to reliably identify cracks, patches, and other distress types is undocumented. Finally, the readiness of fully automated crack‑interpretation software is unclear, as current tools still require manual or semi‑automated steps, and field testing is needed to confirm that the system can deliver accurate distress data in the prescribed formats. Addressing these gaps through on‑site testing will provide the empirical basis required to establish consistent, repeatable image‑quality standards across agencies. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=05dd72e5 src=fhwa-rc-20-005::tab:1 -->
+<p>The table below specifies validation procedures for file integrity, header correctness, and data correctness.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-image-resolution-and-clarity-for-roadway-distress-data-collection-1-cap" tabindex="0"><table class="ct-table" id="ct-image-resolution-and-clarity-for-roadway-distress-data-collection-1">
+<caption id="ct-image-resolution-and-clarity-for-roadway-distress-data-collection-1-cap">Example of minimal rules and validation procedures.</caption>
+<thead>
+<tr><th scope="col">Properties</th><th scope="col">Sub-rules</th><th scope="col">Validation Procedure</th></tr>
+</thead>
+<tbody>
+<tr><td>File Integrity</td><td>The file signature is present</td><td>Check if the last four bytes of the file is &quot;psi.&quot;</td></tr>
+<tr><td>File Integrity</td><td>The file trailer is present</td><td>Check if the last four bytes of the file is&quot;@@@@.&quot;</td></tr>
+<tr><td>File Integrity</td><td>The file&#x27;s checksum equalsto the given one</td><td>If a checksum is given, calculate the checksumbased on the file content and check if it equals tothe given checksum.</td></tr>
+<tr><td>Header Correctness</td><td>The values in the requiredheader fields are valid</td><td>For each value in required fields, if the field takesonly assigned value, check if the value is in the&quot;assigned values list&quot;. For example, version mustfollow the format &quot;X.YY&quot; where X and YY arenumbers.</td></tr>
+<tr><td>Header Correctness</td><td>The size of the 2D/3D datais correct</td><td>If the data are not compressed, check if thefollowing condition holds:&quot;datasize = bitdepth / 8 * width * length&quot;</td></tr>
+<tr><td>Data Correctness</td><td>The data in the 2D and 3Dsections can be extractedusing header information</td><td>Extract and decode the 2D and 3D data usingheader provided information. Check if theextracted data can be fit into a width * lengthmatrix of that given data type.</td></tr>
+</tbody>
+</table></div>
+
+<p><em>Source: Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services, Table 1.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — 1. Imaging System Clarity (p. 50), 2. Image Resolution (pp. 34–51), 4. Image Capture Width (p. 51), 7. Define a quality image (p. 36), App. C (pp. 100–107), App. D (pp. 113–119)</small></p>
+<h2 id="visual-inspection-and-condition-assessment">Visual inspection and condition assessment</h2>
+<p>The image‑resolution and clarity standards for roadway‑distress data collection are directed specifically at the detection and documentation of pavement cracking. The required imaging system must be able to resolve cracks as narrow as one millimetre when the survey vehicle is moving at low speed and must still capture cracks of at least three millimetres when the vehicle exceeds sixty miles per hour. This capability encompasses fine longitudinal and transverse cracks, wheel‑path fatigue cracks, and the edges of any patch repairs, all of which must be discernible under uniform, consistent illumination that provides sufficient contrast and shadow detail. The standards do not extend to other surface defects; faulting, rutting, spalling, pumping, settlement, erosion, and drainage problems are expressly excluded from the image‑quality criteria. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 1. Imaging System Clarity (pp. 34–50), 2. Image Resolution (pp. 34–51), 4. Image Capture Width (p. 51), 6. System capabilities (p. 36), App. C (pp. 100–107), App. D (pp. 113–119)</small></p>
+<p>To meet consistent documentation standards, agencies should acquire 3‑D images that span the full driven lane—roughly 13.5 ft wide—to capture the exact location of each distress. The imaging system must resolve cracks as small as a millimeter at low speeds (or a few millimeters at higher speeds), allowing the measured crack width to serve as the primary indicator of severity. Distress type, extent, and location are then recorded either by manual review of the digital images, by semi‑automated processing that combines algorithmic detection with human verification, or by fully automated classification when the technology is mature, with the resulting crack maps and binary images providing the documented evidence. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — 2. Image Resolution (pp. 34–35)</small></p>
+<h2 id="field-measurements-and-testing">Field measurements and testing</h2>
+<p>To verify that an imaging system can consistently capture roadway distress, agencies employ a suite of nondestructive field evaluations that together quantify resolution, clarity, and coverage [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The cornerstone of these evaluations is a speed‑dependent crack‑visibility trial conducted on a calibrated test pavement that contains reference cracks of known dimensions, where the system must reveal a one‑millimetre crack at low, controlled speeds, thereby confirming the smallest spatial detail it can resolve under minimal motion blur [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The same trial is repeated at speeds exceeding sixty miles per hour, requiring detection of cracks no wider than three millimetres, with intermediate two‑millimetre cracks recorded at the minimum speed at which they become visible, which directly measures effective spatial resolution under high‑speed data‑collection conditions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. In parallel, a swath‑width verification measures the image footprint on the pavement, demanding that the captured scene span the full driven lane—typically thirteen and a half to fourteen feet wide—to accommodate vehicle wander and ensure no portion of the surface is omitted [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Vendors are also required to report the total transverse pixel count for each frame, with a minimum of four‑thousand‑ninety‑six pixels, a figure that theoretically supports identification of a one‑millimetre crack, while two‑thousand‑forty‑eight and one‑thousand‑three‑hundred pixels correspond to two‑ and three‑millimetre crack detection respectively [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The sensor’s fill factor, defined as the proportion of the detector area that actively records light, must be at least ninety percent, a level that prevents gaps that could mask defects and contributes to uniform image quality [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Bit depth is another critical parameter; three‑dimensional images must be recorded at a minimum of sixteen bits, providing sufficient tonal resolution to differentiate subtle surface variations, and some implementations employ twenty‑four‑ or thirty‑two‑bit depth to capture fine texture [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Dynamic range, expressed as the ratio of the brightest to the darkest signal levels, further indicates the system’s ability to render surface details under varying illumination conditions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The preferred technology for meeting these criteria is three‑dimensional line‑scan imaging, often laser‑based, which delivers higher resolution, greater dynamic range, and superior fill factor compared with earlier approaches and largely eliminates shadowing and wet‑pavement reflections that could obscure distress features [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. After data acquisition, a visual inspection of each frame confirms that highway signs are legible and that the majority of distress features are discernible, providing a direct indicator that spatial resolution and image clarity meet the required standards [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Inspectors also evaluate exposure and color balance, ensuring that illumination is adequate without graininess, which reveals whether the camera’s iris and any synchronized light sources are properly set [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. A rule‑of‑thumb brightness check prohibits collection when street or security lights are on, because excessive darkness compromises image quality and can mask distress details [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The lens and housing are examined for cleanliness, with any debris or moisture rejected, since obstructions reduce sharpness and contrast and therefore degrade the ability to identify cracks [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Control sections are inspected for dry pavement, rejecting any with standing water or rain droplets on the camera glass, because wet surfaces can blur or distort the captured image [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Continuity of the dataset is verified by confirming correct stitching of adjacent frames, guaranteeing that left‑ and right‑camera images merge without gaps or misalignment, and by performing a playback test that ensures images progress forward in proper sequential order without missing or out‑of‑order frames [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Quantitative thresholds are applied, requiring a minimum percentage of the control section to be captured with clear, readable images—such as legible signs—and limiting the number of consecutive frames that fall below the quality threshold to a predefined maximum, thereby providing measurable assurance that the imagery is suitable for reliable distress identification and subsequent analysis [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Together, these nondestructive field tests, measurements, and evaluation methods collectively indicate whether the imaging system delivers the resolution, clarity, and coverage needed for accurate roadway‑distress data collection across agencies [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — 1. Imaging System Clarity (pp. 34–50), 2. Image Resolution (pp. 34–51), 4. Image Capture Width (p. 51), 7. Define a quality image (p. 36), App. C (pp. 100–107), App. D (pp. 113–119); [2] — 6. DATA QUALITY STANDARDS AND … (pp. 59–60), 7. AGENCY &amp; DATA COLLECTOR QM … (p. 141), 8. ACCEPTANCE (p. 81)</small></p>
+<h2 id="data-interpretation-and-diagnosis">Data interpretation and diagnosis</h2>
+<p>The observed degradation in image resolution and clarity is most likely caused by inadequate drainage that leaves standing water on the pavement during data collection, and by environmental exposure such as insufficient lighting, rain, or dark clouds that reduce illumination and introduce graininess. These conditions prevent clear, bright images and lead to rejected control sections. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — 6. DATA QUALITY STANDARDS AND … (p. 60)</small></p>
+<h2 id="findings-confidence-and-next-actions">Findings, confidence, and next actions</h2>
+<p>The investigation across the guides supports the use of three‑dimensional line‑scan imaging systems as the preferred technology for pavement‑distress data collection because they avoid edge distortion, provide higher resolution, dynamic range, and a pixel fill factor of at least ninety percent while covering the full lane width of roughly thirteen and a half to fourteen feet even when the survey vehicle wanders. A transverse pixel count of about four thousand ninety‑six enables theoretical detection of a one‑millimetre crack, two thousand forty‑eight supports a two‑millimetre crack, and one thousand three hundred supports a three‑millimetre crack, with the one‑millimetre capability retained when the vehicle is stationary or moving slowly and the two‑millimetre capability persisting at speeds up to sixty miles per hour. Sixteen‑bit image depth and a uniform, downward‑perspective illumination that creates sufficient contrast and crack shadows are recommended to preserve tonal detail and ensure that pavement features are visible without obscuring shadows. Laser‑based illumination largely eliminates shadow problems, although wet pavement and surface contaminants remain challenges that must be managed through quality‑control procedures. The guides also require that images be free of ambient or vehicle shadows that obscure pavement features, and any such images must be rejected. In addition to technical specifications, the guides prescribe acceptance criteria such as requiring a minimum percentage of a control section to contain clear images, limiting the number of consecutive frames that fall below quality standards, and ensuring that frames are correctly ordered with minimal or no missing images. Systematic video‑quality checks that evaluate forward‑facing and downward‑facing video for clarity, exposure, color balance, stitching, and sequencing provide confidence that usable distress data are being captured when cameras are correctly focused, mounted, and unobstructed. While these criteria support reliable distress identification under ideal conditions, several uncertainties limit the ability to set a universal, agency‑wide standard for image quality. The exact lower bound of acceptable fill factor and its quantitative impact on detection performance have not been defined, and precise illumination levels or the influence of varying lighting conditions remain unquantified. The relationship between the prescribed pixel‑count and fill‑factor thresholds and actual distress‑detection performance across diverse field conditions has not been validated, and no standardized measurement procedures exist for speed‑dependent crack detection. The emerging FHWA standard data format for 2‑D/3‑D images is still pending publication, creating ambiguity about long‑term interoperability, storage standards, and consistent implementation. The data‑rate required for one‑millimetre resolution over a four‑metre lane is roughly one hundred twenty megabytes per second before compression, raising uncertainty about agencies’ storage and compression strategies and whether the required quality can be retained after compression. The readiness of fully automated distress‑interpretation software is limited, necessitating manual backup processes and further complicating the establishment of uniform quality benchmarks. Image quality is frequently described in subjective terms, and the lack of fixed numeric thresholds for resolution or sharpness creates ambiguity in consistent enforcement across agencies. Ambient lighting conditions such as street lights, dark clouds, rapid illumination changes, overcast skies, or late‑day shadows can unpredictably degrade image clarity despite automatic iris compensation, and water on the camera housing, vehicle‑induced shadows, or improper synchronization of artificial lighting can further threaten acceptability. Occasional stitching or sequencing errors and debris on the camera housing also pose risks to image clarity, reinforcing the need for rigorous quality‑control monitoring. Together, the guides demonstrate that when technical specifications for resolution, coverage, illumination, and systematic quality checks are met, clear identification of cracks as small as one millimetre is achievable, but the unresolved quantitative thresholds, pending data standards, storage considerations, and variable environmental factors constitute the principal limitations and uncertainties that must be addressed to achieve consistent, agency‑wide image‑quality standards. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — 1. Imaging System Clarity (pp. 33–50), 2. Image Resolution (pp. 34–51), 4. Image Capture Width (p. 51), 6. System capabilities (p. 36), 7. Define a quality image (p. 36), App. C (pp. 100–107), App. D (pp. 113–114); [2] — 6. DATA QUALITY STANDARDS AND … (pp. 59–60), 8. ACCEPTANCE (p. 81)</small></p>
+<p>After confirming that the required resolution and coverage have been achieved, agencies should implement a program of quality‑control and verification activities to keep the imagery within the prescribed standards [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. A daily on‑site visual review of each frame is required to confirm that the pavement surface is free of shadows, wet‑surface reflections, standing water, rain, debris, or other artifacts that could obscure distress features, and that the image provides at least the 13.5‑ft minimum width [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When any deviation such as insufficient illumination, excessive darkness, or the presence of water is observed, collection must be halted until conditions improve, and corrective actions may include reducing travel speed, waiting for the pavement to dry, or adjusting exposure settings [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The playback system on the collection vehicle must be monitored to ensure sequential forward progression of frames, with no missing or substitute images; any gaps trigger rejection of the affected section and a re‑survey of that portion [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. For 3‑D laser systems, periodic performance tests must demonstrate the ability to resolve cracks of 1 mm at stationary or low speed and 2 mm at 60 mph, and any shortfall requires actions such as speed reduction, laser recalibration, or re‑collection under drier conditions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Routine inspections of camera focus, mounting stability, lens cleanliness, and protective glass are required to prevent blur or distortion, and cleaning schedules should be established to preserve image clarity [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Dynamic‑range verification is performed by comparing the sensor’s bit‑depth against project thresholds, requiring at least 8‑bit for binary images, a minimum of 16‑bit for 3‑D captures (with some systems supporting 32‑bit), and 24‑bit for color images when surface‑texture detail is needed; deficiencies lead to exposure adjustments, sensor upgrades, or vendor replacement before further field work [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The pixel fill factor must be confirmed to meet the 90 % minimum, and when a lower fill factor is reported a supplemental image‑quality validation is conducted to verify that distress features remain identifiable, with the vendor’s specification documented as part of the acceptance checklist [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Video‑quality testing should sample both forward‑facing and downward‑facing footage to assess clarity, proper exposure, color balance, stitching integrity, and correct sequencing, using viewing software to verify playback and to identify any stitching errors or synchronization problems with artificial lighting [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When stitching errors, playback mismatches, or illumination timing issues are identified, corrective actions such as re‑stitching frames, adjusting lighting synchronization, or re‑mounting and cleaning the cameras are required, followed by re‑validation of the revised footage [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. A formal evaluation of the right‑of‑way images must reconfirm overall image quality, verify that all intended roadway sections and required lead‑in and lead‑out lengths have been captured, and ensure that control sections meet the prescribed standards [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Durability and design checks are performed by testing the equipment on a data‑collection effort of comparable scale, documenting any hardware or software concerns for vendor remediation, and maintaining a backup plan for manual interpretation should automated results prove insufficient; warranty or support agreements are used to address identified issues and to preserve consistent data quality throughout the project lifecycle [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — 1. Imaging System Clarity (p. 50), 4. Image Capture Width (p. 51), 7. Define a quality image (p. 36); [2] — 6. DATA QUALITY STANDARDS AND … (p. 60), 7. AGENCY &amp; DATA COLLECTOR QM … (pp. 140–141), 8. ACCEPTANCE (p. 81)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">D. A. Morian, D. Frith, S. Stoffels, and S. Jahangirnejad, &quot;Developing Guidelines for Cracking Assessment for Use in Vendor Selection Process for Pavement Crack Data Collection/Analysis Systems and/or Services,&quot; Quality Engineering Solutions, Inc., Rep. FHWA-RC-20-0005, 2020.</li><li id="ref-2">L. M. Pierce, G. McGovern, and K. A. Zimmerman, &quot;Practical Guide for Quality Management of Pavement Condition Data Collection,&quot; Applied Pavement Technology, Inc., 2013.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

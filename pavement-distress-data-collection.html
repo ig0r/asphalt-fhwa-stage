@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavement Distress Data Collection</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html" class="active" aria-current="page">Pavement Distress Data Collection</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><span class="crumb-sep">›</span><span class="crumb-current">Pavement Distress Data Collection</span></nav>
+<article><h1>Pavement Distress Data Collection</h1>
+<div class="meta"><div class="part-of">Part of: <a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a> <span class="edge edge-taxonomic" title="Pavement Distress Data Collection is a topic under Pavement Condition Data Collection.">is-subtopic-of</span></div><div class="edge-reading">Pavement Distress Data Collection is a topic under Pavement Condition Data Collection.</div><div><a class="tag" href="index.html?q=distress-survey">distress-survey</a><a class="tag" href="index.html?q=pavement-condition-documentation">pavement-condition-documentation</a><a class="tag" href="index.html?q=map-sheets">map-sheets</a><a class="tag" href="index.html?q=data-collection-methods">data-collection-methods</a><a class="tag" href="index.html?q=standardized-data-entry">standardized-data-entry</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Pavement distress data collection is a systematic, field‑based process that records every observable surface defect on flexible asphalt‑concrete, jointed Portland‑cement concrete and continuously reinforced concrete sections, capturing type, severity, location and quantity of each distress [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Survey crews first delineate the vehicle wheel paths on scaled map sheets, then classify each defect according to the Distress Identification Manual, assign a low‑, medium‑ or high‑severity rating, and quantify it by count or affected area while also measuring rut depth, fault height, lane‑to‑shoulder drop‑off and transverse‑profile values on dedicated data‑collection forms [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The scaled maps, data‑summary sheets and the SURVEY_ID‑linked MON_DIS tables together create a comprehensive, location‑specific inventory that supports condition monitoring, maintenance prioritization and engineering decision‑making [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<!-- HIER-DIAGRAM:START -->
+<p><a href="https://highways.dot.gov">FHWA</a> asphalt pavement guides covering <strong>“Pavement Distress Data Collection”</strong> also include the following subtopics: <a href="distress-data-recording.html">Distress Data Recording</a> and <a href="fault-measurement-techniques.html">Fault Measurement Techniques</a>.</p>
+<figure class="hier-diagram">
+  <svg class="hd" viewBox="0 0 358 192" width="358" height="192" role="group" aria-label="Concept map: Pavement Distress Data Collection and its subtopics" xmlns="http://www.w3.org/2000/svg">
+    <g class="hd-hub"><rect x="74" y="16" width="210" height="48" rx="6"/><text class="hd-hub-label" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="179" y="32">Pavement Distress Data</tspan> <tspan x="179" y="48">Collection</tspan></text></g>
+    <path class="hd-edge" d="M179 64 V 96 H 91 V 128"/>
+    <path class="hd-edge" d="M179 64 V 96 H 267 V 128"/>
+    <g class="hd-child" data-slug="distress-data-recording" data-desc="Distress Data Recording is a structured field‑survey process that captures each identified pavement distress on a series of sequential data sheets, listing the distress type in the left column…"><title>Distress Data Recording is a structured field‑survey process that captures each identified pavement distress on a series of sequential data sheets, listing the distress type in the left column…</title><a href="distress-data-recording.html"><rect x="16" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="91" y="144">Distress Data</tspan> <tspan x="91" y="160">Recording</tspan></text></a></g>
+    <g class="hd-child" data-slug="fault-measurement-techniques" data-desc="Fault measurement techniques are nondestructive field methods that quantify the vertical differential elevation of joints, cracks, and lane‑to‑shoulder interfaces in Portland‑cement‑concrete…"><title>Fault measurement techniques are nondestructive field methods that quantify the vertical differential elevation of joints, cracks, and lane‑to‑shoulder interfaces in Portland‑cement‑concrete…</title><a href="fault-measurement-techniques.html"><rect x="192" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="267" y="144">Fault Measurement</tspan> <tspan x="267" y="160">Techniques</tspan></text></a></g>
+  </svg>
+</figure>
+<!-- HIER-DIAGRAM:END -->
+
+<p><a href="distress-data-recording.html">Distress Data Recording</a> structures the field survey by capturing distress types, extents, and severity ratings on sequential data sheets, while <a href="fault-measurement-techniques.html">Fault Measurement Techniques</a> quantify vertical elevation differences at joints and shoulders using nondestructive methods like the Georgia Digital Faultmeter. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-investigation-objectives">Purpose and investigation objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#existing-information-and-records">Existing information and records</a></li><li><a href="#visual-inspection-and-condition-assessment">Visual inspection and condition assessment</a></li><li><a href="#field-measurements-and-testing">Field measurements and testing</a></li><li><a href="#data-interpretation-and-diagnosis">Data interpretation and diagnosis</a></li><li><a href="#findings-confidence-and-next-actions">Findings, confidence, and next actions</a></li><li><a href="#related-concepts">Related Concepts</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (6)</summary><div class="sources-body"><a href="#ref-1">Guidelines for the Collection of Long-Term Pavement Performance Data (2006)</a>, <a href="#ref-2">Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide (2012)</a>, <a href="#ref-3">Distress Identification Manual for the Long-Term Pavement Performance Program (Fifth Revised Edition) (2014)</a>, <a href="#ref-4">Long-Term Pavement Performance Information Management System User Guide (2021)</a>, <a href="#ref-5">Distress Identification Manual for the Long-Term Pavement Performance Program (Fourth Revised Edition) (2003)</a>, <a href="#ref-6">Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide (2003)</a></div></details>
+<details class="subconcepts-toggle"><summary>Sub-concepts (2)</summary><div class="subconcepts-body"><a href="distress-data-recording.html">Distress Data Recording</a> · <a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></div></details>
+<h2 id="purpose-and-investigation-objectives">Purpose and investigation objectives</h2>
+<p>The investigation evaluates the condition of the pavement surface, covering both concrete‑reinforced pavement sections and the wheel‑path areas of asphalt concrete as well as general asphalt concrete pavement surfaces [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Central to the evaluation is the systematic documentation of every surface distress observed, which includes cracking, patching, potholes, surface deformation, joint defects, and other surface defects [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The survey must first locate and delineate the vehicle wheel paths on the distress maps, because the position of the wheel paths is critical for distinguishing longitudinal cracking and for assigning distress measurements to the appropriate pavement portion [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Both wheel paths are required to be drawn and identified on the map sheets, and all observed distresses are recorded to scale on those sheets [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. For each distress type the investigation must determine whether it is present, and if absent a zero entry is recorded to indicate that the distress was not overlooked [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. When a distress is present the crew must assign a severity level, quantify the distress either by count or by affected area, and note its precise location relative to the wheel paths [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The data collection forms require entries for all distress data elements, ensuring that the complete set of required information is captured before the crew departs the site [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. In addition to the snapshot of condition, the investigation should assess the extent of each distress type and evaluate whether observed trends are consistent over time, recognizing that photographic measurement may have limitations compared with manual methods [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. By answering the questions of where the wheel paths lie, what distress types exist or are absent, where each occurs, how severe each is, and how much area or how many instances are involved, the survey produces a comprehensive and accurate dataset for pavement condition monitoring [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p>The following figure illustrates the process of locating wheel paths in asphalt concrete-surfaced pavements.</p>
+<!-- concept-compliance:begin fig=955aa2b1 n=1 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-1">
+<img src="assets/pavement-distress-data-collection/955aa2b16dc4b2f0b5f83897b37e610e2042a3abb78d82e0a1b3aa82c0b12107.jpg" alt="Diagram showing the standard location and width of inner and outer wheel paths relative to the pavement edge stripe and shoulder." aria-describedby="cmp-pavement-distress-data-collection-1-ld">
+<figcaption>Diagram showing the standard location and width of inner and outer wheel paths relative to the pavement edge stripe and shoulder. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</figcaption>
+</figure>
+<div id="cmp-pavement-distress-data-collection-1-ld" hidden>
+<p>A schematic cross-section of a pavement lane showing the standard locations of wheel paths relative to the shoulder. The diagram indicates the direction of traffic flow. The pavement is divided into a shoulder area and the main lane, separated by an edge stripe.</p>
+<p>The outer wheel path is located 0.76 meters from the edge stripe. The inner wheel path is located 0.76 meters from the outer wheel path. The total distance from the edge stripe to the center of the inner wheel path is 2.9 meters. The diagram includes a note stating that these dimensions are assumed unless texture, color differences, or observed traffic characteristics clearly define the actual location and width.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A schematic cross-section of a pavement lane showing the standard locations of wheel paths relative to the shoulder. The diagram indicates the direction of traffic flow. The pavement is divided into a shoulder area and the main lane, separated by an edge stripe.</p>
+<p>The outer wheel path is located 0.76 meters from the edge stripe. The inner wheel path is located 0.76 meters from the outer wheel path. The total distance from the edge stripe to the center of the inner wheel path is 2.9 meters. The diagram includes a note stating that these dimensions are assumed unless texture, color differences, or observed traffic characteristics clearly define the actual location and width.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure illustrates the procedure for establishing the location and extent of the wheel paths on asphalt concrete pavement. It depicts the inner and outer wheel paths as shaded bands with specific dimensions relative to the edge stripe and shoulder.</p>
+<p><small>[3] — INSTRUCTIONS FOR COMPLETING AC… (p. 103), INSTRUCTIONS FOR COMPLETING CR… (p. 108); [5] — INSTRUCTIONS FOR COMPLETING AC… (pp. 101–102); [6] — Ch. 9 (p. 52)</small></p>
+<p>The MON_DIS_LINK table creates a SURVEY_ID index that ties together manual or photographic distress observations—such as rut‑depth points, transverse profile visits, fault measurements, and drop‑separation records—for the same test section defined by STATE_CODE and SHRP_ID. By linking these disparate measurements even when they are collected on different days, engineers obtain a comprehensive view of pavement condition that can be directly applied to prioritize design changes, schedule routine maintenance, or target rehabilitation interventions for AC, JPCC, and CRCP pavements. This integrated data foundation thus enhances the reliability of planning and engineering decisions across the pavement network. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[4] — Ch. 9 (p. 76)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>Pavement distress data collection is applicable to both flexible asphalt‑surfaced pavements and rigid Portland cement concrete pavements, including jointed, continuously reinforced, and widened concrete slabs. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The method is designed for the full range of conventional surface types examined in long‑term pavement performance programs, encompassing asphalt concrete, jointed Portland‑cement concrete, continuously reinforced Portland‑cement concrete, and concrete slabs whose entire 4.3‑m width is surveyed. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Data collection can be performed through manual field surveys that record transverse profile measurements on asphalt surfaces and joint‑fault heights on concrete surfaces, as well as through photographic analysis of high‑resolution images when appropriate. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] All pavement layers are considered, with severity ratings assigned to each layer in which a distress is observed, and the required tools—map sheets, tape measures, calibrated wheels, profile equipment, and thermometers—are used irrespective of the material. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The set of distresses that must be documented includes longitudinal and transverse cracking, joint and sealant conditions, scaling, polished‑aggregate, raveling, bleeding, rut depth, and drop‑separation, together with any additional defects enumerated in the Distress Identification Manual. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] For concrete pavements, localized occurrences of cracking, scaling, polished‑aggregate, raveling, and bleeding are mapped individually, whereas extensive manifestations are summarized on data‑summary sheets and noted in comments. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The same mapping approach applies to asphalt pavements, where isolated raveling, polished aggregate, and bleeding are recorded in detail, while widespread instances are captured in summary documentation. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Site‑specific conditions such as surface temperature are recorded before and after the inspection for jointed and continuously reinforced concrete decks, and photographic or video records are collected to complement the distress data. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The procedure accommodates any site where the aforementioned pavement materials are present, provided that either direct inspection or photographic interpretation can be employed, ensuring flexibility across varied field conditions. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p>The following figure illustrates the mapping approach for specific distress types, such as JCP 8a map cracking, which are documented during the inspection process.</p>
+<!-- concept-compliance:begin fig=333f53b2 n=2 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-2">
+<img src="assets/pavement-distress-data-collection/333f53b2ce8bf0e9bb8c883e27c1773a1ca89073f50779e1300d0fcc950c260f.jpg" alt="Map cracking on a jointed Portland-cement concrete pavement surface.">
+<figcaption>Map cracking on a jointed Portland-cement concrete pavement surface. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a concrete pavement surface characterized by a network of interconnected cracks forming polygonal shapes, which corresponds to the distress type identified as map cracking.</p>
+<p>Pavement distress data collection is deemed appropriate for the three principal pavement structures— asphalt‑concrete‑surfaced pavement, jointed Portland‑cement concrete pavement, and continuously reinforced Portland‑cement concrete pavement— and can be applied to any test sections of these materials encountered in the field. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The approach is carried out through visual field inspections that follow the Long‑Term Pavement Performance methodology and may be supplemented by manual fault‑height measurements on joints and cracks when concrete surfaces are surveyed. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Survey crews are required to use standardized map sheets, thermometers, tape measures, and, where the LTPP profilometer cannot be employed, appropriate transverse or longitudinal profiling equipment such as faultmeters, calibration stands for concrete sections, and transverse profile tools for asphalt sections. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] In addition, lane‑to‑shoulder dropoff and separation values are recorded for both asphalt‑concrete and Portland‑cement‑concrete pavements to capture surface geometry variations. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] For concrete surfaces the pavement surface temperature is measured before the visual inspection and again after the survey, and photographic or video documentation is obtained to support the recorded observations. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Asphalt‑concrete sections are bounded laterally by the inside edge of the double‑yellow centerline, while widened concrete slabs are surveyed across the full 4.3 m width measured from the centerline joint to the shoulder joint. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Distresses are plotted to scale on the maps using symbols appropriate to the pavement type, and each observed condition is classified by severity as low, moderate, or high, with a zero entered for any distress that is absent to confirm that it was considered. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Typical asphalt‑concrete distresses captured include raveling, polished aggregate, and bleeding, which are mapped only when they occur in localized spots and otherwise summarized on data‑summary sheets. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Typical concrete distresses include map cracking, scaling, and polished aggregate, and longitudinal cracking is distinguished by drawing the vehicle wheel paths on the distress maps. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Fault‑height measurements on joints and cracks provide quantitative data for concrete pavements, and photographic interpretation of 35‑mm black‑and‑white images using PADIAS software offers an additional means of documenting distress conditions. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] When large‑area occurrences of raveling, polished aggregate, bleeding, map cracking, scaling, or polished aggregate are observed, the overall extent is recorded on the data‑summary sheets rather than being mapped in detail. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] The combined use of manual field inspection, temperature recording, profiling equipment, lane‑to‑shoulder geometry measurements, and photographic analysis ensures that a comprehensive set of distress information is collected for the specified pavement types, materials, layers, and site conditions. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p>The following figure illustrates a typical example of how these distress observations are plotted on a map for a jointed concrete pavement section.</p>
+<!-- concept-compliance:begin fig=ce6b80cb n=3 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-3">
+<img src="assets/pavement-distress-data-collection/ce6b80cb6194ec748e9ef2a89a1af780b2dc3bec6787d16d5b201a78a30b5f37.jpg" alt="Distress map of a jointed concrete pavement section showing crack types and locations along a 100-foot length." aria-describedby="cmp-pavement-distress-data-collection-3-ld">
+<figcaption>Example Map of First 30.5 meters of a Jointed Concrete Pavement Section [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</figcaption>
+</figure>
+<div id="cmp-pavement-distress-data-collection-3-ld" hidden>
+<p>The image displays a schematic map of a jointed concrete pavement section, divided into two panels representing a total length of 100 feet (30.5 meters). The top panel covers the first 50 feet (0 to 15 meters), and the bottom panel covers the next 50 feet (50 to 100 feet). The vertical axis represents the lane width from 0 to 5 meters (0 to 15 feet). Distress symbols are plotted at specific locations along the pavement length.</p>
+<p>In the top panel, distress 1M is a longitudinal crack near the left edge. Distress 2L is a transverse crack at 3 meters. Distress 3M is a longitudinal crack in the center. Distress 6M is a series of transverse cracks near the top edge. Distress 8a is a block cracking pattern in the center. Distress 5M is a patch repair near the top edge. Distress 16 is a longitudinal crack near the bottom edge. Distress 16 is also a series of transverse cracks near the right edge.</p>
+<p>In the bottom panel, distress 4L is a longitudinal crack near the left edge. Distress 11 is a transverse crack at 22 meters. Distress 15L is a black rectangular patch labeled &quot;Rigid&quot; between 24 and 25 meters. Distress 9 is a large area of diagonal cracking near the right edge. Distress 7H is a series of transverse cracks near the right edge.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The image displays a schematic map of a jointed concrete pavement section, divided into two panels representing a total length of 100 feet (30.5 meters). The top panel covers the first 50 feet (0 to 15 meters), and the bottom panel covers the next 50 feet (50 to 100 feet). The vertical axis represents the lane width from 0 to 5 meters (0 to 15 feet). Distress symbols are plotted at specific locations along the pavement length.</p>
+<p>In the top panel, distress 1M is a longitudinal crack near the left edge. Distress 2L is a transverse crack at 3 meters. Distress 3M is a longitudinal crack in the center. Distress 6M is a series of transverse cracks near the top edge. Distress 8a is a block cracking pattern in the center. Distress 5M is a patch repair near the top edge. Distress 16 is a longitudinal crack near the bottom edge. Distress 16 is also a series of transverse cracks near the right edge.</p>
+<p>In the bottom panel, distress 4L is a longitudinal crack near the left edge. Distress 11 is a transverse crack at 22 meters. Distress 15L is a black rectangular patch labeled &quot;Rigid&quot; between 24 and 25 meters. Distress 9 is a large area of diagonal cracking near the right edge. Distress 7H is a series of transverse cracks near the right edge.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a scaled map of a jointed concrete pavement section, featuring a grid with longitudinal distance markers and vertical elevation profiles.</p>
+<p><small>[1] — Ch. 6 (p. 26); [3] — 14. LANE-TO-SHOULDER SEPPARATI… (p. 133), ACP (p. 103), DISTRESS SURVEY FOR PAVEMENTS … (p. 115), EQUIPMENT FOR DISTRESS SURVEYS (p. 101), INSTRUCTIONS FOR COMPLETING CR… (p. 108), INSTRUCTIONS FOR COMPLETING DI… (pp. 101–102), INTRODUCTION (p. 100), JCP and CRCP (p. 103); [4] — Ch. 9 (pp. 64–76); [5] — 12. FAULTING OF TRANSVERSE JOI… (p. 131), Asphalt Concrete-Surfaced Pave… (p. 101), DISTRESS SURVEY FOR PAVEMENTS … (p. 113), EQUIPMENT FOR DISTRESS SURVEYS (p. 99), INSTRUCTIONS FOR COMPLETING AC… (pp. 101–102), INSTRUCTIONS FOR COMPLETING CR… (p. 107), INSTRUCTIONS FOR COMPLETING DI… (pp. 99–100), INTRODUCTION (p. 99), Instructions for Completing Di… (p. 98), Reinforced Concrete Pavement (p. 101); [6] — Ch. 9 (pp. 52–54)</small></p>
+<p>Manual distress data collection relies heavily on physical media such as paper maps, paper data sheets, and 35‑mm black‑and‑white film, many of which must be scanned or digitized before analysis, and only a limited subset of film images—approximately two thousand collected between 2002 and 2004—have been converted to electronic form, making the process time‑consuming, prone to transcription errors, and restricting accessibility [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Because the raw film is stored off‑site and requires special arrangements to view, and dipstick TPF measurements are first recorded on paper before electronic entry and quality checking, the overall workflow can delay timely analysis and increase the risk of data loss or error [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When these manual constraints hinder prompt or comprehensive evaluation, a complementary approach employing automated photographic distress capture, computer‑generated maps, or other automated quality‑review records should be used to provide more readily usable and consistent data [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Mapping protocols also become impractical when certain distresses—such as raveling, polished aggregate, bleeding, extensive cracking, or scaling—cover large portions of a test section, because the standard detailed mapping is intended for localized occurrences and attempting to map widespread conditions would not yield reliable data [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. In those situations the field crew records only the general location, approximate extent, and severity of the distress in the comment area of the map sheet and aggregates the overall amount on the data summary sheets, thereby omitting detailed mapping [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Consequently, a different or complementary investigative method should be employed to fully characterize the extent and nature of pervasive damage across the pavement surface [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The LTPP database further limits distress collection by not automatically categorizing cracks according to their underlying mechanisms, requiring analysts to manually interpret hand‑drawn maps, photographs, and field notes to distinguish low‑temperature, reflection, or other crack types, which reduces consistency and speed of data collection [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. When an investigation demands clear mechanism classification—such as separating reflection cracking from transverse cracking—or when older photographic data have not been reprocessed with the latest PADIAS software, a complementary method such as updated photographic analysis, detailed hand‑drawn maps, or direct fault‑meter measurements should be used to ensure accurate identification and recording of distress [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<p>The standard distress‑mapping procedure works well for localized occurrences but becomes impractical when cracking, scaling, or polished aggregate extend over large portions of a test section [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. In those situations the protocol directs that only the location, overall extent, and any applicable severity rating be recorded in the comment area of the map and that the total affected area be summarized on the data‑summary sheets rather than attempting a detailed map of the entire region [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Because a detailed map cannot capture the full extent of widespread distresses, a complementary approach such as a summarized field assessment or another investigative technique should be employed to obtain a more representative description of the condition [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Photographic interpretation, which historically relied on high‑resolution images, is limited by the quality of the images and the subjectivity of visual analysis [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Manual field inspections, while providing direct observation, are labor‑intensive, less frequent, and may produce data that are difficult to compare with photographic results [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. When the two data sources are combined, the differing limitations can generate illogical trends in a distress time history, indicating that the combined data may be unreliable [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. In such cases, or whenever observed trends contradict expected pavement behavior, a complementary investigation—such as additional field surveys, alternative nondestructive testing, or more rigorous photographic analysis—should be undertaken to validate or replace the questionable data [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p><small>[2] — PAVEMENT DISTRESS (p. 18); [3] — ACP (p. 103), JCP and CRCP (p. 103); [4] — Ch. 9 (p. 65); [5] — Reinforced Concrete Pavement (p. 101); [6] — Ch. 9 (p. 52)</small></p>
+<h2 id="existing-information-and-records">Existing information and records</h2>
+<p>The reviewer should start by gathering all existing distress‑related records that are stored in the Automated Information Management System (AIMS), which include scanned images of the original paper distress maps, the paper data‑collection sheets, and the digitized photographs taken during manual distress surveys [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Also retained in AIMS are the 35‑mm film images of pavement surfaces and transverse‑profile distortion, both in raw and digitized form, together with hand‑drawn or computer‑generated distress maps produced from those films, and the manual transverse‑profile measurements recorded on paper forms that later become upload files [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The manual distress survey files themselves—identified as manual distress map (MDM) files, manual distress survey photos/images (MDP) files, and compiled manual distress data (MDD) files—must be examined, and within the MDD set the distress‑survey summary sheets, rut‑depth measurement sheets, faulting measurement sheets, lane‑shoulder drop‑off separation sheets, hand‑drawn distress maps, and dipstick transverse‑profile measurements recorded on sheets DS‑7 and DS‑8 are essential components [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. In addition, the automated photographic distress survey records should be reviewed, which consist of distress maps derived from the automated distress survey (ADS) image files and the digitized 1.4‑inch (35‑mm) photographic film images stored as ADP files and organized according to the LTPP distress directives such as D‑17, D‑31, and D‑44 [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The digital distress data maintained in the DIS root directory, including the Distress Review Microsoft Access file generated by the DiVA output and the metadata table of the Distress Photo Survey, provide a baseline condition‑survey dataset and should be consulted [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Beyond the AIMS and DIS repositories, the LTPP distress‑survey tables in the Performance Database (PPDB) also contain the primary condition‑survey information, with separate tables for manual field inspections of continuously reinforced PCC, jointed PCC, and asphalt‑concrete surfaces, as well as PADIAS‑interpreted photographic tables for each pavement type, and a fault‑meter table for joint and crack measurements [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The MON_DIS_LINK table, which links all distress‑related tables for a given survey through the SURVEY_ID field, enables the reviewer to trace connections among manual tables (such as MON_DIS_AC_REV, MON_T_PROF_VISIT, MON_RUT_DEPTH_POINT, MON_DROP_SEP) and photographic tables (such as MON_DIS_PADIAS42_AC, MON_T_PROF_MASTER) for asphalt‑concrete pavements and analogous groupings for other pavement types [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The most recent prior survey’s map sheets and survey forms provide the immediate baseline of pavement condition and previous distress observations and should be included in the review as the latest documented condition data [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The sources do not reference any separate maintenance‑history records, traffic‑volume data, or performance‑trend information, indicating that such datasets are not part of the standard distress‑data collection archives and would need to be obtained from other programs if they are required for analysis [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<p>Before initiating a new pavement distress data collection, the reviewer should retrieve the most recent map sheets and survey forms that were used in the prior distress survey, as these records establish the baseline conditions for comparison. In addition, the reviewer must examine the complete set of MON_DIS database tables that store quantified pavement distress information, which includes the manual survey tables for asphalt concrete (MON_DIS_AC_REV) and jointed Portland cement concrete (MON_DIS_JPCC_REV), the PADIAS‑derived tables for both surface types, the fault‑measurement tables (MON_DIS_JPCC_FAULT and MON_DIS_JPCC_FAULT_SECT), and the lane‑to‑shoulder dropoff/separation table (MON_DROP_SEP). These tables together provide a comprehensive collection of field‑collected and photograph‑interpreted condition surveys, documenting cracking, patching, potholes, surface deformation, joint defects, transverse profile, rutting, fault heights, and dropoff measurements. Complementary to the tabular data, the high‑resolution 35‑mm photographic images and the manual field measurements performed by LTPP regional contractors serve as the primary historical visual and quantitative documentation of pavement surface condition. Because the MON_DIS series does not contain maintenance history, traffic volumes, or other performance metrics, the reviewer must also obtain separate maintenance logs, traffic count databases, and performance monitoring system outputs to provide the necessary context for interpreting distress trends. By integrating the baseline map and survey records with the detailed MON_DIS distress data and the ancillary maintenance, traffic, and performance information, the reviewer can ensure a systematic and complete foundation for the upcoming pavement distress data collection effort. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[2] — App. A (pp. 33–34), PAVEMENT DISTRESS (p. 18); [3] — EQUIPMENT FOR DISTRESS SURVEYS (p. 101); [4] — Ch. 9 (pp. 65–76), Ch. 17 (pp. 197–198); [5] — EQUIPMENT FOR DISTRESS SURVEYS (p. 99); [6] — Ch. 9 (pp. 52–54)</small></p>
+<p>Field investigation must address a series of record gaps and inconsistencies that undermine a reliable pavement distress inventory. A large portion of the original 1.4‑inch (35‑mm) film remains stored only in a climate‑controlled facility, with roughly two thousand images collected between 2002 and 2004 already digitized and placed in AIMS while the majority of the visual record is still unavailable in electronic form, requiring location and digitization of the remaining film [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Many manual distress observations and transverse profile measurements captured with the dipstick device exist solely on paper forms or hand‑drawn maps, and these analog sources are not reflected in the searchable PPDB, creating discrepancies between scanned images in AIMS and database entries that must be cross‑checked and entered electronically [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The naming convention for distress data sets records only the first measurement day even when linked observations span multiple dates, obscuring the true timing of the data and necessitating verification of the actual observation dates in the field [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The shift from TIFF‑based scans of manual distress surveys to single PDF packets, coupled with the practice of re‑scanning and resubmitting PDFs whenever changes are made, introduces potential gaps in version control and consistency that must be reconciled through review of all PDF versions [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When widespread surface distresses such as raveling, bleeding, polished aggregate, cracking, or scaling cover large areas of a test section, the prescribed procedure limits the record to a brief comment rather than a full spatial map, leaving the precise locations, extent, and quantitative severity uncertain; investigators must return to the site to verify whether the distress is pervasive or localized, delineate its exact boundaries, and produce a quantified summary for the data summary sheets [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Photographic surveys capture a pavement width of about 4.3 m (14 ft) whereas manual surveys sample a narrower strip, a mismatch that introduces uncertainty into longitudinal trends of crack length and distress area and requires field verification of the SURVEY_WIDTH field to reconcile the differing widths [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Null entries in distress tables indicate that a distress was not rated or a measurement was not performed, while a zero value confirms absence; each null must be examined on site to determine whether the distress truly exists or was simply omitted [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Inconsistent naming of the MON_DROP_SEP table, which does not follow the MON_DIS prefix used by other distress tables, adds confusion that should be clarified during data review [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The LTPP program does not assign transverse cracks to specific mechanisms, leaving analysts to infer origins; hand‑drawn maps and pre‑overlay 35‑mm photographs are needed in the field to resolve these mechanism ambiguities [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Older records have not been reprocessed with PADIAS version 4.2, resulting in parallel legacy tables (e.g., MON_DIS_PADIAS_AC) and newer tables (e.g., MON_DIS_PADIAS42_AC), and the 2012 data release revised cracking field definitions, reallocating reflection cracking and separating longitudinal cracks by wheel‑path location; both the legacy versus current table structures and the revised classifications must be confirmed in situ [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. When a portion of a distress survey is omitted, the MON_DIS_LINK table lacks a SURVEY_ID link to other components of that survey, creating uncertainty about whether essential measurements—such as fault surveys on JPCC pavements or transverse profile data collected on a different day—were recorded; verifying that each intended distress type has a corresponding record and that all records share the correct SURVEY_ID will close these linkage gaps [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Finally, hand‑drawn distress maps and other images stored in AIMS but absent from the PPDB, as well as manual TPF measurements originally captured on paper that may contain transcription errors when entered into processing software, require field verification of these analog sources to ensure the accuracy and completeness of the electronic database [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<p>Field investigation must address the lack of detailed spatial records for widespread cracking, scaling, or polished aggregate because the standard procedure only records brief comments and summary sheet totals for these large‑area distresses, leaving their exact locations, extents, and severity uncertain. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] Investigators therefore need to verify the precise location, extent, and applicable severity level of such pervasive conditions on site to fill the gap created by the incomplete mapping approach. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] In addition, the primary distress database stored in the MON_DIS tables presents gaps and inconsistencies that arise from the combination of visual interpretation of high‑resolution 35‑mm photographic images and later manual surveys. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] The resulting distress time‑history can exhibit illogical trends, requiring field verification of the severity and extent of each recorded feature. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Discrepancies between the image‑based interpretations and the manual entries recorded in the MON_DIS_AC_REV and MON_DIS_JPCC_REV tables must be reconciled through on‑site observation. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Early versions of the PADIAS software used to process the photographic film for both AC and PCC pavements introduce further uncertainty, and the pending re‑interpretation with PADIAS version 4.2, to be stored in the MON_DIS_PADIAS42_AC table, means the existing records may be inaccurate until that process is completed. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] For jointed‑PCC sections, fault‑height values that are null or less than –1 are omitted from section‑summary calculations, creating gaps in the fault‑height statistics that require validation in the field. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] Manual fault‑height measurements obtained with a Georgia‑style faultmeter and recorded in the MON_DIS_JPCC_FAULT table must be compared with the photographic data to resolve any remaining inconsistencies. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>] By addressing both the insufficient spatial documentation of large‑area distresses and the inconsistencies between photographic, manual, and software‑derived records, targeted field investigation can produce a coherent and reliable pavement distress database. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[2] — App. A (pp. 33–34), PAVEMENT DISTRESS (p. 18); [3] — ACP (p. 103), JCP and CRCP (p. 103); [4] — Ch. 9 (pp. 64–76), Ch. 17 (pp. 197–198); [5] — Reinforced Concrete Pavement (p. 101); [6] — Ch. 9 (pp. 52–54)</small></p>
+<h2 id="visual-inspection-and-condition-assessment">Visual inspection and condition assessment</h2>
+<p>The pavement distress data collection process requires the surveyor to capture the type, severity and quantity of all cracking observed on the test section, together with any surface defects, the condition of the transverse profile, faulting, and any patching work that has been performed, while also noting any other miscellaneous distress types that may be present. Quantitative measurements of rut depth, faulting magnitude, lane‑shoulder drop‑off separation, and transverse profile are recorded on the dedicated manual‑distress survey sheets, with rut depth entered on sheet 3, faulting on sheet 6, shoulder drop‑off on sheets 7 and 10, and dipstick profile data on sheets DS‑7 and DS‑8. Visible raveling, polished aggregate, bleeding, and scaling are documented, with localized occurrences plotted on the distress map and larger‑area occurrences described by location, approximate extent and severity in the comment field and summarized on the data‑summary sheet. Cracking, including longitudinal cracks, is given particular attention; the vehicle wheel paths are first identified and drawn on the map, after which each longitudinal crack is measured both within and outside the wheel paths, with the measured extents entered as areas or counts, and a zero entry recorded when no longitudinal cracking is found to confirm that the item was considered. All of these observations are entered using standardized data‑entry procedures to ensure a complete picture of pavement deterioration across the test section.</p>
+<p>Pavement distress data collection requires the systematic identification of all visible cracking, including transverse cracks that may arise from low‑temperature stresses or reflection mechanisms and longitudinal cracks that are distinguished by their occurrence within vehicle wheel paths or in non‑wheel‑path areas. For each crack and joint, the inspector records the amount and severity, and where applicable measures fault height with a faultmeter, providing precise quantitative values for faulting on individual joints and cracks. Asphalt‑concrete surfaces are examined for surface‑level defects such as raveling, polished aggregate, bleeding, as well as for patching work and potholes, with localized occurrences plotted on distress maps and broader extents described in narrative comments on the data‑summary sheets. Reinforced‑concrete sections are surveyed for visible cracking, scaling, and polished aggregate, each documented with exact location, affected area size, and a severity rating that is later entered on the summary documentation. Rutting is captured by taking transverse‑profile measurements, which are entered in dedicated tables to quantify the deformation of the riding surface. Edge‑of‑pavement conditions are characterized by measuring lane‑to‑shoulder dropoff for asphalt‑concrete pavements and both lane‑to‑shoulder dropoff and lane‑to‑shoulder separation for Portland‑cement‑concrete pavements, ensuring that shoulder deterioration is fully recorded. All localized distress, including cracks, scaling, polished aggregate, raveling, bleeding, and any other surface deformation, is drawn to scale on map sheets, while extensive areas of the same distress are summarized on the data‑summary sheets rather than mapped in detail. The collected information is then aggregated into area or count figures on the data‑summary sheets, with an “O” entered when a particular distress such as longitudinal cracking is absent, providing a complete quantitative picture of pavement condition. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p>The figure below illustrates the specific procedure for measuring the widths of spalls and cracks in jointed concrete pavement.</p>
+<!-- concept-compliance:begin fig=e60e9884 n=4 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-4">
+<img src="assets/pavement-distress-data-collection/e60e9884bdebd40abcf75596b27e95c69db793ecb8214b7d1120b7563c89208d.jpg" alt="Schematic diagrams illustrating the measurement of spall and crack widths in jointed concrete pavement." aria-describedby="cmp-pavement-distress-data-collection-4-ld">
+<figcaption>Schematic diagrams illustrating the measurement of spall and crack widths in jointed concrete pavement. [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</figcaption>
+</figure>
+<div id="cmp-pavement-distress-data-collection-4-ld" hidden>
+<p>The figure displays two schematic views of concrete pavement defects and their measurement. The top view is a cross-section showing three scenarios: a spalled crack with the spall width indicated by arrows, a spalled joint with the spall width indicated, and a crack with the crack width indicated.</p>
+<p>The bottom view is a plan view of the pavement surface showing the shoulder and edge joint. It illustrates a spalled area on a crack, a spalled joint, a transverse crack, and a longitudinal crack. Arrows indicate the direction of traffic and the location of the joint.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The figure displays two schematic views of concrete pavement defects and their measurement. The top view is a cross-section showing three scenarios: a spalled crack with the spall width indicated by arrows, a spalled joint with the spall width indicated, and a crack with the crack width indicated.</p>
+<p>The bottom view is a plan view of the pavement surface showing the shoulder and edge joint. It illustrates a spalled area on a crack, a spalled joint, a transverse crack, and a longitudinal crack. Arrows indicate the direction of traffic and the location of the joint.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays cross-sectional and plan-view diagrams of concrete pavement slabs, identifying features such as spalled cracks, spalled joints, and transverse cracks. It demonstrates the proper measurement of crack width and width of spalling for cracks and joints, which are key components of pavement distress data collection.</p>
+<p><small>[1] — Ch. 6 (p. 25); [2] — App. A (p. 33); [3] — ACP (p. 103), INSTRUCTIONS FOR COMPLETING AC… (p. 103), JCP and CRCP (p. 103); [4] — Ch. 9 (p. 65); [5] — Asphalt Concrete-Surfaced Pave… (p. 101), INSTRUCTIONS FOR COMPLETING AC… (pp. 101–102), Reinforced Concrete Pavement (p. 101); [6] — Ch. 9 (pp. 52–54)</small></p>
+<p>Across the guides, pavement distress data are classified, measured, and recorded according to the Distress Identification Manual (DIM), which supplies standardized definitions for each distress type, severity‑level descriptions, and prescribed measurement procedures that are used by both automated and manual collection systems to ensure consistent documentation of type, severity, and extent. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] In a manual distress survey the observed defects are entered on a set of standardized paper forms and hand‑drawn distress maps, with the type of each distress identified on the summary forms and on the maps, while severity is quantified with specific measurements such as rut depth, faulting, and lane‑shoulder drop‑off recorded on dedicated sheets. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The longitudinal position of a distress is measured from the start station of the test section using a tape or calibrated wheel, and a second tape records the transverse offset, allowing the lateral width of the wheel path to be noted in the map comments. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Both wheel paths are drawn to scale on the distress maps and identified so that each defect can be placed precisely within the appropriate lane or wheel‑path area, and the defect is drawn to scale and labeled with its DIM type number followed by the severity letter (L, M, or H). [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] When a crack or joint is well‑sealed an additional symbol is added beside the primary label to capture that condition. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] For localized distresses the scaled symbol is plotted directly on the map, and the extent is quantified either by measuring the mapped area or by counting occurrences, with the result converted to square meters or a count and recorded on the data‑summary sheets. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] For widespread distresses such as map cracking, scaling, or polished aggregate that cover large areas, the analyst records a representative location, an estimated extent, and any applicable severity in the comment area beneath the relevant map, and the total extent is summarized on the data‑summary sheets rather than mapping every occurrence. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] All recorded information is entered on the standardized distress map forms and accompanying data sheets, and a zero entry is entered for any distress type that is absent to provide a positive indication that the item was considered. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The complete set of manual distress data—including the summary forms, rut depth, faulting, lane‑shoulder drop‑off measurements, hand‑drawn maps, and any related photographs—is stored together in the MDD file set, ensuring that type, severity, extent, and location are documented in a single, retrievable package. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p>The following figure illustrates a specific example of the distress types and severity levels documented on these standardized maps.</p>
+<!-- concept-compliance:begin fig=98bf7062 n=5 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-5">
+<img src="assets/pavement-distress-data-collection/98bf7062aba7fe62762ecd15a3e508c4296e2f84a9a1370cfa2a43cea9f6a52f.jpg" alt="Moderate severity longitudinal cracking in the wheel path of an asphalt pavement section.">
+<figcaption>Moderate severity longitudinal cracking in the wheel path of an asphalt pavement section. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a section of asphalt pavement marked by double yellow lines on the left and a solid white line on the right, with a prominent longitudinal crack running vertically through the center. A white measuring stick is placed across the crack to record the length of the distress, which is a standard procedure for quantifying the extent of pavement defects.</p>
+<p>Pavement distress data are first classified by consulting the Distress Identification Manual, which assigns each observed defect a numeric type and a severity rating of Low, Medium, or High. In the field the rater measures the longitudinal position of each defect from a taped reference line placed along the shoulder and determines the transverse placement with a second tape; the exact wheel‑path locations are noted so that longitudinal cracks can be distinguished inside and outside the wheel tracks. Each distress is then plotted to scale on the appropriate JCP map sheet using the prescribed symbols for the pavement type, and the drawing is labeled with the type number and the severity code (L, M, or H). For area‑based distresses the mapped region is measured in square meters, while for countable defects the number of occurrences is recorded; the scaled map is used to sum these quantities. When a distress type is not listed in the manual, a photograph is taken and a description is entered on the map’s comment line together with its location and extent. Distresses that occur over large areas are not individually mapped; instead their overall extent and severity are described in the comment field beneath the map and summarized on the data‑summary sheets. Localized occurrences are plotted on the map. After field mapping, the rater reduces the information and enters the quantified extents and severity codes on the data sheets (sheets 1‑3 for detailed quantities and sheets 4‑7 for summarized values). If a particular distress does not appear on the pavement, a zero or an “O” is entered to confirm that the item was considered, ensuring a complete, location‑specific record of all pavement defects. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]</p>
+<p>The specific symbols used to represent these mapped distresses on the ACP map sheets are shown in the following figure.</p>
+<!-- concept-compliance:begin fig=5e4e8564 n=6 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-6">
+<img src="assets/pavement-distress-data-collection/5e4e8564804ffe6298a920a52a644ca5df274091cc3fcba4a80686d6aab48dac.jpg" alt="Table of standardized symbols used to map pavement distress types on asphalt concrete.">
+<figcaption>Table of standardized symbols used to map pavement distress types on asphalt concrete. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a table of distress map symbols for asphalt concrete pavements (ACPs), listing specific distress types such as fatigue cracking, block cracking, and potholes alongside their corresponding graphical representations.</p>
+<p><small>[1] — Ch. 6 (pp. 25–26); [2] — App. A (p. 33); [3] — INSTRUCTIONS FOR COMPLETING AC… (p. 103), INSTRUCTIONS FOR COMPLETING DI… (pp. 101–102), INSTRUCTIONS FOR COMPLETING JC… (p. 106), JCP and CRCP (p. 103); [5] — INSTRUCTIONS FOR COMPLETING AC… (pp. 101–102), INSTRUCTIONS FOR COMPLETING DI… (pp. 99–100), INSTRUCTIONS FOR COMPLETING JC… (p. 104), Reinforced Concrete Pavement (p. 101)</small></p>
+<h2 id="field-measurements-and-testing">Field measurements and testing</h2>
+<p>Pavement distress data collection relies on coordinated visual inspection combined with a suite of nondestructive field measurements that capture type, severity, location, and quantitative characteristics of surface defects. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Crews first establish the longitudinal position of each observed distress by laying a tape measure or calibrated wheel along the centerline and then place a transverse tape to record offset and extent, providing precise geometry for distress maps. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] The recorded coordinates are entered on standardized map sheets that display the exact location of each distress type on the test section. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] Visual classification follows the Distress Identification Manual, assigning each feature to a distress category and rating its severity, which reflects the likely impact on pavement performance. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Photographic documentation is obtained with a semiautomated 35‑mm camera system that creates a nondestructive visual record; the same image set is later processed to generate transverse‑profile images that quantify surface texture and roughness. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] In addition to the photographic record, a dipstick device is employed to obtain transverse profile (TPF) measurements, which are recorded on dedicated survey forms and provide a numeric description of the cross‑sectional shape of the pavement, indicating roughness, rutting, or other transverse distress. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] For asphalt‑surfaced pavements the dipstick profile method captures surface elevation changes across the lane, while for Portland‑cement‑concrete pavements a faultmeter is used to measure vertical joint displacement, quantifying joint fault magnitude and its relationship to fault‑related cracking. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Rut depth is measured on a specific data sheet, yielding the depth of longitudinal depressions caused by traffic loading. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Faulting is measured on another sheet, capturing vertical displacement at joints or cracks and indicating differential settlement. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Lane‑shoulder drop‑off separation is recorded on additional sheets, assessing the vertical gap between the travel lane and the shoulder. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Surface temperature is measured before and after the visual inspection, providing a quantitative reference of the thermal state of the pavement that helps explain temperature‑related cracking or joint behavior. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] All of these manual and instrumented procedures are prescribed in the SHRP‑LTPP operational field guidelines and related reports, ensuring consistent documentation of pavement condition across both manual and automated approaches. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates a specific example of the distress types documented during these inspections.</p>
+<!-- concept-compliance:begin fig=e866ea9a n=7 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-7">
+<img src="assets/pavement-distress-data-collection/e866ea9a28afe93fd9a3a3b8a686725f96903c07c1bf8915c4f0ee10eaeb4b1a.jpg" alt="Close-up of a moderate severity pothole on an asphalt pavement surface.">
+<figcaption>Close-up view of a moderate severity pothole on an asphalt pavement surface. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a close-up view of a pothole on a paved surface, characterized by a central depression with exposed underlying material surrounded by a network of interconnected cracks.</p>
+<p>Field crews acquire pavement distress information through a coordinated set of nondestructive visual, photographic, and manual measurement activities [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The visual component begins with a manual walk‑over in which observers lay a tape measure along the shoulder of each hundred‑meter test segment to establish a longitudinal reference and record the station of each observed defect, while a second tape placed across the pavement captures the transverse offset and lateral extent of the distress [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. Defects are sketched on standard map sheets, annotated with a distress type code and a severity rating of low, medium, or high as defined in the Distress Identification Manual, and the sketches are supplemented by paper data‑collection forms that capture the same observations [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. To provide a nondestructive indication of the pavement’s thermal condition, surface temperature is measured immediately before the visual inspection and again after the survey, a practice that helps interpret the visibility and apparent severity of cracks, faulting, and other surface distresses [<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>]. High‑resolution 35 mm (1.38‑inch) black‑and‑white photographs are taken of each section during the walk‑over; one set of film serves as the primary visual record, while a second set is later processed with optical image analysis to quantify distortion in the transverse profile [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. The photographs are digitized with PADIAS version 4.2, which extracts crack types and other distress attributes for entry into the distress database, thereby providing a quantitative complement to the hand‑drawn maps [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. On‑site nondestructive measurement devices are employed to obtain numeric indicators of specific distress mechanisms; a Georgia‑style faultmeter is used to measure the vertical fault height of individual joints and cracks, delivering a direct measure of joint displacement [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]. Edge‑related conditions are evaluated by measuring lane‑to‑shoulder dropoff for asphalt concrete sections and, for Portland cement concrete, separation between the travel lane and the shoulder, both of which quantify vertical offsets at the pavement edge [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. For asphalt concrete surfaces, manual distress surveys record transverse‑profile visits that document surface shape, rut‑depth points that quantify the depth of rutting, and drop‑separation measurements that indicate vertical offsets at cracks or joints, providing a detailed profile of surface roughness and deformation [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. A dipstick tool is used in the field to perform manual transverse‑profile (TPF) measurements, producing a quantitative profile of surface shape, roughness, or rutting that complements the visual and photographic records [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The combination of visual mapping, precise location measurement with tapes, temperature monitoring, photographic documentation, PADIAS processing, fault height measurement, lane‑to‑shoulder dropoff, rut‑depth and drop‑separation points, and dipstick transverse‑profile readings supplies a comprehensive, quantifiable picture of pavement surface condition, including the amount and severity of cracking, patching, potholes, surface deformation, and joint defects [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>].</p>
+<p>The following figure illustrates the LTPP transverse pavement distortion indices derived from these measurement protocols.</p>
+<!-- concept-compliance:begin fig=1dde3357 n=8 -->
+<figure class="cmp-figure" id="cmp-pavement-distress-data-collection-8">
+<img src="assets/pavement-distress-data-collection/1dde335789e26f24b1b8117bca91b98557199a634842d2040618846c3319d493.jpg" alt="Diagram showing how transverse pavement distortion indices are measured using a straightedge across the right and left lane halves." aria-describedby="cmp-pavement-distress-data-collection-8-ld">
+<figcaption>Illustration of LTPP transverse pavement distortion indices based on 1.8-m (6- ft) straightedge reference. [<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</figcaption>
+</figure>
+<div id="cmp-pavement-distress-data-collection-8-ld" hidden>
+<p>The diagram illustrates the measurement of transverse pavement distortion indices using a 1.8-m (6-ft) straightedge reference. The pavement surface is divided into a Right Lane Half and a Left Lane Half, separated by a center line. The measurement begins at the Outside Lane Edge on the left side.</p>
+<p>For each lane half, the straightedge is positioned over the pavement surface to identify a depression. Three specific indices are computed for each half: the Depth, which is the maximum vertical displacement from the bottom of the straightedge to the pavement surface; the Offset, which is the horizontal distance from the outside lane edge to the point of maximum depth; and the Depression Width, which is the horizontal width of the depression at the level of the straightedge.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The diagram illustrates the measurement of transverse pavement distortion indices using a 1.8-m (6-ft) straightedge reference. The pavement surface is divided into a Right Lane Half and a Left Lane Half, separated by a center line. The measurement begins at the Outside Lane Edge on the left side.</p>
+<p>For each lane half, the straightedge is positioned over the pavement surface to identify a depression. Three specific indices are computed for each half: the Depth, which is the maximum vertical displacement from the bottom of the straightedge to the pavement surface; the Offset, which is the horizontal distance from the outside lane edge to the point of maximum depth; and the Depression Width, which is the horizontal width of the depression at the level of the straightedge.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a cross-sectional diagram of a pavement lane divided into a right and left half, showing how a straightedge is positioned over the surface to measure distortion. It visually defines three specific surface profile distortion indices computed for each half of the lane: maximum depth, offset from the lane edge to the point of maximum depth, and depression width.</p>
+<p><small>[1] — Ch. 6 (pp. 25–27); [2] — App. A (p. 33), PAVEMENT DISTRESS (p. 18); [3] — DISTRESS SURVEY FOR PAVEMENTS … (p. 115), INSTRUCTIONS FOR COMPLETING DI… (pp. 101–102), SURVEY SHEETS’ DATA ELEMENTS (p. 103); [4] — Ch. 9 (pp. 65–76), Ch. 17 (pp. 197–198); [5] — 12. FAULTING OF TRANSVERSE JOI… (p. 131), INSTRUCTIONS FOR COMPLETING DI… (pp. 99–100), SURVEY SHEETS&rsquo; DATA ELEMENTS (p. 101); [6] — Ch. 9 (pp. 52–54)</small></p>
+<h2 id="data-interpretation-and-diagnosis">Data interpretation and diagnosis</h2>
+<p>The transverse cracks recorded in the LTPP distress surveys are most often linked to low‑temperature contraction and to reflection cracking that propagates through an overlay, indicating that environmental exposure (cold temperatures) and the presence of an existing crack network are the primary drivers of the observed condition. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[4] — Ch. 9 (p. 65)</small></p>
+<h2 id="findings-confidence-and-next-actions">Findings, confidence, and next actions</h2>
+<p>The compiled distress records enable analysts to locate and classify pavement defects by integrating hand‑drawn maps, digitized 35‑mm photographs, and dipstick‑derived texture‑profile‑function measurements that have been entered, quality‑checked, and stored in the AIMS database for subsequent analysis. This systematic inventory supports quantitative conclusions such as the extent of cracking, the ability to differentiate transverse from longitudinal cracks, the reassignment of reflection‑cracking to appropriate categories, and the measurement of joint fault heights, thereby informing interpretations of crack mechanisms, wheel‑path influences, and joint condition across asphalt concrete, jointed plain concrete, and continuously reinforced concrete sections. By linking manual, photographic, profile, and fault measurements through the SURVEY_ID index in the MON_DIS_LINK table, a comprehensive view of a test section’s condition can be assembled even when data were collected on different days. Adjustments for pavement width using the SURVEY_WIDTH field mitigate the bias introduced by the typical 4.3 m coverage of photographic surveys compared with the narrower strip surveyed manually, allowing more consistent time‑series of total crack length and distress area. The requirement that every identified distress type on a continuously reinforced concrete surface be recorded, with a zero entry explicitly confirming the absence of a distress, provides a complete inventory of condition before the crew departs the site. However, many original 35‑mm film images remain only in analog form, only a modest subset have been digitized, and some distress records exist solely as scanned paper forms or in AIMS but not in the primary PPDB, creating potential gaps and entry‑related uncertainties. Width differences can still generate anomalies if the SURVEY_WIDTH adjustments are not applied correctly, and any missing survey component results in an absent link in the MON_DIS_LINK table, leaving gaps in the linked record. Because the program does not automatically classify cracks, interpretation of crack mechanisms relies on subjective assessment of hand‑drawn maps and photographs, and legacy PADIAS versions have not been uniformly reprocessed, leading to inconsistencies across tables. Manual fault measurements are limited to jointed plain concrete pavements, reducing confidence in fault‑height assessments for other surface types. The reliance on field personnel to recognize and log each distress element using predefined symbols means that conclusions are limited to the presence or absence of recorded items, with no information on measurement precision, sampling representativeness, or quantitative thresholds, leaving uncertainty about detection reliability and confidence in the recorded data. Consequently, while the assembled distress data provide a robust basis for identifying distress locations, types, and severities, the quality of derived conclusions remains contingent on successful digitization, consistent width adjustments, comprehensive survey coverage, and the subjective nature of manual interpretation.</p>
+<p>The pavement distress data collection system, as embodied in the MON_DIS tables, enables reliable quantification of the amount and severity of cracking, patching, potholes, surface deformation, joint defects and other surface defects. High‑resolution 35‑mm (1.38‑inch) photographic images originally provided the primary source of distress information, creating a permanent visual record that can be reviewed and reinterpreted later, which supports the construction of distress time histories. Manual field measurements, such as fault‑height data captured with a Georgia‑style faultmeter and lane‑to‑shoulder drop‑off measurements, complement the photographic data and allow analysts to compute section‑level statistics, including average fault height and comparative performance across asphalt concrete and various concrete surface types. However, the combination of photographic interpretation and manual inspection introduces methodological differences in detection sensitivity and can produce illogical trends in combined series, creating uncertainty in the analysis. Early entries derived from the original PADIAS software are being re‑interpreted with version 4.2, indicating that historic values may be less reliable. Moreover, the fault‑height table deliberately excludes null values and any measurements less than –1 ft, which limits the completeness of the statistical summaries. Consequently, while the data collection supports conclusions about overall distress patterns, severity distributions, and surface‑type performance, uncertainties remain regarding the accuracy of early photographic data, the effect of excluded measurements, and the potential inconsistencies when merging disparate data sources. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>][<sup><a href="#ref-6" aria-label="Reference 6">6</a></sup>]</p>
+<p><small>[2] — PAVEMENT DISTRESS (p. 18); [4] — Ch. 9 (pp. 64–76), Ch. 17 (pp. 197–198); [5] — INSTRUCTIONS FOR COMPLETING CR… (p. 107); [6] — Ch. 9 (pp. 52–54)</small></p>
+<p>Following a manual distress survey, the next step is to supplement the distress inventory with structural measurements: transverse profile data are gathered on asphalt surfaces and joint faulting is measured on Portland cement concrete surfaces. These measurements are performed according to the SHRP dipstick profile and faultmeter field guidelines, providing quantitative information that can be used to assess pavement condition, verify design assumptions, and guide any needed preservation or corrective actions. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 6 (p. 26)</small></p>
+<h2 id="related-concepts">Related Concepts</h2>
+<ul>
+<li><a href="distress-data-recording.html">Distress Data Recording</a></li>
+<li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li>
+</ul>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson, B. K. Ostrom, and P. N. Schmalzer, &quot;Guidelines for the Collection of Long-Term Pavement Performance Data,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-067, 2006.</li><li id="ref-2">G. E. Elkins, B. Ostrom, B. Visintine, and J. Groeger, &quot;Long-Term Pavement Performance Ancillary Information Management System (AIMS) Reference Guide,&quot; AMEC Engineering and Infrastructure, Inc., Rep. FHWA-HRT-12-058, 2012.</li><li id="ref-3">J. S. Miller and W. Y. Bellinger, &quot;Distress Identification Manual for the Long-Term Pavement Performance Program (Fifth Revised Edition),&quot; Office of Infrastructure Research and Development, Federal Highway Administration, Rep. FHWA-HRT-13-092, 2014.</li><li id="ref-4">G. E. Elkins and B. Ostrom, &quot;Long-Term Pavement Performance Information Management System User Guide,&quot; Wood Environment &amp; Infrastructure Solutions, Inc., Rep. FHWA-HRT-21-038; HRDI-30, 2021.</li><li id="ref-5">J. S. Miller and W. Y. Bellinger, &quot;Distress Identification Manual for the Long-Term Pavement Performance Program (Fourth Revised Edition),&quot; Office of Infrastructure Research and Development, Federal Highway Administration, Rep. FHWA-RD-03-031, 2003.</li><li id="ref-6">G. E. Elkins, P. Schmalzer, T. Thompson, and A. Simpson, &quot;Long-Term Pavement Performance Information Management System Pavement Performance Database User Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-RD-03-088, 2003.</li>
+</ol>
+</section></article>
+<style>
+/* FR-MH-D.3: hierarchy concept-map diagram (md->html reverse builder; per-page inject) */
+figure.hier-diagram { overflow-x: auto; margin: 1.5rem 0; }
+svg.hd { max-width: 100%; height: auto; display: block; margin-inline: auto;
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+svg.hd text { text-anchor: middle; dominant-baseline: middle; }
+svg.hd .hd-hub rect { fill: var(--accent); stroke: var(--accent); }
+svg.hd .hd-hub text { fill: var(--bg); }
+svg.hd .hd-child rect { fill: var(--chip); stroke: var(--border); stroke-width: 1; }
+svg.hd .hd-child text { fill: var(--fg); }
+svg.hd .hd-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+svg.hd .hd-stub { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+svg.hd .hd-child { cursor: pointer; }
+svg.hd .hd-child a rect { transition: fill .12s ease, stroke .12s ease; }
+svg.hd .hd-child:hover rect,
+svg.hd .hd-child a:focus rect,
+svg.hd .hd-child a:focus-visible rect { fill: var(--chip); stroke: var(--link); stroke-width: 2; }
+.hd-tooltip { position: fixed; z-index: 10000; max-width: 22rem; padding: .45rem .7rem;
+  background: var(--fg); color: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  font-size: .8rem; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity .12s ease; box-shadow: 0 3px 12px rgba(0, 0, 0, .28); }
+.hd-tooltip.hd-tooltip-show { opacity: 1; visibility: visible; }
+</style>
+<script>
+(function () {
+  var tip = null;
+  function ensureTip() {
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "hd-tooltip";
+      tip.setAttribute("role", "tooltip");
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+  function show(node) {
+    var desc = node.getAttribute("data-desc");
+    if (!desc) return;
+    var t = ensureTip();
+    t.textContent = desc;
+    var r = node.getBoundingClientRect();
+    t.style.left = Math.max(8, Math.round(r.left)) + "px";
+    t.style.top = Math.round(r.bottom + 8) + "px";
+    t.classList.add("hd-tooltip-show");
+  }
+  function hide() { if (tip) tip.classList.remove("hd-tooltip-show"); }
+  var nodes = document.querySelectorAll(".hd-child");
+  for (var i = 0; i < nodes.length; i++) {
+    (function (node) {
+      node.addEventListener("mouseenter", function () { show(node); });
+      node.addEventListener("mouseleave", hide);
+      var focusTarget = node.querySelector("a") || node;
+      focusTarget.addEventListener("focus", function () { show(node); });
+      focusTarget.addEventListener("blur", hide);
+    })(nodes[i]);
+  }
+})();
+</script>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

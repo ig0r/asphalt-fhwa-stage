@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>High-Speed Longitudinal Profiling</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html" class="active" aria-current="page">High-Speed Longitudinal Profiling</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><span class="crumb-current">High-Speed Longitudinal Profiling</span></nav>
+<article><h1>High-Speed Longitudinal Profiling</h1>
+<div class="meta"><div class="part-of">Part of: <a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a> <span class="edge edge-taxonomic" title="High-Speed Longitudinal Profiling is a topic under Longitudinal Profile Measurement Type.">is-subtopic-of</span></div><div class="edge-reading">High-Speed Longitudinal Profiling is a topic under Longitudinal Profile Measurement Type.</div><div><a class="tag" href="index.html?q=pavement-profile-data">pavement-profile-data</a><a class="tag" href="index.html?q=high-speed-longitudinal-profiling">high-speed-longitudinal-profiling</a><a class="tag" href="index.html?q=texture-sensing-lasers">texture-sensing-lasers</a><a class="tag" href="index.html?q=profile-data-collection">profile-data-collection</a><a class="tag" href="index.html?q=measurement-techniques">measurement-techniques</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>High‑speed longitudinal profiling is an industry‑standard, non‑contact inertial‑profiler technique that records the continuous longitudinal elevation of pavement surfaces and bridge approaches while the vehicle travels at near‑speed‑limit speeds [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. It delivers real‑time surface‑profile data that are processed into ride‑quality indices such as the International Roughness Index, Ride‑Quality Index and Profile Index, enabling engineers to locate and quantify bumps, dips, settlement, joint faulting and other vertical irregularities and to verify that as‑built smoothness criteria are met for both new construction and existing structures [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The system employs accelerometers and dual 62.5‑kHz texture‑sensing lasers sampling at approximately 0.012 in (0.5 mm) intervals, applies a fourth‑order Butterworth high‑pass filter with a 300‑ft cutoff and requires lead‑in/out lengths of at least 450 ft, thereby producing high‑resolution, repeatable roughness metrics without lane closures and providing a baseline for construction‑stage corrections, long‑term performance monitoring, and maintenance planning [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<!-- HIER-DIAGRAM:START -->
+<p><a href="https://highways.dot.gov">FHWA</a> asphalt pavement guides covering <strong>“High-Speed Longitudinal Profiling”</strong> also include the following subtopics: <a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> and <a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a>.</p>
+<figure class="hier-diagram">
+  <svg class="hd" viewBox="0 0 358 210" width="358" height="210" role="group" aria-label="Concept map: High-Speed Longitudinal Profiling and its subtopics" xmlns="http://www.w3.org/2000/svg">
+    <g class="hd-hub"><rect x="74" y="16" width="210" height="48" rx="6"/><text class="hd-hub-label" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="179" y="32">High-Speed Longitudinal</tspan> <tspan x="179" y="48">Profiling</tspan></text></g>
+    <path class="hd-edge" d="M179 64 V 96 H 91 V 128"/>
+    <path class="hd-edge" d="M179 64 V 96 H 267 V 128"/>
+    <g class="hd-child" data-slug="inertial-profiler-setup-and-calibration" data-desc="This topic covers configuring and verifying the ICC inertial profiler before profile data are collected."><title>This topic covers configuring and verifying the ICC inertial profiler before profile data are collected.</title><a href="inertial-profiler-setup-and-calibration.html"><rect x="16" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="91" y="144">Inertial Profiler</tspan> <tspan x="91" y="160">Setup and…</tspan></text></a></g>
+    <g class="hd-child" data-slug="profile-data-collection-and-speed-management" data-desc="Profile Data Collection and Speed Management is a field procedure applied to Portland Cement Concrete (PCC) test sections that generates a continuous road‑elevation record using nondestructive…"><title>Profile Data Collection and Speed Management is a field procedure applied to Portland Cement Concrete (PCC) test sections that generates a continuous road‑elevation record using nondestructive…</title><a href="profile-data-collection-and-speed-management.html"><rect x="192" y="128" width="150" height="48" rx="6"/><text class="hd-child-label" text-anchor="middle" dominant-baseline="central" font-size="13"><tspan x="267" y="144">Profile Data</tspan> <tspan x="267" y="160">Collection and…</tspan></text></a></g>
+    <path class="hd-stub" d="M91 176 V 194"/>
+  </svg>
+</figure>
+<!-- HIER-DIAGRAM:END -->
+
+<p>High-Speed Longitudinal Profiling relies on <a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> to configure the ICC inertial profiler and verify laser height-sensor, accelerometer, and DMI distance calibration before data collection. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-5" aria-label="Reference 5">5</a></sup>] The procedure executes <a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a> on Portland Cement Concrete test sections by synchronizing sensors via a photocell trigger and driving at a constant speed of 80 km/h to generate continuous road-elevation records. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-investigation-objectives">Purpose and investigation objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#existing-information-and-records">Existing information and records</a></li><li><a href="#visual-inspection-and-condition-assessment">Visual inspection and condition assessment</a></li><li><a href="#field-measurements-and-testing">Field measurements and testing</a></li><li><a href="#structural-and-functional-performance">Structural and functional performance</a></li><li><a href="#findings-confidence-and-next-actions">Findings, confidence, and next actions</a></li><li><a href="#related-concepts">Related Concepts</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (5)</summary><div class="sources-body"><a href="#ref-1">Towards Sustainable Pavement Systems: A Reference Document (2015)</a>, <a href="#ref-2">LTPP Manual for Profile Measurements and Processing (2008)</a>, <a href="#ref-3">Pavement Remaining Service Interval Implementation Guidelines (2013)</a>, <a href="#ref-4">FHWA LTPP Guidelines for Measuring Bridge Approach Transitions Using Inertial Profilers (2016)</a>, <a href="#ref-5">LTPP Manual for Falling Weight Deflectometer Measurements, Version 4.1 (2006)</a></div></details>
+<details class="subconcepts-toggle"><summary>Sub-concepts (2)</summary><div class="subconcepts-body"><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> · <a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></div></details>
+<h2 id="purpose-and-investigation-objectives">Purpose and investigation objectives</h2>
+<p>High‑speed longitudinal profiling, performed with real‑time non‑contact inertial profilers, evaluates the longitudinal elevation condition of the pavement surface, including freshly placed concrete and other pavement types, as well as the bridge approach system and its transition to the deck [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The primary condition examined is the surface profile, which provides direct measures of ride‑quality indicators such as the International Roughness Index, the Ride‑Quality Index, and various forms of the Profile Index, and can also reveal the alignment of stringlines and the condition of the underlying subgrade or subbase [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The investigation must determine whether the as‑built profile satisfies the applicable smoothness criteria established for the project or for bridge‑approach specifications [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. It must identify any profile problems that arise from texturing, joint formation, or differential settlement, and locate the exact positions of bumps, dips, or settlement along the measured section [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The magnitude of each irregularity is quantified with the standard indices (IRI, RSE, PI) so that the size of the disturbance can be compared against allowable limits and assessed for potential dynamic effects such as excessive truck bounce [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The study also evaluates the overall pavement condition in the transition zones, noting cracking, deformations, and texture changes that may influence smoothness or indicate underlying distress [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Key questions the investigation should answer include: where along the profile any vertical irregularities occur, how large they are, whether they would induce unacceptable dynamic responses, whether the bridge‑approach transition meets the required smoothness specifications, whether settlement is present at the deck approaches, and which bridge‑system factors are contributing to the observed conditions so that appropriate maintenance or design recommendations can be made [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. By establishing a measured baseline, the profiling data can guide construction‑stage corrections, later curing and warping studies, and long‑term performance monitoring to improve pavement longevity and ride quality [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — Ch. 11 (pp. 208–209); [4] — Ch. 1 (pp. 8–16), Ch. 3 (pp. 30–35)</small></p>
+<p>Findings from high‑speed longitudinal profiling obtained with real‑time, non‑contact profilers positioned behind the paver provide immediate IRI and Profile Index values and a baseline surface shape free from distortions caused by texture‑building or joint‑forming operations. This on‑site information enables adjustment of string‑line alignment, subgrade preparation, and paving parameters, preventing profile defects and improving initial slab smoothness. The smoother surface translates into higher vehicle mileage, postpones ride‑related maintenance and rehabilitation, and extends overall service life, thereby informing planning, design, and long‑term asset‑management decisions. The profiler also captures longitudinal profiles at three lateral positions—the wheel path, near the shoulder, and near the inner lane edge—yielding quantitative smoothness assessments for each WIM section. By summarizing the measured profiles into roughness indices such as IRI, half‑car roughness, and ride quality at user‑defined intervals, engineers obtain objective criteria that can be aggregated for network‑wide monitoring or applied to individual projects. When sections exceed established roughness thresholds, the data pinpoint where maintenance or rehabilitation is required, guide design calibrations, and support planning efforts to allocate resources efficiently. Because the same data set satisfies both network‑level and project‑level requirements, it provides a common basis for flagging deficient sections, scheduling targeted maintenance, and justifying rehabilitation actions across the pavement system. Across the guides, the practice of using high‑speed longitudinal profiling thus underpins decisions throughout the pavement life cycle—from initial construction adjustments through ongoing performance monitoring to prioritization of repair and renewal activities.</p>
+<p>High‑speed longitudinal profiling supplies engineers with a continuous, high‑resolution record of pavement and bridge‑approach elevations that directly informs a range of engineering decisions. The detailed profiles expose the exact locations and magnitudes of bumps, dips, and subtle settlement at deck approaches, allowing designers to adjust transition geometry and planners to target maintenance or rehabilitation where roughness exceeds prescribed limits. By quantifying ride‑quality indices such as the International Roughness Index (IRI) and the Ride‑Smoothness Index (RSE), the data provide a reproducible, time‑stable metric that agencies can compare against established tolerance thresholds—80 inches per mile for post‑construction bridge surveys and 170 inches per mile to distinguish smooth from rough bridge locations. These thresholds enable the prioritization of grinding, resurfacing, or other corrective actions and support consistent scheduling of routine maintenance and larger rehabilitation programs. The extended pavement lengths captured before and after the bridge furnish the context needed to model truck‑induced dynamic effects, feeding into load‑rating analyses and long‑term performance forecasts. Photocell‑triggered start‑and‑end markers together with a 300‑ft upper‑wavelength filter isolate bridge‑approach disturbances without additional corrections, producing reliable elevation graphs for every surveyed section. The resulting quantitative measures verify that design smoothness criteria are being met, flag potential structural issues early—especially settlement that may not be evident through cracking—and generate specific recommendations to achieve and sustain smoothness specifications throughout the bridge’s service life. The Smoothness Assurance Module further automates the detection of out‑of‑tolerance spots, reinforcing data‑driven decision making across planning, design, maintenance, and rehabilitation activities. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[1] — Ch. 11 (pp. 208–209); [2] — Ch. 2 (p. 93); [3] — Ch. 3 (p. 28); [4] — Ch. 1 (pp. 8–11), Ch. 3 (pp. 30–39)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>High‑speed longitudinal profiling is regarded as the industry‑standard method for quantifying pavement roughness on any surface where such measurement is required, encompassing both flexible asphalt concrete and rigid Portland‑cement‑concrete pavements. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The inertial profiler can be deployed on jointed PCC decks to locate bumps, dips, fault heights, and slab curvature, making it appropriate for concrete pavements that exhibit joint‑related defects. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The technique also remains suitable when the surface displays common distresses such as cracking, deformation, or texture variations, with particular relevance to transition zones where smoothness, bump or dip detection, texture, and faulting must be quantified. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Because the equipment collects continuous longitudinal data at near‑speed‑limit travel, it fulfills both network‑level and project‑level data needs without requiring lane closures. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] It can be applied on bridge approaches and bridge decks, and is compatible with straight, skewed, or curved bridge alignments provided that safety constraints are met and the profiler maintains a constant speed. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] A test section is defined to extend roughly 200 ft (61 m) before and after the bridge deck, and a minimum of 450 ft (137 m) of lead‑in and lead‑out is required to accommodate a fourth‑order Butterworth high‑pass filter with a 300‑ft (91‑m) cutoff wavelength. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The high‑speed inertial profiler is equipped with dual 62.5‑kHz texture‑sensing lasers that record profile points at 0.012‑inch (0.5‑mm) intervals, delivering the resolution needed for indices such as IRI and RSE and supporting faulting assessments in concrete pavements. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p>The following figure shows the inertial road profilers used to measure IRI, RN, and other roughness indices.</p>
+<!-- concept-compliance:begin fig=d59d6558 n=1 -->
+<figure class="cmp-figure" id="cmp-high-speed-longitudinal-profiling-1">
+<img src="assets/high-speed-longitudinal-profiling/d59d6558f9766379b64157e992aea8cdc765358599933800b4c621ee4d74deea.jpg" alt="Four yellow vans equipped with inertial road profilers used to measure pavement roughness.">
+<figcaption>A fleet of yellow vans equipped with inertial road profilers. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays a row of four yellow vans parked on a paved surface, each outfitted with roof-mounted sensor arrays and front bumper-mounted measurement devices.</p>
+<p><small>[3] — Ch. 3 (p. 28); [4] — Ch. 1 (pp. 8–16)</small></p>
+<p>High‑speed longitudinal profiling delivers rapid, repeatable data with sample intervals of one inch or finer, and the 62.5‑kHz texture‑sensing lasers sample at 0.012‑inch increments. However, the long‑wave profile generated by the inertial system does not reproduce the true pavement shape, and bump heights derived from the data are only representative values rather than exact measurements. The texture lasers also introduce non‑sampling spikes that have no consensus removal method, and no widely available software exists to translate those spikes into reliable step measurements at bridge transitions. The system’s accelerometer becomes unreliable when vehicle speed falls below about 15 mi/h (25 km/h), producing abnormally high and often invalid IRI values at low speeds. Data collection is further constrained by the requirement that the pavement be dry and free of debris, and that traffic, weather, and speed limits permit safe operation. Equipment‑related problems such as sensor failures, distance‑measuring instrument (DMI) shifts, or operator errors can generate spikes or unexplained variability, and the procedure mandates at least three error‑free runs in each wheelpath to be acceptable. When these conditions cannot be satisfied—persistent low‑speed traffic, adverse weather, or unresolved equipment issues—the high‑speed method should be postponed or the equipment serviced. Moreover, when only a few bridges require investigation or when a higher‑fidelity, unfiltered profile is needed for precise step geometry or texture analysis, a complementary low‑speed approach such as a walking profiler or Face Dipstick should be employed despite the need for lane closures, because these methods provide finer resolution and a more true representation of the profile. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<!-- concept-tabular:begin key=a4ca1fa1 src=fhwa-hrt-16-072::tab:1 -->
+<p>The table below compares the pros and cons of inertial profilers, dipsticks, and walking profilers.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-high-speed-longitudinal-profiling-1-cap" tabindex="0"><table class="ct-table" id="ct-high-speed-longitudinal-profiling-1" aria-describedby="ct-high-speed-longitudinal-profiling-1-sum">
+<caption id="ct-high-speed-longitudinal-profiling-1-cap">Comparison of testing devices.</caption>
+<thead>
+<tr><th scope="col">Device</th><th scope="col">Pros</th><th scope="col">Cons</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Inertial profiler</th><td>1-inch (25.4-mm) or lesssample rate.Quick (multiple sites per day).No lane closure required.No site preparation.</td><td>High wavelengths filtered out.</td></tr>
+<tr><th scope="row">Dipstick®</th><td>True profile.</td><td>• Lane closure.Necessary site preparation.Slow speed (approximately 1 siteper day).• 1-ft (0.305-m) sample rate.</td></tr>
+<tr><th scope="row">Walking profiler</th><td>1-inch (25.4-mm) or lesssample rate.True profile.</td><td>• Lane closure.Site preparation necessary.Slow pace of measurement(approximately 1 site per day).</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-high-speed-longitudinal-profiling-1-sum">Rows list different testing devices, columns give their pros and cons.</p>
+
+<p><em>Source: FHWA LTPP Guidelines for Measuring Bridge Approach Transitions Using Inertial Profilers, Table 1.</em> [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[4] — Ch. 1 (pp. 8–11), Ch. 2 (pp. 26–29)</small></p>
+<h2 id="existing-information-and-records">Existing information and records</h2>
+<p>When preparing a high‑speed longitudinal profiling survey, the crew should first consult the agency’s bridge inventory and any prior condition surveys to obtain the bridge’s length and width, the type and length of its approaches, and the pavement type (such as asphalt concrete or PCC). Existing records of pavement condition—including observed cracking, deformations, and texture, especially in transition zones—should be reviewed, as should any documented landmarks or benchmarks that can aid in locating the test section. Photographic records of the bridge superstructure, pavement, and unique features are also valuable for confirming site conditions before data collection. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p>The following figure illustrates the site layout for a skewed joint, as referenced in form 1B.</p>
+<!-- concept-compliance:begin fig=ede4be29 n=2 -->
+<figure class="cmp-figure" id="cmp-high-speed-longitudinal-profiling-2">
+<img src="assets/high-speed-longitudinal-profiling/ede4be29aa4a83444eb3860c9848a514fd3b2518127d4e6ce20ed7a647d92e5a.jpg" alt="Form 1B diagram showing a skewed bridge site layout with labeled dimensions for length, width, and skew angle." aria-describedby="cmp-high-speed-longitudinal-profiling-2-ld">
+<figcaption>Diagram of a skewed bridge site layout for longitudinal profiling data collection. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</figcaption>
+</figure>
+<div id="cmp-high-speed-longitudinal-profiling-2-ld" hidden>
+<p>Form 1B - Bridge Profiling Site Info Layout, revised 15 JUN, 2015. The top section is a diagram of a two-lane bridge with skewed deck joints. It labels the Edge/Railing, Fog line, and Centerline. Dimensions are marked as [A] Bridge length, [B] Bridge Width, [C] Lane Width, [D] Distance of Deck Face to Posts, [E] Length of skew, and [F] Perpendicular distance. The skew angle is labeled as theta. Bridge Posts are indicated at the corners.</p>
+<p>The bottom section contains fields for data entry. Measurements are to the outside edge of stripes using a minimum 12&quot; diameter measuring wheel. Fields include [A] Bridge length, [B] Bridge Width, [C] Lane Width, [D] Distance of Deck Face to Posts, Number of Lanes, Deck Joints (Skewed), Deck Joint Types (No Joints / Open / Closed), Skew measurements [E] Length and [F] Perpendicular distance, Bridge Pavement Condition, Road Pavement Condition, and Skew angle. It also asks if there are Bridge Posts (Yes/No) and lists surface types for Approach, Bridge, and Leaving roads for Lane 1 (NB/EB) and Lane 2 (SB/WB) as AC or PCC.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>Form 1B - Bridge Profiling Site Info Layout, revised 15 JUN, 2015. The top section is a diagram of a two-lane bridge with skewed deck joints. It labels the Edge/Railing, Fog line, and Centerline. Dimensions are marked as [A] Bridge length, [B] Bridge Width, [C] Lane Width, [D] Distance of Deck Face to Posts, [E] Length of skew, and [F] Perpendicular distance. The skew angle is labeled as theta. Bridge Posts are indicated at the corners.</p>
+<p>The bottom section contains fields for data entry. Measurements are to the outside edge of stripes using a minimum 12&quot; diameter measuring wheel. Fields include [A] Bridge length, [B] Bridge Width, [C] Lane Width, [D] Distance of Deck Face to Posts, Number of Lanes, Deck Joints (Skewed), Deck Joint Types (No Joints / Open / Closed), Skew measurements [E] Length and [F] Perpendicular distance, Bridge Pavement Condition, Road Pavement Condition, and Skew angle. It also asks if there are Bridge Posts (Yes/No) and lists surface types for Approach, Bridge, and Leaving roads for Lane 1 (NB/EB) and Lane 2 (SB/WB) as AC or PCC.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a schematic &lsquo;Form 1B&rsquo; for recording site information at a bridge with a skewed interface, detailing the layout of lanes, fog lines, and bridge posts. The diagram includes specific fields for measuring the bridge length, width, and the perpendicular distance of the skew, which are required inputs for the survey. This form is used to record dimensional information relevant to the survey, ensuring that the profile crew captures the necessary geometric data for bridges having a skewed interface with the roadway.</p>
+<p><small>[4] — Ch. 1 (pp. 11–16)</small></p>
+<p>Current records of high‑speed longitudinal profiling on bridge approaches contain several gaps that can only be resolved through targeted field work. The texture‑laser data frequently exhibit spikes that are not part of the true sampling, and there is no consensus on how to remove them, leaving fine‑scale texture and step measurements uncertain. In addition, no commercial software exists to extract the exact pavement‑bridge transition step, so reported bump heights remain only representative values. The standard practice of using 200 ft (61 m) lead‑in and lead‑out sections is derived from LTPP guidelines rather than site‑specific validation, especially for rural bridges where longer runs may be impractical, creating uncertainty about whether these lengths capture the relevant long‑wave profile effects. Field work must therefore test spike‑removal algorithms, develop or validate step‑extraction tools, and verify the adequacy of the 200‑ft sections. Another source of ambiguity is the precise location of the bridge‑approach interface, which may be invisible from the deck, and the reliance on GPS latitude‑longitude coordinates supplied by the agency or a prior survey, whose accuracy is often unconfirmed. The absence of permanent reflective markers or monuments at the start and end of the test section forces crews to use temporary cones, introducing inconsistency between surveys. Consequently, investigators need to locate the true interface, confirm the GPS positioning, and assess the presence or need for permanent markers. The data‑record format also contributes to uncertainty. The standard LTPP header cannot accommodate bidirectional increments, non‑zero start locations, or custom comments, and the long‑header workaround requires interpretation, leaving the exact context of measured sections unclear. Field verification of header entries is required to ensure that the recorded start points and comments accurately reflect the field conditions. Sensor‑related gaps further compromise the record. Inertial profiler accelerometers can generate abnormally high IRI values at speeds below the 15 mi/h (25 km/h) low‑speed threshold, and unexplained run‑to‑run variability or DMI shifts may appear unrelated to pavement conditions. The acceptance criterion of at least three error‑free wheel‑path runs with a cross‑correlation of 92 percent is not always met, and when repeatability fails the cause—whether hardware limitation, traffic, weather, or other unknown factors—must be identified on site. Finally, there is no universally accepted IRI standard for bridge decks and approaches. Agencies monitor bridge smoothness with IRI but lack consensus on acceptable values, and the presumed increase in roughness at transition zones has not been consistently documented. Field profiling is therefore needed to verify actual IRI levels and to establish reliable tolerance limits, such as the post‑construction threshold of 80 in/mi (1,263 mm/km) and the rough‑smooth boundary of 170 in/mi (2,683 mm/km). [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[4] — Ch. 1 (pp. 8–16), Ch. 2 (pp. 20–29), Ch. 3 (pp. 37–39)</small></p>
+<h2 id="visual-inspection-and-condition-assessment">Visual inspection and condition assessment</h2>
+<p>High‑speed longitudinal profiling is primarily employed to capture the longitudinal shape of the wheel path and to derive roughness‑related indices, with the system capable of identifying fault heights on jointed Portland cement concrete (PCC) pavements and detecting bumps or dips that correspond to faulting and localized surface irregularities [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. When applied to bridge approaches, the profiling process is intended to reveal vertical geometric anomalies such as bumps, dips, and any settlement that may develop at the transition between the approach and the bridge deck, because these features directly influence ride quality and structural performance [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. In concrete decks the profiler can also detect step changes that indicate faulting, a condition of particular concern for PCC surfaces [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. In addition to these vertical movements, operators are required to record observable surface conditions including cracking, deformations, and texture irregularities, with special attention to the pavement‑bridge interface where such signs often accompany faulting or settlement [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Although the profiling equipment itself does not directly quantify other visible defects such as rutting, spalling, pumping, erosion, or drainage problems, the presence of these distresses may be noted during the visual inspection that accompanies data collection [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>].</p>
+<p><small>[3] — Ch. 3 (p. 28); [4] — Ch. 1 (pp. 8–16), Ch. 3 (pp. 30–35)</small></p>
+<h2 id="field-measurements-and-testing">Field measurements and testing</h2>
+<p>High‑speed longitudinal profiling employs a FHWA‑approved inertial profiler equipped with accelerometers and profile lasers to capture wheel‑path elevation at near‑speed‑limit travel, providing the raw data from which a suite of roughness and condition indices are derived [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The profiler records longitudinal elevation using two 62.5‑kHz texture‑sensing lasers positioned in the left and right wheelpaths that sample the surface at approximately 0.012 inch (0.5 mm) intervals, generating high‑resolution step‑difference data that are expressed as mean profile depth in accordance with ASTM 1845 [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The raw elevation series are filtered with a fourth‑order Butterworth high‑pass filter set to a 300‑ft cutoff wavelength and a low‑pass filter set to zero, and a lead‑in and lead‑out of at least 1.5 times the filter wavelength (approximately 450 ft) are required to normalize the profile [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Permanent monuments placed 200 ft upstream of the bridge deck together with reflective stripes or cones at the bridge boundaries activate a photocell that marks the exact start and end of the test section and helps maintain a consistent vehicle speed [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Daily nondestructive checks include a laser sensor verification and a bounce test to confirm sensor health before data collection [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. In addition to elevation, the profiler records ambient and surface temperatures, GPS coordinates, and forward‑looking photographs to provide contextual information for later analysis [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The processed profile yields the International Roughness Index, calculated via a quarter‑car simulation and typically averaged from the two wheel‑path profiles, and the IRI serves as the primary indicator of ride quality [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Bridge‑approach tolerance limits for IRI are commonly set at 80 in/mi for new bridges and 170 in/mi to distinguish smooth from rough sections [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The same longitudinal elevation data are used to simulate rolling‑straight‑edge and diamond‑grinding operations, enabling detection of bumps, dips, settlement, or other structural irregularities at bridge approaches [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Additional indices derived from the profile include the roughness index, half‑car roughness index, ride quality index, ride number, profilograph index, and heavy‑truck dynamic loading index, each providing more detailed insight into specific pavement performance aspects [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. For jointed Portland cement concrete pavements, the profile can be examined for fault heights and slab curvature, which indicate joint faulting or slab warping [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. At each bridge location three profile passes are collected in each direction; unless data quality issues are identified, the second pass is selected for reporting, and ProVAL cross‑correlation analysis is applied to verify run‑to‑run repeatability [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The Smoothness Assurance Module within ProVAL can plot IRI profiles and highlight locations where the IRI exceeds the tolerable limit, supporting nondestructive decision‑making [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Collectively, these measurements constitute a nondestructive evaluation method that quantifies ride quality, identifies surface texture, and reveals structural deficiencies without disturbing the pavement or bridge [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<p><small>[3] — Ch. 3 (p. 28); [4] — Ch. 1 (pp. 8–16), Ch. 2 (pp. 20–29), Ch. 3 (pp. 30–39)</small></p>
+<p>High‑speed longitudinal profiling is carried out with the FHWA Long‑Term Pavement Performance inertial profiler, which is equipped with three pavement‑profiling sensors positioned in the left, right and mid‑lane wheelpaths, a pair of 62.5‑kHz texture‑sensing lasers mounted in the left and right wheelpaths, ambient and surface temperature sensors, a GPS receiver, and a forward‑looking photo logger. The lasers acquire profile points at 0.012‑inch (0.5‑mm) intervals, yielding a sampling density well below the one‑inch maximum that the system is capable of, and they operate at a 62.5‑kHz pulse rate. Test sections for bridges are defined to begin 200 ft upstream of the leading edge of the deck and to extend 200 ft beyond the trailing edge, with a minimum lead‑in and lead‑out of 450 ft (the profiler’s default of 500 ft satisfies this requirement) to provide the length required by the fourth‑order Butterworth high‑pass filter whose cutoff wavelength is 300 ft. Permanent markers that establish the section limits must be placed within plus or minus one foot of the prescribed distances, and the profiler must travel at a constant speed through the lead‑in, data‑collection, and lead‑out zones. Temperature sensors record ambient and surface temperatures so that environmental conditions can be accounted for, and because the inertial profiler can operate without lane closures it may be used in open‑traffic conditions while still meeting the equipment, spacing, frequency and site‑condition criteria. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[4] — Ch. 1 (pp. 8–16)</small></p>
+<h2 id="structural-and-functional-performance">Structural and functional performance</h2>
+<p>High‑speed longitudinal profiling provides a range of surface‑roughness and ride‑quality metrics that can be used to evaluate a pavement’s functional condition. By recording the wheel‑path profile with an inertial profiler, indices such as the International Roughness Index, other roughness indices, half‑car roughness index, ride quality index, ride number, profilograph index, rolling‑straight‑edge simulation, bump/dip detection, fault heights and slab curvature on jointed PCC, and a heavy‑truck dynamic loading index are derived. These measurements capture texture and ride quality, but the source does not mention direct structural‑capacity parameters such as deflection, load‑transfer efficiency, layer thickness, friction or bearing strength. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 3 (p. 28)</small></p>
+<h2 id="findings-confidence-and-next-actions">Findings, confidence, and next actions</h2>
+<p>High‑speed longitudinal profiling is recognized across the guides as the accepted industry‑standard technique for quantifying pavement roughness, providing the raw longitudinal surface data from which indices such as the International Roughness Index, half‑car roughness, ride‑quality measures, and bump or dip detections can be derived at user‑defined intervals and satisfy both network‑level and project‑level data requirements. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>] When the profiling system incorporates non‑contact texture‑sensing lasers mounted on the paver or a work bridge, the equipment can generate IRI or Profile Index values in real time, establishing baseline profiles for freshly placed concrete and enabling immediate construction‑process adjustments such as string‑line alignment or subgrade profiling that improve initial ride quality and may extend service life. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] For bridge‑approach transitions, the inertial profiler reliably identifies the locations of bumps and dips, produces repeatable smoothness metrics—including IRI and simulated rolling‑straight‑edge values—and, by extending the continuous profile at least 200 ft upstream and downstream of the deck, supplies sufficient longitudinal context to isolate the bridge structure, obtain a representative bump height, evaluate settlement that may not be visible, and support dynamic‑load modeling and long‑term performance monitoring. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The same repeatable IRI values allow performance comparison across bridges, facilitate compliance verification with smoothness specifications throughout the service life of the structure, and help pinpoint locations where grinding or other maintenance actions may be required. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Nevertheless, several sources of uncertainty limit the precision of the conclusions. The long‑wave shape produced by the inertial system does not reproduce the true pavement contour, which reduces confidence in exact vertical step or faulting measurements. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The texture‑laser channel frequently contains non‑sampling spikes, and because there is no consensus on how best to filter these artifacts, step‑height accuracy can be further compromised. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The standard processing applies only a 300‑ft (91‑m) upper wavelength filter; without additional corrections, high‑frequency noise and geometric effects such as bridge curvature can cause variability in the identified edge‑of‑bridge locations. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Because analysis typically relies on a single selected run, any undetected anomaly in that pass propagates into the final interpretation. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] The absence of a universally accepted IRI tolerance for bridge decks forces the use of different limits—80 in/mi for post‑construction surveys and 170 in/mi for general bridge locations—introducing uncertainty when evaluating smoothness in transition zones. [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>] Earlier post‑hardening measurements of concrete pavements have been shown to be compromised by texture and joint effects, and the magnitude of the sustainability benefits, such as increased vehicle mileage or deferred maintenance, has not been quantified, leaving uncertainty about the exact performance gains that can be attributed to real‑time profiling. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Overall, the guides agree that high‑speed longitudinal profiling can support robust conclusions about pavement roughness, bridge‑approach smoothness, and long‑term performance trends, while acknowledging that measurement‑system characteristics, processing choices, and the lack of standardized tolerance criteria constitute the principal limitations and sources of uncertainty. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 11 (pp. 208–209); [3] — Ch. 3 (p. 28); [4] — Ch. 1 (pp. 8–11), Ch. 3 (pp. 30–39)</small></p>
+<p>Following high‑speed longitudinal profiling, agencies should immediately deploy non‑contact real‑time profilers positioned directly behind the paving machine to verify stringline alignment and to capture the subgrade and subbase profile, using those measurements to make on‑the‑fly construction‑process corrections that prevent the propagation of profile deviations [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The profile data collected in this manner constitute a baseline that can be retained for subsequent monitoring of pavement curing, curling, or warping, and can also inform ride‑related maintenance planning aimed at extending service life and deferring larger rehabilitation actions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. In parallel, the International Roughness Index values derived from the profiling run should be continuously compared to the tolerance limits established for bridge approaches—80 in/mi for newly constructed approaches and 170 in/mi for existing structures—to determine whether corrective grinding or other preservation measures are warranted [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. The Smoothness Assurance Module within ProVAL is employed to plot the IRI profile, automatically flag locations where the index exceeds the allowable thresholds, and the associated grinding module can predict the roughness reduction achievable through milling, thereby supporting the scheduling of maintenance or rehabilitation before the IRI category deteriorates from good toward fair or poor [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Together, these post‑profiling actions—real‑time construction adjustments, baseline profile archiving, ongoing IRI surveillance, and predictive grinding analysis—provide a comprehensive framework for ensuring that the as‑built pavement meets smoothness criteria and that any emerging deficiencies are addressed promptly through targeted preservation strategies [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<p><small>[1] — Ch. 11 (pp. 208–209); [4] — Ch. 3 (pp. 37–39)</small></p>
+<h2 id="related-concepts">Related Concepts</h2>
+<ul>
+<li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a></li>
+<li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li>
+</ul>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">T. J. Van Dam, J. T. Harvey, S. T. Muench, K. D. Smith, M. B. Snyder, I. L. Al-Qadi, H. Ozer, J. Meijer, P. V. Ram, J. R. Roesler, and A. Kendall, &quot;Towards Sustainable Pavement Systems: A Reference Document,&quot; Applied Pavement Technology, Inc., Rep. FHWA-HIF-15-002, 2015.</li><li id="ref-2">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li><li id="ref-3">G. E. Elkins, G. R. Rada, J. L. Groeger, and B. Visintine, &quot;Pavement Remaining Service Interval Implementation Guidelines,&quot; AMEC Environment and Infrastructure, Inc., Rep. FHWA-HRT-13-050, 2013.</li><li id="ref-4">J. Dickes, G. Cimini, and C. Olmedo, &quot;FHWA LTPP Guidelines for Measuring Bridge Approach Transitions Using Inertial Profilers,&quot; Stantec Consulting, Ltd., Rep. FHWA-HRT-16-072, 2016.</li><li id="ref-5">P. N. Schmalzer, &quot;LTPP Manual for Falling Weight Deflectometer Measurements, Version 4.1,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-132, 2006.</li>
+</ol>
+</section></article>
+<style>
+/* FR-MH-D.3: hierarchy concept-map diagram (md->html reverse builder; per-page inject) */
+figure.hier-diagram { overflow-x: auto; margin: 1.5rem 0; }
+svg.hd { max-width: 100%; height: auto; display: block; margin-inline: auto;
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+svg.hd text { text-anchor: middle; dominant-baseline: middle; }
+svg.hd .hd-hub rect { fill: var(--accent); stroke: var(--accent); }
+svg.hd .hd-hub text { fill: var(--bg); }
+svg.hd .hd-child rect { fill: var(--chip); stroke: var(--border); stroke-width: 1; }
+svg.hd .hd-child text { fill: var(--fg); }
+svg.hd .hd-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+svg.hd .hd-stub { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+svg.hd .hd-child { cursor: pointer; }
+svg.hd .hd-child a rect { transition: fill .12s ease, stroke .12s ease; }
+svg.hd .hd-child:hover rect,
+svg.hd .hd-child a:focus rect,
+svg.hd .hd-child a:focus-visible rect { fill: var(--chip); stroke: var(--link); stroke-width: 2; }
+.hd-tooltip { position: fixed; z-index: 10000; max-width: 22rem; padding: .45rem .7rem;
+  background: var(--fg); color: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  font-size: .8rem; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity .12s ease; box-shadow: 0 3px 12px rgba(0, 0, 0, .28); }
+.hd-tooltip.hd-tooltip-show { opacity: 1; visibility: visible; }
+</style>
+<script>
+(function () {
+  var tip = null;
+  function ensureTip() {
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.className = "hd-tooltip";
+      tip.setAttribute("role", "tooltip");
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+  function show(node) {
+    var desc = node.getAttribute("data-desc");
+    if (!desc) return;
+    var t = ensureTip();
+    t.textContent = desc;
+    var r = node.getBoundingClientRect();
+    t.style.left = Math.max(8, Math.round(r.left)) + "px";
+    t.style.top = Math.round(r.bottom + 8) + "px";
+    t.classList.add("hd-tooltip-show");
+  }
+  function hide() { if (tip) tip.classList.remove("hd-tooltip-show"); }
+  var nodes = document.querySelectorAll(".hd-child");
+  for (var i = 0; i < nodes.length; i++) {
+    (function (node) {
+      node.addEventListener("mouseenter", function () { show(node); });
+      node.addEventListener("mouseleave", hide);
+      var focusTarget = node.querySelector("a") || node;
+      focusTarget.addEventListener("focus", function () { show(node); });
+      focusTarget.addEventListener("blur", hide);
+    })(nodes[i]);
+  }
+})();
+</script>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

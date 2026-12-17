@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mile Post Identification</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html" class="active" aria-current="page">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><span class="crumb-sep">›</span><a href="location-referencing-systems.html">Location Referencing Systems</a><span class="crumb-sep">›</span><span class="crumb-current">Mile Post Identification</span></nav>
+<article><h1>Mile Post Identification</h1>
+<div class="meta"><div class="part-of">Part of: <a href="location-referencing-systems.html">Location Referencing Systems</a> <span class="edge edge-taxonomic" title="Mile Post Identification is a topic under Location Referencing Systems.">is-subtopic-of</span></div><div class="edge-reading">Mile Post Identification is a topic under Location Referencing Systems.</div><div><a class="tag" href="index.html?q=highway-route">highway-route</a><a class="tag" href="index.html?q=mile-post-identification">mile-post-identification</a><a class="tag" href="index.html?q=traffic-volume-count">traffic-volume-count</a><a class="tag" href="index.html?q=classification-count">classification-count</a><a class="tag" href="index.html?q=geographical-location">geographical-location</a></div><div>Created 2026-12-02 · Updated 2026-12-02</div></div>
+<p>Mile Post Identification is a procedural element in the FHWA data‑collection framework that records the exact location of a traffic‑volume, vehicle‑classification, or weight count by pairing a highway’s common name or route number with a mile‑post reference or, when a posted system is absent, a descriptive landmark [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. It enables engineers and field crews to precisely locate, document, and monitor a test‑section’s starting point, link observations to the Highway Performance Monitoring System (HPMS) sample number, and provide a spatial reference for databases, mapping, and traffic‑related analyses [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The method locates the posted milepost nearest the count start, measures the offset in the direction of travel, adjusts the posted value accordingly, rounds the resulting milepoint to the nearest hundredth of a mile and records it with an “MP” prefix (or “N/A” with a permanent‑feature description when no mile‑post system exists), together with elevation, latitude/longitude, and ancillary data, thereby creating a unique identifier for each count [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-intended-use">Purpose and intended use</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#key-content-and-structure">Key content and structure</a></li><li><a href="#required-inputs-and-assumptions">Required inputs and assumptions</a></li><li><a href="#method-and-workflow">Method and workflow</a></li><li><a href="#criteria-outputs-and-interpretation">Criteria, outputs, and interpretation</a></li><li><a href="#authority-and-technical-basis">Authority and technical basis</a></li><li><a href="#limitations-and-cautions">Limitations and cautions</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE (2006)</a>, <a href="#ref-2">Guide to LTPP Traffic Data Collection and Processing (2001)</a></div></details>
+
+<h2 id="purpose-and-intended-use">Purpose and intended use</h2>
+<p>Mile post identification is used to establish the precise milepoint of a test section’s starting location so that engineers can accurately locate, document, and monitor that segment of highway for data collection, pavement testing, and performance tracking. By converting posted milepost values to exact milepoints, the process supports linking field observations to the HPMS sample number and ensures that field crews can reliably find the correct segment for traffic volume counts and other engineering analyses. The practice also provides a spatial reference that can be entered into databases, mapped, and used to associate traffic‑related data such as volume, vehicle classification, weight sessions, or equipment placement with a specific road segment. Engineers record the highway’s common name or number together with the mile‑post marker, or, when a mile‑post system is unavailable, they describe a permanent feature to create a precise location description. This information is essential for analysis, planning, reporting, and functional‑class assignment decisions that rely on accurate count results linked to the correct portion of the network. The entry format typically includes the highway route identifier, the mile‑post number (or &ldquo;N/A&rdquo; with a descriptive reference), and any additional descriptive details needed for field crews to locate the site during monitoring activities. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<p>The mile‑post identification data are intended for the personnel who record and monitor test sections, including field crews, field technicians, data collectors, analysts, and the state highway agency staff who maintain the Highway Performance Monitoring System, so that each observation can be precisely located [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. This information is entered during the data‑collection phase when the Project and Section Identification sheet for a special‑purpose study experiment is completed, at which point the milepoint is derived by adjusting the nearest posted milepost and recorded together with the highway’s common name or route number and any significant landmarks [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The same mile‑post details are also required at the moment a traffic count is taken in the field, such as during a weight‑session, and again when the count is uploaded into the historical traffic database, ensuring consistency between field and office records [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. By providing the highway route number and the exact mile‑post location (for example, Interstate 35 at mile‑post 269), the user creates a location reference that can be used by both field crews during monitoring and by analysts during later inventory, analysis, and reporting activities [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The compiled mile‑post identification entries become part of the project inventory that supports subsequent analysis and reporting of the test section’s traffic characteristics [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — App. A (pp. 92–109)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>Mile‑post identification in the data‑collection sheet includes a field for the general pavement type of the test section, captured as a numeric code that distinguishes structures such as asphalt‑concrete pavement with a granular base or jointed plain concrete pavement. The sheet does not detail specific material properties, condition ratings, construction processes, or engineering problems; it merely records the broad pavement classification for each identified milepoint. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15)</small></p>
+<p>Mile‑post identification is constrained to the nearest posted milepost and must be adjusted for the direction of travel, with the resulting value rounded to the nearest hundredth of a mile, which limits precision to two decimal places. For projects in Canada, kilometer markers must first be converted to milepoints before entry, adding an extra conversion step and restricting direct use of metric locations. Latitude and longitude entries are assumed to be expressed in north‑ward and west‑ward signs and are required only to the nearest hundredth of a second, while elevation is estimated to the nearest foot without a formal survey, further limiting geographic accuracy. The method can be applied only when the highway under study participates in an established mile‑post numbering scheme; routes lacking such a scheme are excluded from using mile‑post fields. When a mile‑post system is absent, the analyst must record “N/A” in the mile‑post field and provide a descriptive location based on permanent physical features or landmarks, which assumes the user can identify suitable descriptors. The highway must be identified by its common name or official route number, and the mile‑post value is normally entered with an “MP” prefix or as a plain numeric value, a formatting condition required for data acceptance. The mile‑post entered does not need to correspond exactly to the test section, LTPP site, or weight‑session location; it may represent the point where data‑collection equipment is installed, and an approximate value is acceptable, reflecting an assumption that approximate placement suffices for analysis. Consequently, the applicability of mile‑post identification depends on the presence of a recognized numbering system, the ability to convert or approximate locations within the prescribed precision, and adherence to the required entry format. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<h2 id="key-content-and-structure">Key content and structure</h2>
+<p>Mile post identification is the process used to capture the exact location of a traffic‑volume, vehicle‑classification, or weight count on a highway, requiring the field crew to record both the highway identifier and a mile‑post reference or descriptive location [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The highway identifier is entered using the common name or official numeric designation, such as IH 35, and together with the mile‑post number it forms a unique point along the network [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When a posted mile‑post system exists, the crew notes the posted marker nearest the count’s starting point, then adjusts that value by the measured distance in the direction of travel to obtain a precise milepoint [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The resulting milepoint is recorded to the nearest hundredth of a mile (0.01 mi) and is prefixed with “MP” on the data‑collection form, for example MP 269 or MP 3.9, providing a precise reference even if it differs from the broader test section [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. In addition to the milepoint, the crew records the elevation to the nearest foot and latitude/longitude coordinates expressed in degrees, minutes, and seconds, which together with the route number and travel direction uniquely define the section’s location for inventory and monitoring purposes [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. If the roadway lacks a mile‑post system, the mile‑post field is entered as “N/A” and a clear descriptive location is supplied, using permanent landmarks or nearby features such as “North of Austin near Parmer Lane” or “West of Loop 360,” ensuring the count site can be located without a posted marker [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The data‑collection form labels these entries as “Highway Route # (This Session)” and “Mile Post # or Location (This Session),” and the combination of the route identifier and either the adjusted milepoint or the descriptive reference serves as the unique identifier linking each count to its precise point on the highway network [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. This systematic approach allows consistent documentation of count locations across the state highway system, supporting accurate traffic‑volume and classification analyses [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<p>The Mile Post Identification content is organized as a checklist‑style data‑entry instrument that leads users through a prescribed sequence of required elements [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Across the guides the instrument is presented either as a numbered tabular sheet or as a linear form, but in both cases each item is listed in order and labeled with a brief explanatory note that tells the practitioner exactly what information belongs in the field [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The first set of fields captures administrative identifiers such as the date of the count, the State Highway Administration district, and the county code, followed by functional‑class information and the highway’s signing or numeric designation [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Subsequent entries record physical characteristics of the roadway—including pavement type, lane count, and travel direction—before moving to the precise location data [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The location section requires the milepoint, elevation, latitude, and longitude, and the guides specify that milepoints be recorded to the nearest hundredth of a mile and elevations to the nearest foot, ensuring measurement precision [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. When a mile‑post system is in place the form instructs the user to prefix the numeric value with “MP,” while a placeholder of “N/A” is to be entered when no mile‑post system exists, a rule that appears in both sources [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Directly beneath each explanatory note the form provides a clearly labeled entry field—for example, a field for the highway route number and a separate field for the mile‑post number or descriptive location—so that the user can input the required data in a consistent format [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. To reinforce correct entry, each field is accompanied by a worked example, such as “IH 35 MP 269” or “MP 3.9 North of Austin near Parmer Lane,” illustrating both the use of the “MP” prefix and the alternative of a descriptive location when a mile‑post system is absent [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. After the core location elements, supplemental information such as nearby landmarks and HPMS identifiers may be entered, completing the data set needed for traffic‑volume and classification counts [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The combined checklist, explanatory notes, coding rules, precision requirements, and illustrative examples create a self‑contained workflow that guides field crews step‑by‑step, reduces ambiguity, and promotes uniform data capture across projects [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–67), App. A (pp. 92–109)</small></p>
+<h2 id="required-inputs-and-assumptions">Required inputs and assumptions</h2>
+<p>To perform Mile Post Identification the user must provide a complete set of project‑and‑section identification data, which includes the date of data collection or update expressed as month and year, the SHA district number, the county or parish code, the functional classification code, the route signing and route number (or common highway name), the pavement type, the number of through lanes, the direction of travel, and the precise starting‑point location given as milepoint, elevation, latitude and longitude together with any significant landmark information and the HPMS sample number with its subdivision code [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The highway’s identifying label must be entered as either the common name or the official route number, and the exact mile‑post marker where the traffic count was taken must be recorded, prefixed with “MP” followed by the numeric value; when a mile‑post system does not exist the field is completed with “N/A” and a clear descriptive location using a permanent feature such as an intersection, road name, or landmark must be supplied [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. For weight‑session or vehicle‑classification counts the functional‑classification code applicable to that segment must also be entered, and the approximate mile‑post number of any data‑collection equipment cabinet should be identified [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. No condition assessments, material‑property data, or other design parameters are required for the Mile Post Identification step itself [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<p>Mile‑post identification operates on the premise that each traffic‑volume or classification count can be linked to a single highway, identified by its common name or official route number, and to a specific point along that highway expressed as a mile‑post value. The system assumes that the posted milepost nearest the start of the section is correct and that the direction of travel determines whether milepoints increase or decrease, with the final milepoint calculated by adding the measured offset to that posted value. Milepoints are required to be recorded to the nearest hundredth of a mile, and latitude and longitude are assumed to be north‑ and west‑bearing coordinates reported to the nearest hundredth of a second when feasible. Elevations are treated as reasonable estimates rather than precise survey measurements, reflecting a tolerance for rounding rather than exactitude. For projects in Canada, kilometer points must be converted to milepoints, establishing a conversion boundary that limits the applicability of the mile‑post format to jurisdictions using the metric system. When a posted mile‑post system exists, the user enters the value using the “MP <number>” format; if no such system is in place, the user must record “N/A” and provide a descriptive reference to a permanent landmark or nearby feature, which then serves as the location record for that count. The mile‑post entered represents only the location of the data‑collection equipment or count point for that particular session and may differ from the broader test‑section definition, because the tool does not attempt to align the count location with other segment boundaries. Because the input is limited to an approximate mile‑post or a best‑estimate description, the spatial precision is bounded by the user’s knowledge of existing markers and by the rounding tolerances specified for milepoints and coordinates. Consequently, the method is constrained to corridors where either a standard mile‑post system exists or a clearly recognizable fixed feature can be described, and it cannot generate a mile‑post value where none is defined. The requirement of a single route‑and‑post pair per count, together with the “N/A” fallback, defines the primary boundary condition of the identification process. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<h2 id="method-and-workflow">Method and workflow</h2>
+<p>The procedure begins by establishing the direction of travel for the test section and locating the milepost that lies nearest to the intended starting point [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The analyst then measures the linear distance from that milepost to the precise starting location of the count [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Using the measured offset, the posted milepost number is adjusted—adding the offset when travel follows increasing mileposts or subtracting it when travel follows decreasing mileposts—to produce the exact milepoint for the start of the section [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The resulting milepoint is rounded to the nearest hundredth of a mile and recorded as the milepost identifier [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Concurrently, the analyst opens the appropriate data‑entry form and enters the highway’s common name or official numeric designation in the field labeled Highway Route # (This Count or This Session) [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. In the mile‑post field, the analyst prefixes the adjusted milepoint with “MP” and enters the value (for example MP 269); if the roadway lacks a mile‑post system, the analyst records “N/A” and supplies a clear textual description of the location in the adjacent description area [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The calculated milepoint, together with ancillary geographic data such as elevation, latitude and longitude, is entered in the designated items on Sheet 1 (Items 10‑13) to ensure the section can be uniquely identified for traffic‑volume and classification counting [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Finally, the completed form is saved or submitted, thereby creating a unique identifier that will be used for all subsequent traffic‑volume, classification, or weight‑session reporting [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–67), App. A (pp. 92–109)</small></p>
+<p>When assigning the milepoint for a section’s starting location, the user must exercise professional judgment to adjust the posted milepost value based on the direction of travel and the measured offset, confirming that the assumed travel direction matches the increasing‑milepost orientation. The elevation entry also relies on a reasonable estimate rather than a surveyed measurement, so the user must confirm that the assumed elevation is appropriate. Latitude and longitude entries assume northerly and westerly signs, requiring the user to verify that this assumption holds for the site. Finally, any significant landmark information entered to aid field crews should be checked in the field and reviewed before the sheet is approved. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15)</small></p>
+<h2 id="criteria-outputs-and-interpretation">Criteria, outputs, and interpretation</h2>
+<p>Mile Post Identification requires that for each traffic‑count event the user record the highway’s common name or official route number together with a mile‑post identifier that pinpoints the exact location of the count. The mile‑post identifier must be entered in the form as the letters “MP” followed by the numeric value and placed in the dedicated field provided for that purpose. When a roadway lacks a formal mile‑post system the user must enter “N/A” in the mile‑post field and supply a narrative description of the location, referencing a permanent feature, landmark, or other recognizable point, which may differ from the defined test section. For equipment‑cabinet locations an approximate mile‑post number is required, and for weight‑session counts the functional‑classification code for the segment must also be entered. The milepoint for the start of a test‑section is calculated by adjusting the posted milepost nearest to the starting point based on the measured distance from that post, using the direction of travel to determine whether mileposts increase or decrease. The resulting milepoint value must be recorded to the nearest hundredth of a mile (0.01 mi). Elevation for the point must be entered to the nearest foot, and latitude/longitude must be expressed in degrees‑minutes‑seconds to the nearest hundredth of a second, with all location data referenced to the starting point of the first section encountered in the travel direction. Together these requirements constitute the complete set of criteria, thresholds, classifications, relationships, and rules governing Mile Post Identification across the guides. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<h2 id="authority-and-technical-basis">Authority and technical basis</h2>
+<p>The FHWA treats Mile Post Identification as a procedural element within its data‑collection framework rather than as a binding specification or test method [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Across the agency manuals, the required elements include the highway’s common name or number together with the mile‑post number at which a count is performed, and when a mile‑post system is absent the entry is marked “N/A” or described by a permanent feature [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The manuals prescribe that the starting point of a test section be recorded by milepoint, elevation, latitude and longitude, and that the 12‑digit HPMS sample number be assigned to each highway segment [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Forms label the fields as Highway Route # and Mile Post # (or Location), and examples such as MP 3.9 north of Austin illustrate the expected entry [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Because these instructions appear in FHWA agency manuals and appendices of the Traffic Monitoring Guide, they function as agency‑issued procedural guidance rather than a governing specification, standard test method, advisory guide, research report, manufacturer recommendation, or case study [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (pp. 61–74), App. A (pp. 92–109)</small></p>
+<p>Mile post identification follows a data‑collection specification that defines the milepoint of a test‑section’s starting location by adjusting the posted milepost nearest to that point, accounting for travel direction, and recording the value to the nearest hundredth of a mile. The same specification requires the starting point to be documented with elevation, latitude and longitude, thereby providing a consistent geographic reference for traffic‑volume and classification counts. In practice, analysts apply a procedural method that obliges them to enter either the exact mile‑post number or a descriptive location for each vehicle‑classification count, using the physical position of the count as the input. When a formal mile‑post system exists, the appropriate number is entered; if such a system is absent, a permanent landmark or other significant feature is recorded to uniquely locate the count. This dual approach ensures that the count location is uniquely identified even in the absence of a mile‑post scheme, relying on recognizable permanent features as a fallback. The combined requirements of precise numeric milepoints and optional descriptive identifiers constitute the engineering principle of unambiguous spatial referencing for traffic data collection. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15); [2] — 1. INTRODUCTION (p. 65)</small></p>
+<h2 id="limitations-and-cautions">Limitations and cautions</h2>
+<p>When identifying mileposts, the procedure relies on the posted milepost nearest the section start and adjusts it according to travel direction, which introduces uncertainty if the posted value is inaccurate or the direction is misinterpreted; the resulting milepoint is then rounded to the nearest hundredth of a mile, limiting precision. Elevation entries are only required to the nearest foot and are based on reasonable estimates rather than formal surveys, adding another source of potential error. Latitude and longitude are recorded to the nearest hundredth of a second only when such accuracy is feasible, so positional accuracy may vary. For Canadian agencies, converting kilometer points to milepoints can further affect the reliability of the milepost location. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 13–15)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson and C. R. Copeland, &quot;LONG-TERM PAVEMENT PERFORMANCE INVENTORY DATA COLLECTION GUIDE,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-066, 2006.</li><li id="ref-2">&quot;Guide to LTPP Traffic Data Collection and Processing,&quot; Turner-Fairbank Highway Research Center, 2001.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

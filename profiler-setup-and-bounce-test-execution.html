@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profiler Setup and Bounce Test Execution</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html" class="active" aria-current="page">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><span class="crumb-sep">›</span><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><span class="crumb-sep">›</span><span class="crumb-current">Profiler Setup and Bounce Test Execution</span></nav>
+<article><h1>Profiler Setup and Bounce Test Execution</h1>
+<div class="meta"><div class="part-of">Part of: <a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> <span class="edge edge-taxonomic" title="Profiler Setup and Bounce Test Execution is a topic under Inertial Profiler Setup and Calibration.">is-subtopic-of</span></div><div class="edge-reading">Profiler Setup and Bounce Test Execution is a topic under Inertial Profiler Setup and Calibration.</div><div><a class="tag" href="index.html?q=profiler-setup">profiler-setup</a><a class="tag" href="index.html?q=bounce-test">bounce-test</a><a class="tag" href="index.html?q=equipment-warming">equipment-warming</a><a class="tag" href="index.html?q=file-naming-convention">file-naming-convention</a><a class="tag" href="index.html?q=system-navigation">system-navigation</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Profiler Setup and Bounce Test Execution is a controlled verification procedure used to confirm that an ICC road‑profiling system can accurately and repeatably quantify pavement roughness as the International Roughness Index (IRI) for each of its three laser sensors [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The method begins with a calibrated static run over a 152.4 m segment placed on a uniform brown masonite clipboard, requiring the vehicle to travel at a constant ~80 km/h and producing IRI values that must not exceed 0.08 m/km and be free of spikes [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. A subsequent dynamic portion induces a 25 mm rear‑bumper bounce over a prescribed 152.4 m window, and the resulting IRI for each sensor must stay within 0.10 m/km of the static value; meeting these limits for five consecutive error‑free runs confirms the profiler’s readiness for data collection [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#test-methods-and-procedures">Test methods and procedures</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#nonconformance-and-corrective-action">Nonconformance and corrective action</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>Profiler setup and bounce‑test execution is principally used to evaluate the measurement performance of the ICC profiler by verifying that it can accurately quantify pavement surface roughness as the International Roughness Index (IRI). By confirming correct system time, sensor configuration, and a prescribed sensor speed limit of +1.6 km/h, the procedure controls the data‑recording environment. The test requires a brown masonite clipboard beneath each of the three sensors to neutralize pavement texture effects, an interval setting of 152.4 mm, and a constant vehicle speed of about 80 km/h established at least 175 m before the test section. Prior to testing the accelerometers are calibrated to ensure accurate measurement. During the static portion each sensor must produce an IRI not greater than 0.08 m/km and the profile must be free of spikes that would indicate sensor malfunction. The dynamic bounce portion then compares the moving‑vehicle IRI with the static IRI; the difference for each sensor must not exceed 0.10 m/km. When these limits are satisfied for five consecutive error‑free runs, the profiler is deemed to have passed the bounce test, confirming that the equipment, its workmanship, and the calibration of the accelerometers provide reliable, repeatable roughness measurements. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 31–86), Ch. 6 (p. 178)</small></p>
+<p>The profiler setup and bounce test are intended to assure that the International Roughness Index (IRI) values produced by the three sensors are accurate, repeatable and free of spurious spikes, thereby meeting the data‑quality requirement for the LTPP program. The procedure begins with a warm‑up and verification that all MDR software settings and hardware parameters match the prescribed values, that the DMI simulator is off except when the bounce is performed, and that the sensor serial numbers and spacing are correct. A brown masonite clipboard is placed beneath each sensor so that all three wheel paths sample a uniformly smooth surface, eliminating the known influence of pavement texture on IRI. After the system is booted, the vehicle is driven at a constant 80 km/h, the photocell is used to trigger a reference reset, and a static run is recorded over a 152.4 m segment. The static IRI for each sensor must not exceed 0.08 m/km. The operator then induces a 25 mm rear‑bumper bounce within the same distance window; the dynamic IRI for each sensor must differ from the static value by no more than 0.10 m/km. Any spikes observed in the profile or any IRI value outside the 0.08 m/km limit requires the test to be repeated, and repeated failures trigger contact with the RSC for corrective action. By enforcing these limits and the required setup steps, the test addresses the potential problem of measurement error caused by incorrect software/hardware configuration, sensor instability, surface‑texture effects, or timing errors, ensuring that the collected road‑profile data are reliable for program use. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–86)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The dynamic bounce test is required after a static test and must be performed before the profiler can be accepted; it is only appropriate when the vehicle can be bounced on the rear bumper with a 25 mm longitudinal displacement and the bouncing starts before the simulated distance reaches 152.4 m and continues until at least 304.8 m (or up to 457.2 m if the start was late). Acceptance is achieved when the IRI difference between the dynamic and static tests for each of the three sensors is less than or equal to 0.10 m/km, otherwise the test must be repeated and, if repeated attempts still fail, the bounce‑test criterion is considered failed. The test is inappropriate if the required distance or displacement conditions cannot be satisfied or if the IRI tolerance is exceeded. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 71–73)</small></p>
+<h2 id="test-methods-and-procedures">Test methods and procedures</h2>
+<p>The profiler bounce test begins by supplying power to the test computer from either house mains or an inverter and turning on the laser units, then allowing approximately fifteen minutes for electronic warm‑up. The operator boots the Windows XP workstation, logs in with the LTPP credentials, and verifies that the ICC WinGraph application is running on system 1; if the test requires the DOS‑MDR system, the KVM switch is moved to system 2, the DOS prompt is confirmed, the date and time are corrected, and the MDR data‑collection program is started by entering the command “m”. A data file is created using the YYMMMDDC naming convention and the hardware DMI simulator is enabled. The profiler is positioned on a level surface and a brown masonite clipboard is placed beneath each of the three sensors to provide a uniform, smooth base that eliminates pavement texture effects. The operator selects the Run option from the MDR main menu, navigates to Options → IRI, and confirms that the interval parameter is set to 152.4 m. For the static portion, the DMI simulator is started (F3), the vehicle is driven for roughly six hundred metres, a reference reset is issued (F9), the simulator continues for an additional two hundred metres, and then it is stopped (F3). The Y‑scale on the WinGraph display is set to 1, and the resulting IRI values for the left, centre and right sensors are inspected; each static IRI must not exceed 0.08 m/km. After the static test, the dynamic bounce is performed by the operator standing on the rear bumper and inducing a longitudinal pitching motion that displaces the rear bumper by twenty‑five millimetres for each bounce. The bouncing must occur over a 152.4 m segment located between 304.8 m and 457.2 m (or between 457.2 m and 609.6 m) from the start of the run. The IRI values recorded during the bounce are compared with the static values and the difference for any sensor must be less than or equal to 0.10 m/km. If any IRI exceeds the static limit or the dynamic‑static difference exceeds the tolerance, the test is repeated; persistent failure triggers the RSC failure protocol. Upon successful completion, the data are saved, the simulator is turned off, and the MDR program is exited. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 31–86), Ch. 6 (p. 178)</small></p>
+<p>Valid profiler and bounce‑test results depend on three interrelated requirements. First, all electronic sensors must be calibrated before any data collection; the accelerometers and the profiler’s sensor suite are run through the full calibration routine in the MDR software, confirming that ICC system parameters, sensor configuration values, rut positions, spacing, serial numbers and the interval setting of 152.4 m match the prescribed values, and that the lasers are powered and aligned. Second, the operator must be trained and competent in several key tasks: maintaining a constant test speed of about 80 km/h, keeping the vehicle centered on the wheel paths, operating the MDR interface and function keys (F3 to start/stop data collection, F6 to arm the photocell), ensuring the photocell is clean and its threshold is correctly set, remaining outside the vehicle during the static portion, and executing the bounce maneuver with a precise 25 mm rear‑bumper pitch while avoiding any sideways motion; practice runs with a partner are recommended to gauge timing for the required 152.4 m bounce distance. Third, environmental controls require that the equipment be given at least fifteen minutes of warm‑up after power‑up so that the computer and lasers reach thermal stability, that the profiler be parked on a level surface with a uniform, smooth substrate, and that a brown masonite clipboard be placed beneath each sensor to eliminate pavement texture effects. During the test the IRI values for all three sensors must stay at or below 0.08 m/km for the static run and the difference between dynamic and static IRI must not exceed 0.10 m/km; any out‑of‑tolerance readings mandate a repeat of the test. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–86), Ch. 6 (p. 178)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>During profiler setup the software first establishes the spatial sampling framework by assigning the three laser sensors to the left, centre and right rut positions as displayed on the Key Rut Positions screen, and by ordering them in the Rutting Order list. The physical spacing entered in the Spacing submenu fixes the geometry and therefore the number of sampling points along the rut. The IRI interval is set to 152.4, which together with the Speed Limit filters (1.6 km/h for general collection and 24.1 km/h for IRI inclusion) determines the temporal sampling frequency. Before each bounce test the operator verifies that these defaults are present and restores any deviation.</p>
+<p>For the bounce test the operator selects the location physically: the static portion is performed standing outside the vehicle, while the dynamic portion is carried out with the operator on the rear bumper. The test samples a road segment of exactly 152.4 m, which must be situated within either the 304.8‑457.2 m or the 457.2‑609.6 m distance band measured from the start of the test section. Each induced bounce must move the rear bumper by 25 mm, providing the effective sampling frequency of the motion. IRI values are recorded continuously for all three sensors over the chosen interval; the quantity of data therefore consists of the uninterrupted IRI readings from each sensor across the 152.4 m stretch. Acceptance is based on the difference between the dynamic IRI and the static IRI, which must not exceed 0.10 m/km for any sensor, otherwise the test is repeated or technical support is contacted.</p>
+<p>In addition to the bounce‑specific sampling, the profiler uses pre‑selected test sections—GPS, SMP and SPS sites—to define broader sampling locations. For each of these sections five error‑free runs are required, establishing the quantity of repeat measurements. Consistent sampling frequency across these runs is achieved by maintaining a constant speed of 80 km/h at least 175 m before the section and by triggering data collection at precise distances, typically by pressing F3 about 150 m ahead of the section and F6 about 40 m ahead, thereby creating uniform measurement intervals. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–86)</small></p>
+<p>In a bounce‑test sequence the representative measurements are taken from a single 152.4‑metre stretch of the run where the bouncing motion has been applied. The operator selects this stretch from the portion of the graph that falls within the permitted windows—either the segment between 304.8 m and 457.2 m or the segment between 457.2 m and 609.6 m. If the bounce is initiated before the vehicle reaches 152.4 m, the interval from 152.4 m to 304.8 m is used; if the bounce begins later, the interval from 304.8 m to 457.2 m is used. Within the chosen interval the International Roughness Index (IRI) values are recorded for each of the three sensors—left, centre, and right. These dynamic IRI values are then compared with the static‑test IRI, which must not exceed 0.08 m/km. The difference between the dynamic and static IRI for each sensor must be 0.10 m/km or less. When all three sensors satisfy these limits the profiler is deemed to have passed the bounce test; otherwise the test is repeated and, after repeated failures, corrective action is sought from the responsible supervisory centre. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 65–73)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>The work is deemed acceptable only when every configured parameter matches the prescribed numeric limits and the bounce test meets its defined statistical and visual criteria. Prior to data collection the profiler must be powered on for at least fifteen minutes to allow the computers and lasers to warm up, and the vehicle must be positioned at least one hundred seventy‑five metres before the test section while maintaining a constant speed of eighty kilometres per hour. The DMI must be engaged one hundred fifty metres ahead of the section and the photocell armed forty metres before the start, and five consecutive error‑free runs are required before processing. On the monitor the MDR software settings must display exactly the required values: the speed‑limit parameter is set to plus one point six and, when the IRI options are selected, to twenty‑four point one; the IRI interval is fixed at one hundred fifty‑two point four; the hardware DMI simulator remains off except during the bounce; the user mode is SINGLE; and each sensor‑spacing entry must correspond to the specified millimetre values. Any deviation forces a reset before proceeding. During the bounce test the rear bumper must be displaced by twenty‑five millimetres for each bounce. The induced motion must occur within a stretch of one hundred fifty‑two point four metres that lies between three hundred four point eight and four hundred fifty‑seven point two metres, or between four hundred fifty‑seven point two and six hundred nine point six metres along the route; alternatively the bounce may be initiated between one hundred fifty‑two point four and three hundred four point eight metres or between three hundred four point eight and four hundred fifty‑seven point two metres, provided the graph shows the bounce within those limits. The WinGraph display must clearly indicate the bounce interval and must contain no spikes in any of the three sensor traces. For the static portion, the International Roughness Index measured over the zero to one hundred fifty‑two point four metre interval must not exceed zero point zero eight metres per kilometre for each of the left, centre and right sensors. After the dynamic bounce, the IRI for each sensor measured over the same interval must not increase by more than zero point one metre per kilometre relative to the static value; the difference between dynamic and static IRI must therefore remain at or below zero point one metre per kilometre. If any sensor exceeds the static limit of zero point zero eight metres per kilometre or if the dynamic‑static gap exceeds zero point one metre per kilometre, the test must be repeated, and persistent failure after several attempts requires contacting the RSC. A visual inspection of the final profile must reveal no spikes; any spike that exceeds the predefined height triggers a repeat of the run. The profile graph must also show greater movement in the dynamic segment than in the static segment, and the plotted bounce interval must fall within the specified distance limits. Only when all numeric settings, speed, interval, IRI limits, displacement, distance windows, and visual spike‑free criteria are satisfied, and five error‑free runs have been recorded, is the profiler run accepted. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–86)</small></p>
+<p>During the bounce test the operator records the IRI from the three sensors (left, centre, right). Each sensor’s static‑test IRI must be less than or equal to 0.08 m/km; any sensor exceeding that limit or any spike in the profile triggers a repeat of the test and, if the problem persists, the issue is escalated to the RSC. Once the static values are within tolerance, the dynamic bounce IRI for each sensor is compared with its corresponding static‑test IRI and the difference must not exceed 0.10 m/km. The test is repeated until all three sensors satisfy both the absolute IRI limit and the dynamic‑static difference limit. The procedure does not require averaging the three sensor readings, nor does it calculate lot‑level averages or assess variability; compliance is judged solely on each individual sensor result. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 69–73)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>During production and construction the profiler must be prepared and monitored according to a strict set of parameters to guarantee repeatable quality. Before any test the computer and lasers are powered on and allowed to warm for about fifteen minutes, after which the profiler is parked on a level surface and the lasers are switched on. The software configuration is checked so that the Reference Post Display Mode reads “Meter”, the user is set to “LTPP”, the correct MDR version is loaded, and the ICC system parameters – including target assignments, the selected photocell and the key‑rut positions (left = 1, centre = 3, right = 2) and spacing values – match the prescribed values. Each sensor’s serial number is verified against the installed lasers, the hardware and software DMI simulators are kept off, the user mode is set to SINGLE, profile and graph profile options are enabled, the speed‑collect limit and speed‑limit (+1.6) are entered, and the IRI interval is confirmed to be 152.4. A brown masonite clipboard is placed beneath each sensor to provide a uniform, smooth reference surface. The static test is then run; the International Roughness Index for the left, centre and right sensors over the first 152.4 m must not exceed 0.08 m/km and the generated profile is inspected for spikes that would indicate sensor faults. If spikes appear or the IRI limit is breached the test is repeated and, after repeated failures, the responsible support centre is contacted. Once the static test passes, the bounce test is performed by displacing the rear bumper 25 mm and driving the vehicle over a prescribed bounce segment that falls within either the 152.4‑304.8 m or the 304.8‑457.2 m windows (or the 457.2‑609.6 m range where applicable). The dynamic IRI recorded for each sensor must stay within 0.10 m/km of the static IRI, and the profile must remain free of spikes. The vehicle speed is maintained at approximately 80 km/h, established at least 175 m before the test section, and the vehicle is kept centered on the wheel paths while the photocell fires correctly to generate a reference reset. Accelerometers are calibrated before each bounce test, and both static and dynamic IRI values are recorded and saved for later review. Any violation of the IRI limits, the dynamic‑static IRI difference, or the bounce timing triggers a repeat of the test and, if necessary, notification of the RSC and corrective action. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=91445c83 src=fhwa-hrt-08-056::tab:p40#1 -->
+<p>The table below specifies the software configuration parameters for the ICC profiler system.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-profiler-setup-and-bounce-test-execution-1-cap" tabindex="0"><table class="ct-table" id="ct-profiler-setup-and-bounce-test-execution-1" aria-describedby="ct-profiler-setup-and-bounce-test-execution-1-sum">
+<caption id="ct-profiler-setup-and-bounce-test-execution-1-cap">Settings in MDR Software</caption>
+<thead>
+<tr><th scope="col">Mode HCS/Avg IRI</th><th scope="col">On Avg</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">iri Scale</th><td>1000</td></tr>
+<tr><th scope="row">Negative rut Filter</th><td>On On</td></tr>
+<tr><th scope="row">Wavelength</th><td>100.0</td></tr>
+<tr><th scope="row">moving Average</th><td>1</td></tr>
+<tr><th scope="row">section control</th><td>On</td></tr>
+<tr><td></td><td></td></tr>
+<tr><th scope="row">interval Control</th><td>On</td></tr>
+<tr><th scope="row">Interval</th><td>152</td></tr>
+<tr><th scope="row">interval Reset</th><td>Off</td></tr>
+<tr><th scope="row">speed Limit</th><td>24.1</td></tr>
+<tr><th scope="row">ride Number</th><td>Off</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-profiler-setup-and-bounce-test-execution-1-sum">Rows list Mode HCS/Avg IRI; columns give On Avg.</p>
+
+<p><em>Source: LTPP Manual for Profile Measurements and Processing, untitled table, p. 40.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 2 (pp. 32–86), Ch. 6 (p. 178)</small></p>
+<p>During profiler setup and the subsequent bounce test, the operator must watch for several quantitative indicators that signal a need for immediate corrective action. If, during the combined bounce run, the vehicle does not initiate the bounce within the prescribed 152.4‑m start window or the bounce does not extend at least to 304.8 m, the test must be repeated. Likewise, when the bounce is intended to be captured in the longer distance windows of roughly 304.8‑457.2 m or 457.2‑609.6 m, any deviation from those limits also requires a repeat. The profile traces themselves are examined for abnormal spikes; the presence of any spike, regardless of sensor location, is taken as evidence of a sensor or data‑acquisition problem and triggers a re‑run. The static portion of the test is evaluated by the International Roughness Index (IRI) for each of the three sensors; values that exceed 0.08 m/km at any point from 0 to 152.4 m constitute a failure and demand another measurement. After a successful static run, the dynamic bounce IRI is compared with the static IRI; a difference greater than 0.10 m/km for any sensor indicates that the profiler has not maintained the required repeatability and the entire bounce sequence must be repeated. If repeated attempts continue to produce spikes, IRI out‑of‑tolerance values, or excessive IRI differences, the operator must escalate the issue to the Regional Support Center (RSC) for further troubleshooting. Additional procedural triggers include unreasonable profile characteristics such as spikes that exceed the allowed height, photocell failures to generate a reference reset, or end‑of‑run comments that reveal an inability to keep a constant vehicle speed, variable traffic conditions, or damp pavement. Each of these observations obliges the operator to investigate, correct the underlying cause, and restart data collection. When a hardware fault is identified and repaired, the operator should re‑examine the previous day’s profile data, compare the suspect sections with the last successful run, and re‑profile the affected wheel‑path to confirm that the corrective actions have restored compliance. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 65–86)</small></p>
+<h2 id="nonconformance-and-corrective-action">Nonconformance and corrective action</h2>
+<p>When a bounce test indicates that any sensor IRI exceeds the allowable static limit of 0.08 m/km, that the dynamic‑static IRI difference surpasses 0.10 m/km, spikes appear in the profile, or the bounce motion occurs outside the required 152.4‑m to 304.8‑m window, the operator must repeat the test, adjusting the bounce timing and confirming clean sensor data, and continue repeating until all three sensors satisfy the tolerance. If the out‑of‑tolerance condition remains after several repetitions, the operator is required to contact the Regional Support Center (RSC) for guidance on corrective action. The RSC may direct equipment repair; when an equipment fault is corrected, the profiler is re‑used and the profile data collected the previous day are re‑evaluated. For sensor‑specific failures, the IRI values from the previous day are compared with those from the last site visit, and if data integrity is still questionable, the affected section is reprofilated after repairs. Should repeated attempts still not meet the criterion, the procedure calls for consulting the “Failure of Bounce Test Criterion” subsection for further corrective steps. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 65–73)</small></p>
+<p>Work performed under the profiler‑setup and bounce‑test procedure must be corrected and the test repeated whenever any sensor profile exhibits spikes, when the bounce is initiated after 152.4 m or terminated before 304.8 m, or when the bounce does not remain within the prescribed 304.8‑457.2 m (or 457.2‑609.6 m) interval, because these conditions indicate sensor anomalies or improper motion. The correction is followed by a repeat of the bounce test, after which the static International Roughness Index (IRI) values for the left, centre and right sensors are verified to be less than or equal to 0.08 m/km and the difference between the dynamic bounce IRI and the static IRI is checked to be no greater than 0.10 m/km. If both the static‑IRI limit and the dynamic‑static IRI difference are satisfied for all three sensors, the result is accepted; when the bounce occurs within the 304.8‑457.2 m window the IRI values from that segment may be used as the dynamic result, representing acceptance with adjustment, provided the ≤ 0.10 m/km tolerance is met. Should the static IRI exceed 0.08 m/km or the dynamic‑static IRI difference exceed 0.10 m/km, work is halted and the Regional Support Center (RSC) is consulted. If the failure is traced to equipment, the error is corrected, the previously collected profile data are re‑evaluated and the affected sections are re‑profiled, effectively retesting the work. If the cause is not immediately evident, the RSC investigates further before any acceptance decision. When the required criteria are not met after several repetitions, the case is escalated to the RSC for further investigation and may ultimately be rejected if the deficiencies cannot be resolved. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 65–73)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>The profiler setup and bounce‑test documentation must begin with a record of the equipment warm‑up, noting that the computer and laser power are turned on for approximately fifteen minutes before any measurement. The operator then records the simulator status, the file name used for each run following the YYMMDD convention, and the path where the data file is saved. For the static test the inspection log captures the IRI values measured by the left, centre and right sensors over the 0‑to‑152.4 m interval, confirming that each value does not exceed the 0.08 m/km tolerance and noting any spike heights observed in the profile. The same IRI values are printed on a graph together with the static IRI, and the end‑of‑run comments entered with the F10 key are recorded. During the bounce test the documentation records the IRI values for the prescribed sampling interval—normally 152.4 m to 304.8 m, or 304.8 m to 457.2 m if the bounce starts later—again for all three sensors. The difference between each dynamic IRI and the corresponding static IRI is calculated, and the test is considered passed only when every sensor shows a difference of 0.10 m/km or less. A printout of the profile plot is obtained when both static and dynamic criteria are satisfied, and the graph is annotated with the IRI values for each sensor. The inspection record must also note that five error‑free runs were achieved, that all P, V and E profile files and the ProQual site files were backed up, and that the LTPP Profiler Field Activity Report Form and the Status of Regions Test Section form were completed before leaving the site. When spikes appear, when IRI values exceed the tolerances, or when the profile data are unreasonable, the operator investigates the cause, adjusts or cleans the photocell as needed, and repeats the run. If repeated attempts still fail to meet the 0.08 m/km static limit or the 0.10 m/km dynamic‑static difference, the corrective action is to repeat the test until the criteria are satisfied; if the failure persists, the procedure calls for contacting the Regional Support Center (RSC) and following the “Failure of Bounce Test Criterion” sub‑section. All corrective actions, including repeat tests, adjustments, and communications with the RSC, are documented in the end‑of‑run notes. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 65–86)</small></p>
+<p>After the equipment has been powered on and allowed to warm for approximately fifteen minutes, the operator conducts the static test, saving the data with the YYMMMDDS file‑name format and printing the profile graph with the IRI values for the left, centre and right sensors over the 0‑to‑152.4 m range. The IRI for each sensor must not exceed 0.08 m/km; any spike or excess triggers a repeat test and, if persistent, escalation to the RSC. When the static test is completed, the operator proceeds to the combined bounce test, saving the raw data using the YYMMMDDC naming convention, printing the resulting plot and annotating it with both the static‑test IRI and the dynamic‑bounce IRI for each sensor over the 152.4‑to‑304.8 m interval. The difference between the dynamic and static IRI for each sensor must be ≤0.10 m/km; compliance confirms acceptance, otherwise the test is repeated and the results re‑evaluated. At the end of each run the operator enters an end‑of‑run comment, exits the program (F10) and ensures that all files—including the P, V and E extensions and any ProQual site files—are backed up to removable media. The printed graphs together with the recorded IRI values constitute the quality record that is reviewed against the acceptance limits using ProQual; if the data are reasonable the run is accepted and the documented IRI values and plots become the baseline reference for future performance monitoring and trend analysis. Finally, the LTPP Profiler Field Activity Report Form and the Status of Regions Test Section form are completed before leaving the site, providing a documented record that supports both immediate acceptance decisions and long‑term evaluation of profiler performance. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 65–86)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>When construction is complete, the profiler must be exercised with a static test to verify that the three sensors remain stable across the full 0‑152.4 m length. The operator watches the resulting profile for any spikes and confirms that the International Roughness Index for the left, centre and right sensors does not exceed 0.08 m/km. If a spike is observed or any sensor’s IRI is above this limit, the test is repeated until the values are acceptable; should the IRI remain out of tolerance after several attempts, the operator contacts the Regional Support Center for guidance. In addition, if the static bounce‑test IRI itself exceeds 0.08 m/km, or if the difference between the dynamic bounce‑test IRI and the static bounce‑test IRI is greater than 0.10 m/km, the operator must again notify the Regional Support Center, review the profile data collected the previous day, compare those results with the most recent prior visit, and, if equipment faults are identified, arrange for re‑profiling of the affected sections after the necessary repairs have been completed. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 69–73)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

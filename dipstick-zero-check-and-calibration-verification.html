@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dipstick Zero Check and Calibration Verification</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html" class="active" aria-current="page">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><span class="crumb-sep">›</span><span class="crumb-current">Dipstick Zero Check and Calibration Verification</span></nav>
+<article><h1>Dipstick Zero Check and Calibration Verification</h1>
+<div class="meta"><div class="part-of">Part of: <a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a> <span class="edge edge-taxonomic" title="Dipstick Zero Check and Calibration Verification is a topic under Longitudinal Profile Measurement.">is-subtopic-of</span></div><div class="edge-reading">Dipstick Zero Check and Calibration Verification is a topic under Longitudinal Profile Measurement.</div><div><a class="tag" href="index.html?q=dipstick-zero-check">dipstick-zero-check</a><a class="tag" href="index.html?q=calibration-check">calibration-check</a><a class="tag" href="index.html?q=ltpp-profile-measurement-manual">ltpp-profile-measurement-manual</a><a class="tag" href="index.html?q=form-ds-7">form-ds-7</a><a class="tag" href="index.html?q=equipment-verification">equipment-verification</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>The Dipstick Zero Check and Calibration Verification are performance‑characteristic controls that assess a dipstick’s measurement accuracy by confirming that both its zero offset and its calibrated response remain within a ±0.1 mm tolerance [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Conducted after the unit is fully assembled, powered on, and warmed, the zero check records two foot‑pad readings on a clean, flat surface 180° apart and requires their algebraic sum to be no greater than ±0.1 mm; the subsequent calibration verification places a certified 3.2 mm gauge block under the dipstick and demands that the displayed reading minus the block thickness also fall within the same ±0.1 mm band [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If either check fails, the data are treated as suspect and the instrument must be adjusted, re‑checked, or sent for repair before any survey data may be accepted [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#test-methods-and-procedures">Test methods and procedures</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#nonconformance-and-corrective-action">Nonconformance and corrective action</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a>, <a href="#ref-2">Distress Identification Manual for the Long-Term Pavement Performance Program (Fourth Revised Edition) (2003)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>The Dipstick Zero Check and Calibration Verification are performance‑characteristic controls that evaluate the instrument’s measurement‑accuracy by confirming that both its zero offset and its calibrated response remain within the prescribed tolerance of ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The zero check is performed with the dipstick fully assembled, powered on, and warmed up, after which the operator records two foot‑pad readings on a clean, flat surface, rotates the unit 180°, records a second reading, and requires that the algebraic sum of the two readings be no greater than ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the zero check fails, the start‑pin may be adjusted and the check repeated, and any data collected while the instrument is out of tolerance are treated as suspect. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The calibration verification follows the zero check by placing a certified 3.2 mm gauge block—calibrated annually to a nominal thickness of 3.18 ± 0.03 mm—under the dipstick and requiring that the displayed reading minus 3.2 mm also fall within ±0.1 mm of the zero‑check value. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Should the gauge‑block thickness fall outside its 3.18 ± 0.03 mm specification, all data collected since the last block check are considered suspect. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Failure of the calibration verification does not permit user adjustment; instead, the instrument must be approved by an RSC engineer and returned to the manufacturer for repair. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Both checks are required before any measurement sequence and again after the sequence, ensuring that the dipstick’s measurement‑accuracy performance characteristic is maintained throughout data collection. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The results of the zero and calibration checks are recorded on form DS‑7 as required by the procedural documentation. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<p>The Dipstick Zero Check and Calibration Verification is required to satisfy the LTPP quality mandate that all profile measurements be free of systematic error and be accurate to within plus‑or‑minus 0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The zero check confirms that the two opposite‑foot‑pad readings obtained by placing the pads on the marked circles (R1 and R2) sum to a value that falls within the ±0.1 mm tolerance, thereby revealing any zero offset or drift in the instrument. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the summed readings exceed this limit, the operator must power‑cycle the dipstick, repeat the zero check, and may adjust the start pin as the only permissible adjustment before proceeding. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Once the zero check passes, a calibration verification is performed by comparing the displayed reading after subtracting the 3.2 mm calibration block to the expected value, which also must be within ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The calibration block itself must be a gauge block nominally 3.2 mm and annually calibrated to an actual thickness of 3.18 mm ± 0.03 mm, and its tolerance is verified as part of the check. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Failure of either the zero check or the calibration verification renders the data collected during that period suspect, requiring the data to be discarded, a new survey to be performed, and the dipstick to be sent for major maintenance/repair or returned to the manufacturer with appropriate RSC engineer approval. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Successful completion of both checks is recorded on form DS‑7, providing documented evidence that the dipstick was properly zeroed and calibrated before and after measurements. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] By enforcing these checks, the procedure directly addresses the potential problem of inaccurate lane‑to‑shoulder drop‑off measurements that would compromise the overall quality of the LTPP profile data. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The Dipstick Zero Check and Calibration Verification must be carried out at the start of every LTPP profile‑measurement effort, irrespective of the type of pavement material, the construction technique employed, or the specific component being evaluated. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (p. 134); [2] — 9. LANE-TO-SHOULDER DROPOFF (p. 145)</small></p>
+<p>The zero‑check and calibration verification are required for every use of a Dipstick, and the LTPP procedures treat both checks as mandatory, never optional. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] A pre‑operational check must be performed after the instrument is fully assembled, turned on, and allowed to warm up for several minutes, and it must be carried out on a level, smooth, clean, and stable surface before any measurements are taken. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The zero‑check may be performed only once after power‑up; it passes only when the two foot‑pad readings taken 180° apart (or the two readings R1 and R2) sum to within ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the zero‑check fails, the data are considered suspect, the survey must be repeated, a Major Maintenance/Repair report (form DS‑10) is required, the manufacturer is to be contacted, and the dipstick cannot be used until the problem is corrected. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When the zero‑check passes, a calibration verification is performed using the supplied 3.2 mm gauge block; the displayed reading minus 3.2 mm must agree with the prior zero reading within ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The calibration verification is required even when the zero‑check required no adjustment, so under LTPP it is never optional, although the manufacturer permits omission only when the zero‑check required no adjustment. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Failure of the calibration verification also renders the data suspect, triggers completion of form DS‑7 and a DS‑10 report, requires contact with the manufacturer, and the dipstick may not be returned to service without approval from an RSC engineer. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The gauge block used for the calibration check must be calibrated annually to an accuracy of 3.18 ± 0.03 mm, and any oxidation, erosion, or damage that places it outside this tolerance makes all data collected since the last block verification suspect. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Post‑operational checks are required after each lane‑to‑shoulder drop‑off survey (or any other survey), and the same zero and calibration criteria apply to confirm that the instrument remained within tolerance throughout the measurement session. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The checks are inappropriate when the dipstick cannot be positioned on a suitable surface, when it is not properly assembled, powered, or warmed up, or when the required tolerances cannot be met; in such cases a Major Maintenance/Repair form must be filed and the data discarded as suspect. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 134–145); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<h2 id="test-methods-and-procedures">Test methods and procedures</h2>
+<p>The dipstick zero‑check and calibration verification are performed according to the standardized test method set out in the LTPP Profile Measurement Manual and recorded on form DS‑7. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Required equipment includes a Dipstick® unit (Model 1500, 2000 or 2200), a spare set of footpads, a cleaning and lubricating agent such as WD‑40 or light oil, fresh rechargeable batteries appropriate to the model, a clean, flat and stable surface—either the instrument’s carrying case or a fabricated board that fits inside the case—and a calibrated gauge block whose nominal thickness is 3.18 ± 0.03 mm (or the supplied 3.2 mm block). [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The procedure begins with a pre‑operational inspection in which the operator checks the condition of the footpads, replaces any damaged ones from the spare set, cleans and lubricates the ball‑and‑socket joints, installs a fresh battery pack, and retightens the handle if necessary. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] After the unit is fully assembled it is powered on and allowed to warm up for several minutes before any measurements are taken. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The instrument is then positioned on the prepared surface and two circles are drawn to locate the footpads. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] For the zero check the operator records the display reading at the switch end with the footpads placed in the circles (R1); the dipstick is then rotated 180°, the footpads are repositioned in the same circles, and a second reading (R2) is taken. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] For automated models the CAL button is depressed and three CAL flashes are observed before each reading, whereas manual models require no button press. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The sum of R1 and R2 must be within ±0.1 mm (or +0.1 mm) for the zero check to pass. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the tolerance is not met on a manual unit the start/end set screw is loosened, the start/end pin is moved to the averaged value, the screw is retightened, and the zero check is repeated, with this adjustment cycle continued until both orientations satisfy the ±0.1 mm criterion; no other adjustments are permitted. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] If the tolerance is not met on an automated unit the instrument is powered off, restarted, and the zero check is repeated; the CAL button is again depressed before each reading. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Once the zero check passes, calibration verification is performed by placing the calibrated gauge block (or the supplied 3.2 mm block) under one footpad, noting the displayed reading, subtracting the block thickness, and confirming that the resulting difference is within ±0.1 mm of the original zero‑check reading. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The gauge block used for calibration must be annually verified to an accuracy of 3.18 ± 0.03 mm by a local calibration laboratory or calibration micrometer. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] All zero‑check and calibration results are entered on form DS‑7, and the procedure is repeated at the start of each data‑collection session to ensure continued measurement accuracy. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If either check fails the data are treated as suspect, a Major Maintenance/Repair Activity Report (form DS‑10) is completed, and the instrument is returned to the manufacturer for repair. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<!-- concept-tabular:begin key=e2d37f99 src=fhwa-hrt-08-056::tab:p210#2 -->
+<p>The table below specifies the measurement steps and calculation formulas for the zero check and calibration check procedures.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-dipstick-zero-check-and-calibration-verification-1-cap" tabindex="0"><table class="ct-table" id="ct-dipstick-zero-check-and-calibration-verification-1" aria-describedby="ct-dipstick-zero-check-and-calibration-verification-1-sum">
+<caption id="ct-dipstick-zero-check-and-calibration-verification-1-cap">Daily Check List for Zero and Calibration Checks</caption>
+<thead>
+<tr><th id="ct-dipstick-zero-check-and-calibration-verification-1-h0-0" scope="col" colspan="2">Zero Check - Manual Dipstick</th><th id="ct-dipstick-zero-check-and-calibration-verification-1-h0-2" scope="col" colspan="2">Calibration Check</th></tr>
+<tr><th id="ct-dipstick-zero-check-and-calibration-verification-1-h1-0" scope="col">Measurement</th><th id="ct-dipstick-zero-check-and-calibration-verification-1-h1-1" scope="col">Reading (mm)</th><th id="ct-dipstick-zero-check-and-calibration-verification-1-h1-2" scope="col">Measurement</th><th id="ct-dipstick-zero-check-and-calibration-verification-1-h1-3" scope="col">Reading (mm)</th></tr>
+</thead>
+<tbody>
+<tr><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-0 ct-dipstick-zero-check-and-calibration-verification-1-h1-0">First Reading</td><td></td><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-2 ct-dipstick-zero-check-and-calibration-verification-1-h1-2">First Reading</td><td></td></tr>
+<tr><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-0 ct-dipstick-zero-check-and-calibration-verification-1-h1-0">Second Reading after 180° Rotation</td><td></td><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-2 ct-dipstick-zero-check-and-calibration-verification-1-h1-2">Second Reading on Calibration Block</td><td></td></tr>
+<tr><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-0 ct-dipstick-zero-check-and-calibration-verification-1-h1-0">First + Second Reading</td><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-0 ct-dipstick-zero-check-and-calibration-verification-1-h1-1">A</td><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-2 ct-dipstick-zero-check-and-calibration-verification-1-h1-2">Second Reading - 3.2 - First Reading</td><td headers="ct-dipstick-zero-check-and-calibration-verification-1-h0-2 ct-dipstick-zero-check-and-calibration-verification-1-h1-3">B</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-dipstick-zero-check-and-calibration-verification-1-sum">Rows list measurement steps for zero and calibration checks, columns provide corresponding reading fields.</p>
+
+<p><em>Source: LTPP Manual for Profile Measurements and Processing, untitled table, p. 210.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–210); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<p>Before any dipstick data are collected the instrument must be completely assembled, powered on, and allowed to warm up for several minutes to ensure stable operation [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The operator responsible for the checks is required to be a qualified dipstick user who records the results on Form DS‑7, signs the form, and notes ambient temperature and cloud cover, although one guide does not prescribe any specific qualification beyond compliance with the documented steps [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. All checks must be performed on a relatively level, smooth, clean, and stable surface such as a fabricated plate or wood board that fits inside the case, thereby controlling the testing environment and minimizing surface‑related errors [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. For the zero check the dipstick is positioned on the marked foot‑pad circles, two readings are taken at opposite orientations, and the sum of the two readings must be within ±0.1 mm; if the tolerance is not met the unit is powered down, restarted, and the zero check repeated, with any required adjustment limited to the prescribed zero‑adjustment procedure [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The calibration verification follows immediately, using the supplied 3.2 mm gauge block that must be certified to 3.18 ± 0.03 mm and calibrated at least annually by an accredited laboratory or calibrated micrometer, with more frequent calibration required if oxidation, corrosion, or mishandling are observed; the block is placed under one footpad and the displayed reading minus 3.2 mm must be within ±0.1 mm of the previous reading [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If either the zero‑check sum or the calibration deviation exceeds the ±0.1 mm tolerance, the start‑pin is readjusted and the checks are repeated, and persistent failure triggers completion of a Major Maintenance/Repair form and contact with the manufacturer, with all results entered on Form DS‑7 [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–210); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>The zero‑check and calibration verification are carried out on a single, purpose‑selected surface that must be relatively level, smooth, clean and stable enough to support the Dipstick case; sources describe this surface as either a fabricated plate or wood board marked with the foot‑pad circles, or alternatively the Dipstick’s carrying case or a flat board with pre‑drawn circles around the footpads [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The operator positions the instrument within the first circle, depresses the CAL button, records the first reading, then rotates the dipstick 180° and records a second reading in the same circles, and these two readings constitute the entire sampling quantity for the zero check [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Acceptance of the zero check requires that the two foot‑pad readings agree within ±0.1 mm, a tolerance that both guides state as the pass criterion [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The guides agree that the zero check may be performed only once for a given operational cycle: one source ties the single occurrence to each power‑up of the instrument, while the other ties it to each completed survey, but in either case only one pair of readings is taken [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Calibration verification is required both before and after every Dipstick measurement session according to one guide, producing two calibration samples per session, whereas the other guide mandates at least a post‑survey calibration check, resulting in one calibration sample per survey [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Consequently, the overall sampling frequency consists of one zero‑check per power‑up or per survey and a minimum of one calibration check after each survey, with some procedures adding a pre‑session calibration check to yield two calibration checks per measurement session [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If a zero or calibration check fails, the operator must power‑cycle the instrument and repeat the zero check, and a failed calibration check must be cleared by an RSC engineer before the equipment can be returned to the manufacturer [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 135–145); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 146–152)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>The dipstick zero check is accepted only when the two foot‑pad readings taken with the instrument in opposite orientations, R1 and R2, sum to a value that does not exceed ±0.1 mm, and the same ±0.1 mm limit must also be met by the adjusted difference obtained by subtracting the nominal 3.2 mm calibration‑block thickness from the second reading and then subtracting the first reading; both conditions must be satisfied on the first attempt for the check to be recorded as a pass on form DS‑7 [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Prior to taking the readings the operator is required to draw circles around each footpad to verify correct placement, providing a visual cue that the pads are positioned consistently for both measurements [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. When the zero check passes, the instrument provides a visual confirmation by flashing the CAL indicator three times, confirming that the numeric limits have been met [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Calibration verification is performed by placing a certified gauge block under one footpad; the block is nominally 3.2 mm but must be verified to be 3.18 mm ± 0.03 mm, and the dipstick reading displayed after the block is in place is reduced by the block’s certified thickness; the resulting value must again fall within ±0.1 mm of the original reading taken without the block, and the block itself must satisfy its ±0.03 mm tolerance before it can be used [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If either the summed zero‑check value or the calibration‑verification result exceeds the ±0.1 mm limit, the data are flagged as suspect, the survey must be repeated, and a major‑maintenance report is completed; repeated failures may require a power‑cycle of the unit or repair by the manufacturer [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<p>Across the guides, the dipstick zero‑check and the subsequent calibration verification are performed on each dipstick individually rather than on a lot‑average or a statistical spread of units. In the zero‑check the operator records two readings on opposite foot‑pad positions, adds them, and the summed value must lie within a plus‑or‑minus 0.1 mm tolerance. If the sum falls outside this limit the start pin is adjusted and the zero‑check repeated until the tolerance is satisfied; persistent failure leads to the dipstick being sent for repair and the associated survey data being treated as suspect and discarded. The calibration verification follows a successful zero‑check by placing the dipstick on a 3.2 mm calibration block, subtracting the block height from the displayed value, and requiring the resulting difference to be within the same ±0.1 mm band relative to the prior reading. Any deviation beyond the ±0.1 mm criterion in the calibration step also triggers a repair report and the discard of the data collected with that dipstick. Only when both the zero‑check and the calibration verification meet the ±0.1 mm requirement are closure‑error calculations permitted and the dipstick considered acceptable for field use. The acceptance decision is therefore a binary pass/fail applied to each individual dipstick, and the manuals contain no provision for averaging multiple zero‑checks, calculating lot‑average values, or evaluating variability across a lot. Documentation of the pass/fail outcome is recorded on form DS‑7 as required by the procedures. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 135–139), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–146)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>During production and construction the dipstick zero check and calibration verification must monitor several interrelated characteristics to maintain consistent quality [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The test surface must be relatively level, smooth, clean and stable so the instrument can be positioned correctly [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The zero check is performed by taking two readings on the foot‑pad in its two positions (R1 and R2) on that surface and confirming that the sum of the two readings is within ±0.1 mm of zero [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If the summed zero offset exceeds this tolerance the operator may make the single permitted zero‑adjustment, repeat the check, and only accept the instrument when the sum meets the tolerance; any data collected while the zero check fails are discarded as suspect [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. After a successful zero check, calibration verification is carried out by placing a certified gauge block under the foot‑pad and recording the dipstick reading; the displayed value minus the block thickness (the 3.2 mm reference or the 3.18 mm block calibrated to ±0.03 mm) must also be within ±0.1 mm of the previous calibrated reading [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The gauge block itself must be monitored for dimensional integrity, oxidation, corrosion, erosion or damage, and must remain within its specified thickness of 3.18 ± 0.03 mm, with an annual calibration (or more frequent if degradation is observed); if the block falls outside this tolerance all data collected since the last valid block check are considered suspect and the block must be replaced or recalibrated [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. All zero‑check and calibration results, including the summed zero‑check value, the calibration deviation, and the condition of the gauge block, are entered on Form DS‑7, providing a documented trace of instrument performance [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Persistent failure of the zero check or calibration verification triggers the prescribed corrective actions, which may include discarding suspect data, completing a Major Maintenance/Repair Activity Report (Form DS‑10), and contacting the manufacturer or Face Company for repair [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. By rigorously monitoring the summed zero offset, the calibrated reading against a known block, the condition of the calibration block, and documenting the results with the required forms, consistent measurement quality is maintained throughout the project [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–210); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<p>The dipstick zero check requires that the sum of the two foot‑pad (R1 and R2) readings be within plus‑or‑minus 0.1 mm, and any sum outside this tolerance is taken as a failed zero check that renders the collected data suspect and obliges the operator to adjust the start pin and repeat the zero check [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If the adjustment does not bring the summed readings into the ±0.1 mm band, the adjustment cycle is repeated and, when necessary, the instrument is power‑cycled; a failure to achieve compliance after a power‑cycle is interpreted as the instrument’s zero being out of adjustment, prompting additional testing, service, and the designation of all data as suspect pending a repeat survey and documentation on form DS‑7 [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Whenever a zero check passes but the subsequent calibration verification shows that the second reading minus the 3.2 mm gauge block and the first reading differ by more than ±0.1 mm, the calibration check is deemed failed and the same corrective actions—completion of a major‑maintenance/repair form, notification of the RSC office, and contact with the Face Company or manufacturer—must be taken before the dipstick can be used again [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The calibration verification also requires that the gauge block itself be within its own specification of 3.18 ± 0.03 mm, and any measurement indicating the block is out of tolerance, or any visual evidence of oxidation, corrosion, or mishandling, triggers a more frequent calibration schedule, possible block replacement, and the invalidation of all measurements taken since the last verified block check [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Both the zero and calibration checks are required to be performed by the operator before and after any dipstick measurements, with the results recorded on form DS‑7, and only when both checks satisfy the ±0.1 mm criteria may the survey proceed to closure‑error calculations [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. In all cases where either the zero or calibration check fails, the data are discarded as suspect, the instrument is adjusted or sent for repair, and a new survey of the affected section must be conducted once the instrument passes the required checks [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<!-- concept-tabular:begin key=c3556a8a src=fhwa-hrt-08-056::tab:p210#3 -->
+<p>The table below presents the specific measurement formulas used for the zero check and calibration check.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-dipstick-zero-check-and-calibration-verification-2-cap" tabindex="0"><table class="ct-table" id="ct-dipstick-zero-check-and-calibration-verification-2" aria-describedby="ct-dipstick-zero-check-and-calibration-verification-2-sum">
+<caption id="ct-dipstick-zero-check-and-calibration-verification-2-cap">Post Measurement Checks for Zero and Calibration</caption>
+<thead>
+<tr><th id="ct-dipstick-zero-check-and-calibration-verification-2-h0-0" scope="col" colspan="2">Zero Check</th><th id="ct-dipstick-zero-check-and-calibration-verification-2-h0-2" scope="col" colspan="2">Calibration Check</th></tr>
+<tr><th id="ct-dipstick-zero-check-and-calibration-verification-2-h1-0" scope="col">Measurement</th><th id="ct-dipstick-zero-check-and-calibration-verification-2-h1-1" scope="col">Reading (mm)</th><th id="ct-dipstick-zero-check-and-calibration-verification-2-h1-2" scope="col">Measurement</th><th id="ct-dipstick-zero-check-and-calibration-verification-2-h1-3" scope="col">Reading (mm)</th></tr>
+</thead>
+<tbody>
+<tr><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-0 ct-dipstick-zero-check-and-calibration-verification-2-h1-0">First Reading</td><td></td><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-2 ct-dipstick-zero-check-and-calibration-verification-2-h1-2">First Reading</td><td></td></tr>
+<tr><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-0 ct-dipstick-zero-check-and-calibration-verification-2-h1-0">Second Reading after 180° Rotation</td><td></td><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-2 ct-dipstick-zero-check-and-calibration-verification-2-h1-2">Second Reading on Calibration Block</td><td></td></tr>
+<tr><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-0 ct-dipstick-zero-check-and-calibration-verification-2-h1-0">First + Second Reading</td><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-0 ct-dipstick-zero-check-and-calibration-verification-2-h1-1">A</td><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-2 ct-dipstick-zero-check-and-calibration-verification-2-h1-2">Second Reading - 3.2 - First Reading</td><td headers="ct-dipstick-zero-check-and-calibration-verification-2-h0-2 ct-dipstick-zero-check-and-calibration-verification-2-h1-3">B</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-dipstick-zero-check-and-calibration-verification-2-sum">Rows list measurement steps for zero and calibration checks, columns provide corresponding reading values.</p>
+
+<p><em>Source: LTPP Manual for Profile Measurements and Processing, untitled table, p. 210.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<h2 id="nonconformance-and-corrective-action">Nonconformance and corrective action</h2>
+<p>When a zero‑check performed after data collection shows that the sum of the two foot‑pad readings (R1 + R2) is not within the ±0.1 mm tolerance, the dipstick is deemed non‑conforming and the measurements are treated as suspect. The operator must first attempt a zero adjustment by following the averaging and set‑screw procedure described in the LTPP Profile Measurement Manual, tightening the set screw only after the display reflects the corrected value and repeating the adjustment until the summed readings satisfy the ±0.1 mm limit. If the adjustment succeeds and the zero check then passes, a calibration check with the 3.2 mm gauge block is performed; the difference between the second reading (minus 3.2 mm) and the first reading must also be within ±0.1 mm. If the zero adjustment cannot bring the readings within tolerance, the dipstick remains non‑conforming, the suspect data are discarded, a new survey must be scheduled, and a Major Maintenance/Repair Activity Report (form DS‑10) is completed while the Face Company is notified through the Regional Support Center (RSC) office for repair. When the calibration check fails—either because the difference exceeds ±0.1 mm or because the gauge block itself is outside its annual specification of 3.18 ± 0.03 mm—the dipstick is also classified as non‑conforming; the collected data are discarded, the equipment is held for further action, and the RSC engineer must approve shipping the dipstick back to the manufacturer for repair or recalibration. If the gauge block is found to be out of specification, it must be replaced with a block that meets the 3.18 ± 0.03 mm criteria and all data gathered since the last valid block verification are considered unreliable and may be discarded. All zero‑check and calibration‑check results, whether passed or failed, are recorded on form DS‑7. After a successful zero adjustment and a passing calibration check, the protocol still requires a new survey to obtain valid profile data before any closure‑error computations are performed. Only when both the zero and calibration checks are passed—either initially or after a successful adjustment—may the survey proceed to closure‑error computations. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 134–145), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–153)</small></p>
+<p>When the two zero‑check placement readings do not sum to within ±0.1 mm, the dipstick must be corrected by adjusting the start pin and the zero check repeated, which constitutes a correction and a retest. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If after adjustment the summed readings satisfy the ±0.1 mm tolerance, the calibration check is then performed by evaluating the difference between the second reading, the 3.2 mm reference block, and the first reading, and this difference must also lie within ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When both the zero‑check and the calibration check meet their respective tolerances, the measurements are accepted as valid and the closure‑error calculations may be carried out without further adjustment. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the zero‑check fails and cannot be brought into tolerance through start‑pin adjustment, the data are discarded as suspect, a Major Maintenance/Repair form is completed, and the Face Company is contacted for repair, representing a rejection of the work. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the zero‑check can be brought into tolerance but the subsequent calibration check still exceeds ±0.1 mm, the data are likewise rejected as suspect and the issue is escalated for further investigation, typically by notifying the RSC office and contacting the Face Company for repair. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When an adjustment restores zero‑check compliance and the calibration check subsequently passes, the correction is accepted and the survey is repeated, which is treated as acceptance with adjustment followed by a retest. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] In all cases where the zero‑check fails initially, the work is considered suspect and must be repeated after any necessary correction, ensuring that the corrected instrument passes both checks before the data are used. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 134–144), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 148–152)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>The Dipstick Zero Check and Calibration Verification are documented on Form DS‑7, which functions as the official inspection record and certification of compliance for the procedure. Form DS‑7 captures the dipstick serial and model numbers, foot‑pad spacing, the names of the operator and recorder, the site identifier, surface type, pavement condition, road and lane numbers, travel direction, cloud cover, ambient temperature, any weather comments, the start and stop times of the check, and the employer name. During the post‑survey inspection the dipstick is placed on a clean, level surface and two foot‑pad readings, designated R1 and R2, are taken in the prescribed positions. The sum of R1 and R2 must be within plus‑or‑minus 0.1 mm; this value is entered on the form together with a check‑mark indicating that the zero‑check was performed. For the calibration verification a certified 3.2 mm block is inserted, the dipstick reading is recorded, and the expression “R2 – 3.2 – R1” (or the adjusted reading after subtracting the block size) must also fall within plus‑or‑minus 0.1 mm; the result and a pass/fail indication are recorded on Form DS‑7. When both the summed zero‑check value and the calibration‑check value satisfy the tolerance, the form notes that the instrument passed and the data may proceed to the closure‑error computations required by the LTPP manual. If the summed zero‑check exceeds the tolerance, the operator is required to power‑cycle the dipstick, repeat the zero‑check, and, if the failure persists, adjust the start pin (or set‑screw) as prescribed, discard the suspect data, and document the adjustment and repeat on Form DS‑7. Should the calibration verification fail while the zero‑check passes, the data are likewise treated as suspect, a Major Maintenance/Repair Activity Report (Form DS‑10) is completed, the Regional Support Center office is notified, and the manufacturer (Face Company) is contacted for repair, with all corrective actions recorded on Form DS‑7. In all cases the entries on Form DS‑7 provide a complete set of inspection records, test results, sampling conditions, certification of instrument performance, and any corrective actions taken. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 134–144), App. C (pp. 193–214); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 145–152)</small></p>
+<p>After each dipstick survey the operator records the zero‑check and calibration‑check results on the standard Dipstick measurement form DS‑7, capturing the two foot‑pad (R1 and R2) readings and any pertinent notes. The recorded values are then reviewed against the zero‑check acceptance criteria, which across the guides require the sum of R1 and R2 to be within ±0.1 mm; one guide additionally requires that the difference between the second reading and the quantity 3.2 mm minus the first reading also fall within ±0.1 mm. The calibration status is likewise verified against its specified acceptance limits. When both the zero‑check tolerances and the calibration check meet the required criteria, the data are accepted, the closure‑error computation is performed, and the completed DS‑7 serves as the quality record documenting instrument performance for that survey. If the zero‑check fails, the data are flagged as suspect, discarded, and the survey is repeated; corrective actions such as adjusting the start pin, repeating the zero‑check, and notifying the Regional Support Center office and the equipment supplier are recorded on the form. When the zero‑check passes but the calibration check does not, the data are also rejected, a repair request is issued to the manufacturer, and the failure is logged on DS‑7. In all cases the entries on DS‑7 create a traceable performance history that constitutes an audit trail for acceptance decisions, triggers immediate corrective actions, and provides the basis for trend analysis, future performance evaluation, and corrective‑action planning. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 138–144), App. C (pp. 193–210); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 148–152)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>After construction is complete, the dipstick must be subjected to a post‑operational zero check and a calibration verification before any post‑construction measurements are accepted. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The zero check is performed by positioning the instrument in the two prescribed foot‑pad orientations, recording the two readings, and confirming that their sum is within ±0.1 mm. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the summed foot‑pad readings satisfy this tolerance, the technician proceeds to the calibration verification by noting the dipstick reading, placing the supplied 3.2 mm calibration block under one foot‑pad, and verifying that the displayed value minus 3.2 mm is no more than +0.1 mm from the original reading. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When both the zero and calibration checks are successful, the closure‑error computation prescribed in the manual (section 3.3.5.5 or C.3.3.4) is performed to document the instrument’s accuracy for the project. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Should the zero check fail, the data are deemed suspect, the survey must be repeated, and the measurement set is rejected. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If the zero check can be adjusted to bring the summed readings within the ±0.1 mm tolerance and the subsequent calibration verification then passes, a repeat survey is required before data can be used. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When the zero check passes but the calibration verification does not, the dipstick is considered out of tolerance, a Major Maintenance/Repair Activity Report (form DS‑10) is completed, and the equipment must be sent to the manufacturer for repair after obtaining approval from an RSC engineer. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] A calibration failure that cannot be remedied also triggers contact with the Face Company (or manufacturer) and requires RSC engineer approval before the equipment may be shipped. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] These post‑construction checks are required each time a dipstick measurement is taken, providing ongoing monitoring for drift and ensuring that only validated data are incorporated into the project. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 143–145); [2] — 9. LANE-TO-SHOULDER DROPOFF (pp. 146–153)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li><li id="ref-2">J. S. Miller and W. Y. Bellinger, &quot;Distress Identification Manual for the Long-Term Pavement Performance Program (Fourth Revised Edition),&quot; Office of Infrastructure Research and Development, Federal Highway Administration, Rep. FHWA-RD-03-031, 2003.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

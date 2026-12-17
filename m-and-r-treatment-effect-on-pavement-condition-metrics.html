@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M&amp;R Treatment Effect on Pavement Condition Metrics</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html" class="active" aria-current="page">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><span class="crumb-sep">›</span><span class="crumb-current">M&amp;R Treatment Effect on Pavement Condition Metrics</span></nav>
+<article><h1>M&amp;R Treatment Effect on Pavement Condition Metrics</h1>
+<div class="meta"><div class="part-of">Part of: <a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a> <span class="edge edge-taxonomic" title="M&amp;R Treatment Effect on Pavement Condition Metrics is a topic under Pavement Sustainability and Management Decisions.">is-subtopic-of</span></div><div class="edge-reading">M&amp;R Treatment Effect on Pavement Condition Metrics is a topic under Pavement Sustainability and Management Decisions.</div><div><a class="tag" href="index.html?q=m-and-r-treatments">m-and-r-treatments</a><a class="tag" href="index.html?q=pavement-condition-metrics">pavement-condition-metrics</a><a class="tag" href="index.html?q=cracking">cracking</a><a class="tag" href="index.html?q=rutting">rutting</a><a class="tag" href="index.html?q=faulting">faulting</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>The M&amp;R Treatment Effect on Pavement Condition Metrics is a systematic, FHWA‑guided process that quantifies how maintenance and rehabilitation actions—such as surface treatments, overlays, mill‑and‑overlay, grinding, or PCC overlay—alter the key distress indicators of asphalt‑concrete, jointed plain concrete, and continuously reinforced concrete pavements (cracking, rutting, roughness, faulting) and the resulting overall condition rating [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. It operates by conducting pre‑ and post‑treatment pavement condition surveys, assigning each metric to good, fair, or poor categories, grouping metric conditions (e.g., G‑G‑P, G‑F‑P), and then evaluating whether the treatment improves, leaves unchanged, or worsens the metric values and overall condition, with success defined as a categorical shift to a higher rating [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The approach emphasizes treatments that demonstrably raise condition—avoiding those that fail to improve metrics such as patching—and integrates the observed improvement rates and expected durability into pavement‑management system performance targets and service‑life forecasts [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-treatment-objectives">Purpose and treatment objectives</a></li><li><a href="#applicability-and-treatment-selection">Applicability and treatment selection</a></li><li><a href="#condition-assessment-and-timing">Condition assessment and timing</a></li><li><a href="#materials-and-repair-details">Materials and repair details</a></li><li><a href="#quality-and-workmanship">Quality and workmanship</a></li><li><a href="#performance-and-service-life">Performance and service life</a></li><li><a href="#monitoring-and-follow-up">Monitoring and follow-up</a></li><li><a href="#reference-tables">Reference tables</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures: Final Report (2018)</a></div></details>
+
+<h2 id="purpose-and-treatment-objectives">Purpose and treatment objectives</h2>
+<p>The M&amp;R Treatment Effect guidelines are aimed at the progressive deterioration of asphalt‑concrete, jointed plain concrete, and continuously reinforced concrete pavements as reflected in condition‑metric distress indicators. The problem appears as increasing cracking, rutting, roughness, and faulting that push percent‑cracking, rut depth, roughness, and faulting values beyond the fair threshold, causing the overall condition rating to shift from good to fair or from fair to poor. Because these distresses drive performance measures, agencies need a systematic way to quantify how maintenance and rehabilitation actions—such as surface treatments, plain or PCC overlays, mill‑and‑overlay, and patching—alter the individual metric values and the combined overall condition category. The guidance therefore identifies the metric(s) that dominate a performance measure, groups metric conditions (for example, G‑G‑P for cracking or G‑G‑F for rutting), and evaluates pre‑ and post‑treatment surveys to determine whether a treatment improves, leaves unchanged, or worsens the distress levels and the overall condition rating, with the ultimate goal of moving pavements from a poor state toward fair or good condition. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 1 (p. 10), Ch. 3 (pp. 22–33), Ch. 4 (pp. 34–41), Ch. 5 (p. 42)</small></p>
+<p>The guidance makes clear that the chief purpose of evaluating maintenance and rehabilitation (M&amp;R) treatment effects on pavement condition metrics is to improve the overall condition of the pavement.  By moving sections from poor to fair, from fair to good, or even from poor directly to good, agencies aim to restore the functional performance of the pavement.  Treatments such as mill‑and‑overlay, surface treatments for asphalt concrete, grinding for jointed plain concrete, and PCC overlay for CRCPs are identified as ways to raise condition scores, thereby repairing existing distresses and returning the pavement to a serviceable state.  At the same time, the process is framed as a preservation effort: the selected treatments are intended to slow the rate of further deterioration, keeping the post‑treatment condition stable for as long as possible.  This dual focus on condition improvement and deterioration delay ultimately extends the service life of the pavement while also meeting cost and performance objectives.  Consequently, the objective encompasses restoring functionality, repairing damage, slowing progression of deterioration, and extending the pavement’s service life. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 4 (pp. 34–41), Ch. 5 (pp. 42–44)</small></p>
+<h2 id="applicability-and-treatment-selection">Applicability and treatment selection</h2>
+<p>When a maintenance or preservation treatment fails to raise the metric condition of an asphalt concrete (AC) pavement—such as when the percent cracking remains in the same condition class or actually declines—the treatment is deemed unsuitable and a more substantial rehabilitation, such as a mill‑and‑overlay or a Portland cement concrete (PCC) overlay, should be pursued. This situation is commonly observed with patching, which most often does not positively affect percent cracking and can even cause the cracking condition to deteriorate from good to fair. Similarly, historical LTPP data indicate that treatments that rarely improve the targeted distress metrics—crack seal, joint seal, patching, grinding, and surface treatments on AC pavements, and patching on continuously reinforced concrete pavements (CRCPs)—should be avoided when the goal is to improve overall condition. The guidelines also advise against applying any M&amp;R treatment to segments already classified as good, because no measurable improvement can be achieved and the probability of success is low. When the sample size for a treatment, such as grinding, is insufficient to draw reliable conclusions, the treatment should be set aside in favor of options that have demonstrated higher percentages of condition improvement, including mill‑and‑overlay, conventional overlay, surface treatments, or a PCC overlay. In all of these cases, the recommendation is to select an alternative maintenance, preservation, rehabilitation, or repair strategy that is supported by the empirical evidence of condition improvement. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=755407cf src=fhwa-hrt-17-090::tab:15 -->
+<p>The table below presents the percentage distribution of outcomes for asphalt concrete percent cracking under various maintenance and rehabilitation treatments.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-1-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-1" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-1-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-1-cap">Effect of M&amp;R treatment on AC percent cracking.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">No Change (%)</th><th scope="col">Improve (%)</th><th scope="col">Reduce (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>66</td><td>0</td><td>34</td></tr>
+<tr><th scope="row">Grinding</th><td>100</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Mill and overlay</th><td>42</td><td>56</td><td>2</td></tr>
+<tr><th scope="row">Overlay</th><td>48</td><td>50</td><td>2</td></tr>
+<tr><th scope="row">Patch</th><td>77</td><td>4</td><td>19</td></tr>
+<tr><th scope="row">Surface</th><td>64</td><td>24</td><td>12</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-1-sum">Rows list different M&amp;R treatments, columns give the percentage of cases with no change, improvement, or reduction in cracking.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 15.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 28–33), Ch. 4 (pp. 34–38)</small></p>
+<h2 id="condition-assessment-and-timing">Condition assessment and timing</h2>
+<p>To decide whether a maintenance‑and‑rehabilitation (M&amp;R) treatment is required and to locate the specific pavement segments that need it, the agency must first carry out systematic pavement condition surveys that capture the key metric measurements—percent cracking, roughness, rutting, and faulting. Each segment should be surveyed at least three times, with the surveys spanning the period before and after any construction event so that a temporal trend can be established. The individual metric values from each survey are assigned a good, fair, or poor rating according to the established thresholds, and an overall condition rating is derived from the combination of metric ratings. For each segment the most recent pre‑treatment survey is compared directly with the first post‑treatment survey, and the comparison is made as close in time to the treatment as practicable; the measurements used in a survey grouping must be collected within one year of one another. A point‑by‑point (pre‑ versus post‑) comparison of the metric ratings identifies locations where a metric has not improved or has worsened, indicating a need for further action. For example, a segment that showed 21 percent cracking in the February 2011 pre‑treatment survey and only 3.1 percent cracking in the December 2014 post‑treatment survey demonstrates a substantial improvement, whereas any lack of improvement must be evaluated in light of possible measurement error, which can mask true changes in condition. The agency also flags any pavement segments that experienced a construction‑event change, groups the recorded treatments into categories, and characterizes the effect of each M&amp;R treatment on the individual metrics. By analyzing the post‑treatment survey data until the overall condition either changes or remains constant, planners can pinpoint the segments where the condition is deteriorating or stagnant and therefore where an M&amp;R treatment is required to achieve the desired performance effect. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the temporal groupings used to analyze these treatment effects.</p>
+<!-- concept-compliance:begin fig=93d3a05e n=1 -->
+<figure class="cmp-figure" id="cmp-m-and-r-treatment-effect-on-pavement-condition-metrics-1">
+<img src="assets/m-and-r-treatment-effect-on-pavement-condition-metrics/93d3a05eff35fd7c8f1bc5c58ee84925eb71015be27deeb3153e9b661c267376.jpg" alt="Scatter plot of survey condition versus time showing Roughness, Rutting, and Cracking data points grouped into temporal clusters." aria-describedby="cmp-m-and-r-treatment-effect-on-pavement-condition-metrics-1-ld">
+<figcaption>Temporal groupings of pavement condition surveys relative to construction and treatment events. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-m-and-r-treatment-effect-on-pavement-condition-metrics-1-ld" hidden>
+<p>A scatter plot illustrating pavement condition metrics over time. The horizontal axis represents Time in years, ranging from 0 to 15. The vertical axis represents Survey Condition, categorized qualitatively from Good to Poor, with a dashed line indicating the Fair threshold.</p>
+<p>Three data series are plotted: Roughness (blue circles), Rutting (yellow diamonds), and Cracking (green triangles). The data points generally trend upward from Good to Fair as time increases. Two rectangular regions highlight temporal groupings. The first grouping occurs at time t, where the three metrics are clustered within 1 year of each other. The second grouping occurs later in the timeline, showing a cluster of data points near the Fair condition line.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A scatter plot illustrating pavement condition metrics over time. The horizontal axis represents Time in years, ranging from 0 to 15. The vertical axis represents Survey Condition, categorized qualitatively from Good to Poor, with a dashed line indicating the Fair threshold.</p>
+<p>Three data series are plotted: Roughness (blue circles), Rutting (yellow diamonds), and Cracking (green triangles). The data points generally trend upward from Good to Fair as time increases. Two rectangular regions highlight temporal groupings. The first grouping occurs at time t, where the three metrics are clustered within 1 year of each other. The second grouping occurs later in the timeline, showing a cluster of data points near the Fair condition line.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure displays a graph with &lsquo;Time (years)&rsquo; on the horizontal axis and &lsquo;Survey Condition&rsquo; on the vertical axis, which is categorized into &lsquo;Good&rsquo;, &lsquo;Fair&rsquo;, and &lsquo;Poor&rsquo;. Data points representing &lsquo;Roughness&rsquo;, &lsquo;Rutting&rsquo;, and &lsquo;Cracking&rsquo; are plotted over time, with specific groupings highlighted by dashed boxes. The graph illustrates the &lsquo;Timespan considered&rsquo; and &lsquo;Time to condition change&rsquo; relative to the time of construction. The analysis requires that individual metric measurements be taken within 1 year of one another to form a survey grouping. The figure defines the time lag between construction and the first survey grouping considered in the analysis as time &lsquo;t&rsquo;.</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 39–41)</small></p>
+<p>The treatment‑effect analysis is performed only when the pavement metric under consideration is not already rated good. When the pre‑treatment condition for cracking, roughness, or faulting falls into the fair or poor categories defined by the threshold tables, a mill‑and‑overlay, surface overlay, or other appropriate maintenance‑and‑rehabilitation (M&amp;R) treatment can be expected to improve that metric. At a fair level the objective is to raise the overall condition to good; at a poor level the aim is to move the condition to fair or directly to good. The guidelines therefore recommend applying the M&amp;R treatment‑effect assessment at the borderline stages—fair overall condition (fair‑to‑good) or poor overall condition (poor‑to‑fair or poor‑to‑good). The decision is guided by the identified temporal category of the pavement’s condition trend and by the specific metric combinations that indicate a likely benefit, such as G‑F‑P, F‑F‑P for fair conditions and G‑P‑P or F‑P‑P for poor conditions. By targeting sections that are fair or poor, agencies can select treatments that upgrade the rating to the next desired level. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 30–33), Ch. 4 (pp. 34–41), Ch. 5 (p. 42)</small></p>
+<h2 id="materials-and-repair-details">Materials and repair details</h2>
+<p>The FHWA guidelines require that the analysis of maintenance and rehabilitation effects on pavement condition metrics be based on a defined set of treatment materials and repair details. For asphalt‑concrete (AC) pavements the prescribed actions are a mill‑and‑overlay, a standard (plain) overlay, or a surface treatment; for jointed plain concrete (JPCC) pavements the required method is grinding; and for continuously reinforced concrete (CRCP) pavements the required method is a Portland‑cement‑concrete (PCC) overlay. Additional repair details that may be evaluated include grinding and grooving, slab replacement, and shoulder work, while crack sealing, joint sealing, and patching are excluded from the set of treatments that directly improve overall condition. The guidelines do not prescribe specific thicknesses, widths, or other dimensional configurations for these treatments; the treatment classification alone defines the material and product inputs for the metric‑level and overall‑condition analyses. Where quantitative effects are reported, mill‑and‑overlay improves overall condition in 79 to 93 percent of cases, standard overlay in 69 to 85 percent, grinding is identified as the most effective for roughness and faulting, and a PCC overlay improves condition in essentially all evaluated sections. Slab replacement can improve cracking and faulting by roughly 22 to 25 percent, and grinding combined with grooving yields the greatest improvement in faulting. These treatment types are applied according to the identified metric condition groupings (such as G‑G‑F, G‑F‑P, G‑P‑P) to target specific distress types including cracking, rutting, roughness, and faulting. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 30–33), Ch. 4 (pp. 34–41)</small></p>
+<p>The ability of a maintenance‑and‑rehabilitation (M&amp;R) treatment to improve pavement‑condition metrics such as cracking, rutting, roughness, and faulting is governed first and foremost by the condition of the pavement before the treatment is applied. When a segment is already in good condition, no measurable improvement can be achieved because the post‑treatment state is indistinguishable from the pre‑treatment state. For asphalt‑concrete (AC) sections that are in fair or poor condition, the specific distress pattern—expressed through metric groupings such as cracking‑driven (G‑G‑P or G‑F‑P), rutting‑driven (G‑G‑F), or roughness‑driven (G‑F‑F)—determines which treatment will be effective. Surface treatments raise overall condition most consistently for the G‑G‑F and G‑G‑P groupings, while mill‑and‑overlay or full‑depth overlay produce improvements for rutting‑driven and cracking‑driven cases, with observed condition gains ranging from 79 % to 93 % of the treated segments. Mill‑and‑overlay also improves roughness in about 41 % of cases; the remaining 59 % show no change because the pre‑treatment roughness was already good. Grinding is the treatment that most improves roughness, and grinding combined with grooving is the most effective for faulting, but these surface‑preparation actions provide little or no overall condition benefit for AC pavements. Likewise, crack seal, joint seal, and patching have been shown to produce little or no immediate improvement and therefore should be excluded when the goal is to raise overall condition.</p>
+<!-- concept-tabular:begin key=9f7b515b src=fhwa-hrt-17-090::tab:22 -->
+<p>The table below lists the percentage of M&amp;R treatments that improve overall condition for asphalt-concrete pavements across various metric groupings.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-2-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-2" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-2-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-2-cap">Percentage M&amp;R treatments improve overall condition for AC pavements.</caption>
+<thead>
+<tr><th scope="col">M&amp;R Treatment</th><th scope="col">G-G-F (%)</th><th scope="col">G-G-P (%)</th><th scope="col">G-F-F (%)</th><th scope="col">G-F-P (%)</th><th scope="col">F-F-P (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>7</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Grinding</th><td>20</td><td>0</td><td>0</td><td>33</td><td>No data</td></tr>
+<tr><th scope="row">Joint seal</th><td>33</td><td>No data</td><td>No data</td><td>No data</td><td>No data</td></tr>
+<tr><th scope="row">Mill and overlay</th><td>86</td><td>84</td><td>81</td><td>79</td><td>93</td></tr>
+<tr><th scope="row">Overlay</th><td>69</td><td>74</td><td>74</td><td>85</td><td>71</td></tr>
+<tr><th scope="row">Patch</th><td>10</td><td>0</td><td>0</td><td>0</td><td>6</td></tr>
+<tr><th scope="row">Surface</th><td>24</td><td>19</td><td>0</td><td>6</td><td>0</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-2-sum">Rows list M&amp;R treatments, columns give percentage improvement for different pavement condition categories.</p>
+<p class="ct-notes">Notes: The drivers of each grouping as shown in table 11 are as follows:</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 22.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p>For concrete pavements, compatibility between the overlay material and the existing pavement type is critical. A Portland cement concrete (PCC) overlay consistently improves metric and overall condition for both jointed plain concrete (JPCC) and continuously reinforced concrete (CRCP) sections, achieving a 100 % improvement rate in the data examined. In JPCC, grinding most effectively improves roughness, and grinding‑and‑grooving most effectively improves faulting, while slab replacement yields modest gains in cracking and faulting. Patching, by contrast, provides little or no benefit for concrete pavements. The success of a PCC overlay underscores the requirement that the overlay material match the underlying concrete substrate; the same overlay would not be appropriate for AC pavements.</p>
+<!-- concept-tabular:begin key=7e817b7a src=fhwa-hrt-17-090::tab:19 -->
+<p>The table below presents the percentage distribution of outcomes for JPCC overall condition by M&amp;R treatment.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-3-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-3" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-3-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-3-cap">Effect on JPCC overall condition by M&amp;R treatment.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">No Change (%)</th><th scope="col">Improve (%)</th><th scope="col">Reduce (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>100</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Grinding</th><td>70</td><td>18</td><td>12</td></tr>
+<tr><th scope="row">Joint seal</th><td>87</td><td>5</td><td>8</td></tr>
+<tr><th scope="row">Patch</th><td>90</td><td>0</td><td>10</td></tr>
+<tr><th scope="row">Shoulder</th><td>60</td><td>0</td><td>40</td></tr>
+<tr><th scope="row">Slab replacement</th><td>50</td><td>17</td><td>33</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-3-sum">Rows list different M&amp;R treatments, columns give the percentage of JPCC overall condition outcomes (No Change, Improve, Reduce) for each treatment.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 19.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p>Because the pre‑treatment condition, the metric grouping, and the compatibility of the treatment material with the existing pavement structure jointly dictate performance, predictive models in pavement‑management systems must be calibrated to reflect these factors. Agencies should embed metric‑grouping‑specific effectiveness rates and the expected duration of condition improvement into optimization and decision‑making processes, ensuring that treatments are selected only when the underlying distress pattern and material compatibility support a measurable gain. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 30–33), Ch. 4 (pp. 34–41), Ch. 5 (pp. 43–44)</small></p>
+<h2 id="quality-and-workmanship">Quality and workmanship</h2>
+<p>A maintenance and rehabilitation (M&amp;R) treatment is judged satisfactory only when the post‑treatment pavement condition is demonstrably better than the condition recorded in the most recent pre‑treatment survey.  The comparison must be made on the same metric or on the overall pavement condition, using the categorical ratings of good, fair, or poor that are defined by the FHWA threshold tables.  An improvement is confirmed when the post‑treatment rating moves to a higher category—for example, from fair to good—or when the metric rating rises within the same category according to the numeric thresholds.  No‑change or a decline in rating is not acceptable, except in the special case where a section is already classified as good; because the rating cannot exceed good, a lack of change in such sections is not treated as a failure.  The degree of success is often reported as the percentage of surveyed sections that exhibit an improvement after treatment.  In addition to the categorical shift, the treatment must enable the agency to meet the FHWA‑mandated performance‑measure targets and to exceed the minimum required condition levels for each pavement metric.  Failure to achieve these targets can limit the agency’s eligibility for National Highway Performance Program funding.  Consequently, agencies are required to incorporate the performance‑measure values into their pavement management system outputs and treatment‑selection optimization processes, and to monitor the relevant metrics on the schedule prescribed by the Final Rule—annually for interstate highways and biennially for non‑interstate routes—to verify that the prescribed condition improvement has been attained. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 5 (pp. 43–44)</small></p>
+<h2 id="performance-and-service-life">Performance and service life</h2>
+<p>M&amp;R treatments can improve the overall condition rating of an asphalt concrete pavement, but the longevity of that improvement depends on the type of treatment applied. When a fair‑condition section receives a surface treatment, the condition may rise to good, yet the average time before it reverts to fair is shorter than the time provided by an overlay or a mill‑and‑overlay, indicating a shorter expected service life for surface treatments. Consequently, agencies should conduct temporal analyses that track condition from the first post‑treatment survey until a change occurs, using the observed time‑to‑change as the expected life of the treatment. By aligning treatment choice with the desired durability and functional performance, pavement management systems can more accurately forecast service life and maintain functionality. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=074d7f1f src=fhwa-hrt-17-090::tab:26 -->
+<p>The table below lists the expected service life in years for different treatments based on post-treatment condition trends.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-4-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-4" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-4-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-4-cap">Temporal analysis by treatment and post-treatment trend.</caption>
+<thead>
+<tr><th scope="col">Treatment Type</th><th scope="col">Good to Fair (Years)</th><th scope="col">Remained Fair (Years)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Mill and overlay</th><td>4.6</td><td>8.5</td></tr>
+<tr><th scope="row">Overlay</th><td>4.4</td><td>10.0</td></tr>
+<tr><th scope="row">Surface</th><td>3.1</td><td>4.9</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-4-sum">Rows list treatment types, columns give duration in years for performance categories.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 26.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 4 (pp. 39–41)</small></p>
+<p>The most frequently observed recurring distresses in maintenance and rehabilitation of asphalt concrete and related pavement types are cracking, rutting, roughness (ride quality) and faulting. When a treatment is applied, the likelihood that these distresses will be reduced depends primarily on the pre‑treatment condition of the section and on the specific type of treatment. Patching, which is a common surface repair for asphalt concrete, often fails to improve the cracking metric and can even cause a measurable deterioration. For example, a segment that originally exhibited 4 % cracking—a condition classified as good—rose to 5.6 % after a patch, moving the segment into the fair category. In another case a fair‑condition segment with 8.5 % cracking only fell to 6 % after patching, remaining fair. The limited benefit of patches is further constrained by measurement error, which can produce apparent negative growth rates in recorded values. In contrast, more extensive treatments such as mill‑and‑overlay or full‑depth Portland cement concrete overlays are capable of producing large improvements; a poor‑condition section with 21 % cracking was reduced to 3.1 % after a PCC overlay, shifting it to good condition. Mill‑and‑overlay and overlay treatments also tend to improve roughness and, when rutting is the dominant distress, they more consistently raise overall condition than surface‑only treatments. Grinding, crack seal, joint seal and other surface treatments generally show little or no immediate improvement in the overall metric condition, especially when the pavement is already in good condition where further improvement is not possible. On continuously reinforced concrete pavements, patching can actually increase percent cracking, reinforcing the importance of the initial metric combination and the dominant distress driver in determining treatment effectiveness. Thus, the development of recurring distresses after maintenance and rehabilitation is governed by the interaction of the original distress profile (cracking, rutting, roughness, faulting), the severity of the pre‑treatment condition, and the choice of treatment, with more invasive rehabilitations providing the most reliable reductions in the identified metrics. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:begin key=18203fcd src=fhwa-hrt-17-090::tab:18 -->
+<p>The table below presents the percent improvement of metric condition after M&amp;R treatment on JPCC.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-5-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-5" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-5-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-5-cap">Percent improvement of metric condition after M&amp;R treatment on JPCC.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">Roughness (%)</th><th scope="col">Cracking (%)</th><th scope="col">Faulting (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Grinding</th><td>57</td><td>0</td><td>39</td></tr>
+<tr><th scope="row">Grooving</th><td>No data</td><td>0</td><td>67</td></tr>
+<tr><th scope="row">Joint seal</th><td>17</td><td>0</td><td>4</td></tr>
+<tr><th scope="row">Patch</th><td>7</td><td>5</td><td>9</td></tr>
+<tr><th scope="row">Shoulder</th><td>0</td><td>0</td><td>11</td></tr>
+<tr><th scope="row">Slab replacement</th><td>No data</td><td>22</td><td>25</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-5-sum">Rows list different pavement treatments, columns give the percent improvement for roughness, cracking, and faulting.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 18.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[1] — Ch. 3 (pp. 28–33), Ch. 4 (pp. 34–38)</small></p>
+<h2 id="monitoring-and-follow-up">Monitoring and follow-up</h2>
+<p>After a maintenance or rehabilitation (M&amp;R) treatment the treated segment should be re‑surveyed as soon as practicable—ideally within a few months of the work—using exactly the same pavement‑condition metrics that were collected before the treatment, such as percent cracking, roughness and faulting. The first post‑treatment survey is compared point‑to‑point with the most recent pre‑treatment survey, assigning each metric to the established good, fair or poor thresholds and then classifying the overall effect for each metric and for the segment as a whole as improved, no change, or worse. This initial before‑and‑after comparison provides the most reliable estimate of treatment impact because the timing minimizes the influence of intervening deterioration or recovery, although measurement error is acknowledged as a possible source of apparent change. To monitor the longer‑term performance, agencies should obtain a series of post‑treatment surveys; at least three surveys are required, spanning from the first survey taken immediately after construction until a later survey shows a change in overall condition or confirms that the condition has remained stable. Each subsequent survey continues to assign metric and overall condition ratings, allowing the calculation of the time to change by measuring the interval between the last survey in one condition and the first survey in the next condition (for example, from good to fair or fair to poor). For the Interstate system the Final Rule mandates annual collection of these metrics, while non‑interstate NHS roads require biennial collection. All performance‑measure values are to be entered into the pavement management system and incorporated into treatment‑selection optimization so that changes in cracking, rutting, faulting, or other metrics can be tracked against targets and the effectiveness of the M&amp;R treatment can be evaluated over time. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–33), Ch. 4 (pp. 34–41), Ch. 5 (pp. 43–44)</small></p>
+<p>When a post‑treatment survey shows that the pavement’s overall condition rating has moved to a lower category—such as a segment that was rated fair before the work and is rated poor afterward, or a shift from good to fair, fair to poor, or even a situation where the rating remains unchanged—this signals that the maintenance, repair, or rehabilitation (M&amp;R) effort was insufficient and that additional action is required. The same conclusion is reached when the percent‑cracking metric remains in a fair or poor condition after treatment, or when it deteriorates, for example from good to fair, indicating that the treatment has not restored the pavement. A continuing upward trend in cracking, reflected by a negative growth rate across successive surveys even after accounting for measurement error, further confirms the need for further work. In cases where the combined metric‑condition profile shows a poor overall rating—specifically when both cracking and rutting are classified as poor (the G‑P‑P or F‑P‑P groupings)—the area is flagged for additional intervention, especially if the treatment only moves the condition from poor to fair or leaves it unchanged. Moreover, when treatments that are not expected to improve overall condition, such as crack seal, joint seal, or patching, are applied and the post‑treatment survey shows no improvement or a downgrade, the trend likewise indicates that more extensive maintenance, repair, or rehabilitation is warranted. Finally, a short time interval for the condition to revert from good back to fair after a surface treatment, or a lack of any improvement despite the treatment, underscores the limited effectiveness of the work and the need for further corrective actions. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 3 (pp. 22–29), Ch. 4 (pp. 34–41)</small></p>
+<!-- concept-tabular:begin section=reference-tables -->
+
+<h2 id="reference-tables">Reference tables</h2>
+<!-- concept-tabular:begin key=0fbe6f91 src=fhwa-hrt-17-090::tab:25 -->
+<p>The table below presents the percentage of M&amp;R treatments that improve overall condition for CRCPs. It relates to the section <a href="#applicability-and-treatment-selection">Applicability and treatment selection</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-6-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-6" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-6-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-6-cap">Percentage M&amp;R treatments improve overall condition for CRCPs.</caption>
+<thead>
+<tr><th scope="col">M&amp;R Treatment</th><th scope="col">G-F (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Patch</th><td>0</td></tr>
+<tr><th scope="row">PCCoverlay</th><td>100</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-6-sum">Rows list M&amp;R Treatment; columns give G-F (%).</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 25.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=a868507c src=fhwa-hrt-17-090::tab:24 -->
+<p>The table below presents the percentage of M&amp;R treatments that improve overall condition for JPCC pavements across various metric groupings. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-7-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-7" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-7-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-7-cap">Percentage M&amp;R treatments improve overall condition for JPCC pavements.</caption>
+<thead>
+<tr><th scope="col">M&amp;R Treatment</th><th scope="col">G-G-F (%)</th><th scope="col">G-G-P (%)</th><th scope="col">G-F-F (%)</th><th scope="col">G-F-P (%)</th><th scope="col">F-F-P (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>No data</td><td>No data</td><td>No data</td><td>0</td><td>No data</td></tr>
+<tr><th scope="row">Grinding</th><td>33</td><td>No data</td><td>0</td><td>50</td><td>No data</td></tr>
+<tr><th scope="row">Joint seal</th><td>13</td><td>No data</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Patch</th><td>0</td><td>No data</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Shoulder</th><td>0</td><td>0</td><td>No data</td><td>No data</td><td>No data</td></tr>
+<tr><th scope="row">Slab replacement</th><td>No data</td><td>No data</td><td>No data</td><td>No data</td><td>0</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-7-sum">Rows list M&amp;R treatments, columns give percentage improvements for different pavement condition categories.</p>
+<p class="ct-notes">Notes: The drivers of each grouping according to table 11 are as follows: o G-G-F: roughness.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 24.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=6e84c3a2 src=fhwa-hrt-17-090::tab:16 -->
+<p>The table below presents the percent improvement of roughness, cracking, and rutting metrics for various asphalt concrete maintenance treatments. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-8-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-8" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-8-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-8-cap">Percent improvement of metric condition after M&amp;R treatment on AC.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">Roughness (%)</th><th scope="col">Cracking (%)</th><th scope="col">Rutting (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>0</td><td>0</td><td>3</td></tr>
+<tr><th scope="row">Grinding</th><td>0</td><td>0</td><td>50</td></tr>
+<tr><th scope="row">Mill and overlay</th><td>41</td><td>56</td><td>81</td></tr>
+<tr><th scope="row">Overlay</th><td>64</td><td>50</td><td>58</td></tr>
+<tr><th scope="row">Patch</th><td>10</td><td>4</td><td>3</td></tr>
+<tr><th scope="row">Surface</th><td>15</td><td>24</td><td>13</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-8-sum">Rows list different pavement treatments, columns give the percent improvement for roughness, cracking, and rutting.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 16.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=e4a450da src=fhwa-hrt-17-090::tab:17 -->
+<p>The table below presents the percentage distribution of outcomes for asphalt concrete overall condition by maintenance and rehabilitation treatment type. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-9-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-9" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-9-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-9-cap">Effect on AC overall condition by M&amp;R treatment.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">No Change (%)</th><th scope="col">Improve (%)</th><th scope="col">Reduce (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Crack seal</th><td>83</td><td>2</td><td>15</td></tr>
+<tr><th scope="row">Grinding</th><td>91</td><td>9</td><td>0</td></tr>
+<tr><th scope="row">Mill and overlay</th><td>21</td><td>79</td><td>0</td></tr>
+<tr><th scope="row">Overlay</th><td>31</td><td>68</td><td>1</td></tr>
+<tr><th scope="row">Patch</th><td>75</td><td>5</td><td>20</td></tr>
+<tr><th scope="row">Surface</th><td>75</td><td>13</td><td>12</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-9-sum">Rows list different M&amp;R treatments, columns give the percentage of effect on AC overall condition categorized as No Change, Improve, or Reduce.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 17.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=e4198872 src=fhwa-hrt-17-090::tab:23 -->
+<p>The table below presents the percentage distribution of condition changes for various M&amp;R treatments applied to pavements in poor condition. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-10-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-10" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-10-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-10-cap">Change in condition based on treatment from poor condition.</caption>
+<thead>
+<tr><th scope="col">M&amp;R Treatment</th><th scope="col">No Change (%)</th><th scope="col">P-F (%)</th><th scope="col">P-G (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Mill and overlay</th><td>5</td><td>37</td><td>58</td></tr>
+<tr><th scope="row">Overlay</th><td>0</td><td>43</td><td>57</td></tr>
+<tr><th scope="row">Patch</th><td>0</td><td>100</td><td>0</td></tr>
+<tr><th scope="row">Surface</th><td>0</td><td>100</td><td>0</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-10-sum">Rows list different maintenance treatments, columns give the percentage of outcomes for no change, poor-to-fair, and poor-to-good transitions.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 23.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=a4df7c23 src=fhwa-hrt-17-090::tab:11 -->
+<p>The table below lists the primary distress drivers associated with specific pavement types and metric groupings. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-11-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-11" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-11-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-11-cap">Performance measure drivers.</caption>
+<thead>
+<tr><th scope="col">Pavement Type</th><th scope="col">MetricGrouping</th><th scope="col">Driver(s)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">AC</th><td>G-GF</td><td>Rutting</td></tr>
+<tr><th scope="row">AC</th><td>G-G-P</td><td>Cracking</td></tr>
+<tr><th scope="row">AC</th><td>G-F-F</td><td>Rutting/roughness</td></tr>
+<tr><th scope="row">AC</th><td>G-F-P</td><td>Cracking/rutting</td></tr>
+<tr><th scope="row">AC</th><td>F-F-P</td><td>Rutting/roughness</td></tr>
+<tr><th scope="row">AC</th><td>G-P-P/F-P-P</td><td>Cracking/rutting</td></tr>
+<tr><th scope="row">JPCC</th><td>G-G-F</td><td>Roughness</td></tr>
+<tr><th scope="row">JPCC</th><td>G-G-P</td><td>Cracking</td></tr>
+<tr><th scope="row">JPCC</th><td>G-F-F</td><td>Faulting/roughness</td></tr>
+<tr><th scope="row">JPCC</th><td>G-F-P</td><td>Roughness/cracking</td></tr>
+<tr><th scope="row">JPCC</th><td>F-F-P</td><td>Faulting/roughness</td></tr>
+<tr><th scope="row">JPCC</th><td>G-P-P/F-P-P</td><td>Roughness/cracking</td></tr>
+<tr><th scope="row">CRCP</th><td>G-F</td><td>Roughness</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-11-sum">Rows list pavement types and metric groupings, columns give the associated performance measure drivers.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 11.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=626ede6d src=fhwa-hrt-17-090::tab:21 -->
+<p>The table below presents the percentage distribution of outcomes for CRCP overall condition by M&amp;R treatment. It relates to the section <a href="#materials-and-repair-details">Materials and repair details</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-12-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-12" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-12-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-12-cap">Effect on CRCP overall condition by M&amp;R treatment.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">No Change (%)</th><th scope="col">Improve (%)</th><th scope="col">Reduce (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Patch</th><td>90</td><td>0</td><td>10</td></tr>
+<tr><th scope="row">PCC overlay</th><td>15</td><td>85</td><td>0</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-12-sum">Rows list M&amp;R treatments, columns give the percentage of CRCP overall condition outcomes.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 21.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:begin key=b0bb329b src=fhwa-hrt-17-090::tab:20 -->
+<p>The table below shows the percent improvement of roughness and cracking metrics after patching and PCC overlay treatments on CRCP. It relates to the section <a href="#performance-and-service-life">Performance and service life</a>.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-13-cap" tabindex="0"><table class="ct-table" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-13" aria-describedby="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-13-sum">
+<caption id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-13-cap">Percent improvement of metric condition after M&amp;R treatment on CRCP.</caption>
+<thead>
+<tr><th scope="col">Treatment</th><th scope="col">Roughness (%)</th><th scope="col">Cracking (%)</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Patch</th><td>5</td><td>0</td></tr>
+<tr><th scope="row">PCC overlay</th><td>50</td><td>23</td></tr>
+</tbody>
+</table></div>
+
+<p class="ct-summary" id="ct-m-and-r-treatment-effect-on-pavement-condition-metrics-13-sum">Rows list different M&amp;R treatments, columns give the percent improvement for roughness and cracking metrics.</p>
+
+<p><em>Source: Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures, Table 20.</em> [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<!-- concept-tabular:end section=reference-tables -->
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">B. A. Visintine, G. R. Rada, and A. L. Simpson, &quot;Guidelines for Informing Decisionmaking to Affect Pavement Performance Measures: Final Report,&quot; Amec Foster Wheeler Environment &amp; Infrastructure, Inc., Rep. FHWA-HRT-17-090, 2018.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

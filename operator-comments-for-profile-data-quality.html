@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator Comments for Profile Data Quality</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html" class="active" aria-current="page">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><span class="crumb-sep">›</span><span class="crumb-current">Operator Comments for Profile Data Quality</span></nav>
+<article><h1>Operator Comments for Profile Data Quality</h1>
+<div class="meta"><div class="part-of">Part of: <a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a> <span class="edge edge-taxonomic" title="Operator Comments for Profile Data Quality is a topic under Data Quality Control for LTPP Profile Data.">is-subtopic-of</span></div><div class="edge-reading">Operator Comments for Profile Data Quality is a topic under Data Quality Control for LTPP Profile Data.</div><div><a class="tag" href="index.html?q=operator-comments">operator-comments</a><a class="tag" href="index.html?q=proqual">proqual</a><a class="tag" href="index.html?q=profile-data-quality">profile-data-quality</a><a class="tag" href="index.html?q=pavement-distress">pavement-distress</a><a class="tag" href="index.html?q=data-repeatability">data-repeatability</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Operator comments for profile data quality are a data‑quality control mechanism that requires the operator to enter a capital‑letter, ≤55‑character note at the end of each profiling run after the profile data have been imported and reviewed [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The comment records any observed site, environmental, traffic, or equipment condition—such as pavement distress, moisture, traffic congestion, speed variability, late photocell initiation, or spikes—that could degrade measurement accuracy, affect repeatability, or generate unreasonable IRI values, thereby informing the need for repeat runs, equipment service, or calibration [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. By documenting these factors, the system determines whether the required three (or up to five) error‑free runs along the left, centre, and right wheel‑paths have been achieved and triggers corrective actions to maintain compliance with the error‑free acceptance criteria [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-quality-objectives">Purpose and quality objectives</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#test-methods-and-procedures">Test methods and procedures</a></li><li><a href="#sampling-and-testing-frequency">Sampling and testing frequency</a></li><li><a href="#acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</a></li><li><a href="#quality-control-and-process-monitoring">Quality control and process monitoring</a></li><li><a href="#documentation-and-reporting">Documentation and reporting</a></li><li><a href="#relationship-to-long-term-performance">Relationship to long-term performance</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (2)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a>, <a href="#ref-2">FHWA LTPP Guidelines for Measuring Bridge Approach Transitions Using Inertial Profilers (2016)</a></div></details>
+
+<h2 id="purpose-and-quality-objectives">Purpose and quality objectives</h2>
+<p>Operator comments function as a data‑quality control mechanism that evaluates the performance characteristic of profile data quality, concentrating on the repeatability and error‑free acceptance of the collected wheel‑path measurements [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. By requiring the operator to record any run‑time conditions—such as pavement distress, surface irregularities, moisture, traffic congestion, speed variability, equipment spikes, late photocell initiation, recent maintenance, or other site‑specific factors—the system captures influences that can degrade measurement accuracy, generate spikes, or produce unreasonable IRI values [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The comment, entered in capital letters at the end of each run after the profile data have been imported and reviewed, provides the basis for determining whether the profile data are satisfactory, whether a repeat or corrective run is needed, or whether equipment service, repair, or calibration must be performed before further profiling [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The presence of such comments allows the determination of whether the required three error‑free runs along the left, center, and right wheelpaths have been achieved, thereby directly managing the repeatability and reliability of the profile measurements [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The operator’s assessment of site conditions therefore controls the quality of the profile data by flagging situations that could affect data repeatability and by triggering corrective actions to maintain compliance with the error‑free acceptance criteria [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (pp. 25–29)</small></p>
+<p>Operator comments are required to be entered at the end of every profiling run, typed in capital letters and limited to fifty‑five characters, to document any observed condition that could compromise the quality or repeatability of the profile data. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The comments capture site‑specific factors such as environmental influences, traffic congestion, speed limits below the standard 80 km/h, grade‑related effects, pavement moisture, recent maintenance, and pavement distress that may affect the measured profile. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] They also record equipment‑related anomalies including late photocell initiation, wheel‑path tracking problems, and spikes that exceed the allowed height, enabling identification of runs with unreasonable spikes or IRI values. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] By providing this information, the system ensures that data users are aware of potential sources of error, can evaluate data repeatability, and can decide whether additional error‑free runs are needed or whether equipment service is required. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The mandatory notation of spikes and their pavement relevance, together with explanations for suspect data when three error‑free runs are not achieved, supports the acceptance criteria for profile data and guides corrective actions such as repeat collection. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (pp. 25–29)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>Operator comments for profile data quality must be entered in capital letters at the end of each run (or in the header field) whenever any material type, recent construction or maintenance activity, pavement component, or site and equipment condition that could affect the repeatability of the longitudinal profile is observed. The procedure is explicitly applicable to runs on asphalt‑concrete, concrete, and chip‑seal pavements, and to sections that have undergone recent overlays, patches, crack filling, aggregate seals, or overband crack filling. It also covers all pavement components that the profiling equipment traverses, including wheel‑paths, dips, curves, grades, and chip‑seal sections, as well as any wheel‑path tracking problems. Site conditions that trigger a comment include any form of pavement distress such as rutting, fatigue or alligator cracking, potholes, spalling, faulting, longitudinal or transverse cracking, as well as contaminants, traffic loops, salt‑induced colour changes, core holes, and spikes observed in the processed profile. Environmental and traffic factors that may influence data quality, such as heavy winds, a damp pavement surface, traffic congestion, variable speeds, speed limits below 80 km/h, and steep grades that prevent a constant speed, are likewise required to be documented. Equipment‑related issues, notably late photocell initiation, sensor malfunctions, distance‑measuring instrument shifts, or any unexplained run‑to‑run variability, also necessitate a comment. The guides require that the comment be limited to 55 characters and that it be entered after the run, with priority given first to wheel‑path tracking issues, then to distress, maintenance, miscellaneous, and location factors. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (pp. 26–29)</small></p>
+<p>Operator comments are required to be entered at the conclusion of every profiling run according to the guides. One guide mandates that a comment be entered even when the run is problem‑free, using the standard entry “RUN OK”, while the other guide requires a placeholder such as “none” when no observations are available. After the profile data have been imported into ProQual and reviewed, the first guide makes an additional mandatory comment if spikes are observed, requiring the operator to indicate whether the spikes are pavement related; the second guide does not specify this extra requirement. In situations where no spikes are present, the first guide allows the comment to be optional, recommending that any condition that could affect data quality or repeatability be recorded, whereas the second guide treats the comment field as non‑optional and does not provide an optional status. All comments must be typed in capital letters and may not exceed fifty‑five characters according to one guide; the other guide does not impose a character limit or specific formatting beyond the presence of a comment. The comment must describe conditions that occurred during the profiling run and cannot be based on later evaluation or contain information unrelated to data quality, such as transport costs; entering unrelated information is considered inappropriate. Operators may select from a set of predefined statements or enter a custom comment that applies to all sections profiled in the run, and when space is limited they should prioritize wheel‑path tracking, distress, maintenance, miscellaneous, and location factors, recording any omitted details elsewhere. The comment is entered by invoking the End‑of‑Run Note screen, typically via the designated key (e.g., F10), before the data are saved. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (pp. 25–29)</small></p>
+<h2 id="test-methods-and-procedures">Test methods and procedures</h2>
+<p>The standardized procedure for capturing Operator Comments for Profile Data Quality is integrated into the ICC Profiler test sequence and begins with a fifteen‑minute warm‑up after the profiler unit, a computer running WinGraph and the MDR program, a calibrated photocell, laser sensors, and a KVM switch have been powered on [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Daily equipment checks are performed before any runs, including laser sensor verification and bounce tests, to ensure the sensors are functioning correctly [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The operator then accelerates the vehicle to a constant speed—approximately 80 km/h as specified by one guide and typically 50 mi/h according to another—establishing that speed at least 175 m (or the equivalent distance) before the beginning of the test section [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Data collection is initiated by arming the photocell with the appropriate command (F6 key) roughly 40 m upstream of the test segment, and the photocell must always be used to start data capture at the prescribed distance [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. If the photocell fails to trigger, the operator cleans the sensor, adjusts its threshold, or switches to a horizontal sensor before proceeding [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The profiler is then driven along the wheel‑paths, and a minimum of three error‑free runs is required, though one source calls for five error‑free runs before the sequence is considered complete [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. Upon reaching the end of each segment the operator stops the run, reviews the profile for spikes, IRI values, and any equipment anomalies, and then presses F10 to open the End‑of‑Run Note dialog [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. At this point a comment must be entered in capital letters, limited to 55 characters, either by selecting one of the predefined options (such as RUN OK, PAVEMENT SURFACE DAMP, TRAFFIC CONGESTION SPEED VARIABLE, DIFFICULT TO MAINTAIN CONSTANT SPEED: UPGRADE, DIFFICULT TO MAINTAIN WHEEL PATH LOCATION, or LATE PHOTOCELL INITIATION) or by typing a custom entry accessed by pressing 7 and Enter [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. If no problems were encountered the comment RUN OK is used; if a late photocell initiation is suspected the run is repeated to replace the affected data [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. After the comment is entered the run is saved, the required ERD and PPF files are generated, the data are backed up, and the process is repeated until the required number of acceptable runs have been recorded [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (pp. 26–29)</small></p>
+<p>Valid profile results require the operator to complete daily equipment calibrations, including laser sensor checks, bounce tests, and the horizontal test used to set the stop distance before any data collection begins. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The operator must then follow the prescribed data‑collection protocol, using the photocell to initiate each run and maintaining the approved speed range throughout the test section. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Data should only be collected when traffic, weather, and pavement conditions are acceptable, meaning the pavement surface is dry, free of debris, and environmental factors such as heavy winds are not present that could degrade data quality. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] If any adverse condition is observed, the operator must avoid collecting data and later document the factor in the end‑of‑run comment field. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The end‑of‑run comment must be entered before the data are saved, typed in capital letters, and applied to every section profiled in that run; when no issues occurred the comment &ldquo;RUN OK&rdquo; is recorded. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] The comment field is also used to explain any observed anomalies after an error‑free set of runs has been obtained, with &ldquo;none&rdquo; entered when there are no comments. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] By flagging adverse weather or site conditions the system can identify potential spikes, late photocell initiation, or repeatability problems, supporting data quality control. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–48); [2] — Ch. 2 (pp. 26–29)</small></p>
+<h2 id="sampling-and-testing-frequency">Sampling and testing frequency</h2>
+<p>Operator comments are entered after each profiling run, once the vehicle has stopped, and are selected from predefined options or typed manually to reflect the conditions observed during that run. The sampling location is the predetermined test section, and the procedure calls for five error‑free runs performed at a constant test speed, with a comment recorded after each run. Consequently, the comments do not dictate where or how often to sample; they simply document each of the repeated runs that make up the sampling plan. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 82–86)</small></p>
+<p>To obtain a representative set of profile measurements, the operator should collect multiple runs along each wheelpath, aiming for at least three error‑free runs that capture the pavement condition under consistent traffic, weather, and surface conditions. Each run must be started with the photocell and stopped at the predetermined distance, and the runs are screened for equipment spikes, DMI shifts, operator errors, and unexplained variability; only runs that meet these acceptance criteria are retained. Repeatability is confirmed by cross‑correlation, with a target of roughly 92 % correlation among the three runs, and any shortfall or deviation is documented in the comment field. When site conditions prevent three runs, the limitation and its cause must be recorded as a comment. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[2] — Ch. 2 (pp. 26–29)</small></p>
+<h2 id="acceptance-criteria-and-tolerances">Acceptance criteria and tolerances</h2>
+<p>Operator comments must be entered in capital letters at the end of each profiling run and may not exceed fifty‑five characters. The profiling vehicle is required to reach and maintain the target speed of eighty kilometres per hour (approximately fifty miles per hour), or a lower site‑specific speed when posted limits are less, beginning at least one hundred seventy‑five metres before the test section, and speeds below fifteen kilometres per hour are prohibited because accelerometer limits would invalidate IRI values. If the site speed limit is lower than the standard target, the operator records a speed‑related comment. The collected profile must be free of spikes that exceed the pre‑set spike‑height threshold, which are displayed on the profile graph as vertical lines and must be inspected visually. IRI values for the left, centre and right wheel paths are displayed beneath the graph and are evaluated visually to confirm they are reasonable, and the left‑ and right‑wheel‑path profiles themselves must appear visually sound. A run in which no problems are observed is marked with the standard comment “RUN OK”. Any occurrence such as a late photocell initiation requires the run to be repeated. Acceptance of the data set is achieved when the operator obtains at least three consecutive error‑free runs along the wheelpaths with no sensor, DMI, equipment, operator, or unexplained variability issues, and a cross‑correlation of approximately ninety‑two percent between those runs is attained; if three error‑free runs cannot be achieved, up to five runs may be attempted before a justification is required. Some guides further require five consecutive error‑free runs before the data are deemed acceptable. Visual checks of the mid‑lane and texture‑laser profiles are performed to ensure that acceptable quality in the wheel‑path profiles also implies acceptable texture‑laser data. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 46–86); [2] — Ch. 2 (pp. 26–29)</small></p>
+<h2 id="quality-control-and-process-monitoring">Quality control and process monitoring</h2>
+<p>Operator comments are required at the end of every profiling run and must be entered in capital letters with a limit of 55 characters, serving to record the overall status of the run as successful or indicating any problems encountered. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] The comments must capture any environmental condition that could degrade data quality, such as heavy winds, a damp pavement surface, or other weather‑related factors. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] Speed‑related characteristics are also monitored, including any site speed limit below the 80 km/h standard, traffic congestion that forces variable speed, grades that impede a constant speed, and difficulty in maintaining the prescribed wheel‑path location. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Technical anomalies such as a late photocell initiation must be noted. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] Operators should also document wheel‑path tracking problems, observable pavement distress, recent maintenance activities, the presence of contaminants or traffic loops, and the specific location of the test section. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>] When spikes appear in the processed data, the comment must indicate whether they are associated with pavement conditions. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>] By consistently monitoring these characteristics during both production and construction phases, repeatability and overall data quality are preserved. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (p. 25)</small></p>
+<p>When an end‑of‑run comment indicates any condition that could jeopardize the repeatability of a profile, the operator must treat it as a trigger for a process adjustment or a repeat run. Conditions that have been identified across the guides include environmental influences such as heavy winds or a damp pavement surface, site speed limits that fall below the 80 km/h target, traffic‑induced congestion or variable speeds that prevent the vehicle from maintaining a constant 80 km/h, and difficulty keeping the wheel path on the intended line, especially on upgrades, curves or grades. Photocell performance is also a critical trigger; a late photocell initiation or a failure of the photocell to fire at the expected mark requires cleaning, re‑thresholding, or replacement with a horizontal photocell before the run can be accepted. Data‑level deviations that must be flagged include spikes that exceed the spike‑height threshold defined in step 30 of section 2.3.4.1, unreasonable IRI values on any of the left, centre, or right paths, and any vertical line indicating a spike above the allowable height. Equipment‑related spikes, sensor or DMI failures, and unexplained run‑to‑run variability that is not attributable to pavement conditions likewise signal the need for repeat collection. The guides require that a cross‑correlation below the target of 92 percent for three runs, as well as any deviation from the expected profiling speed, be recorded and corrected by adjusting speed, rescheduling the run, or servicing the equipment before further data are gathered. When any of these trends, deviations, or test results are observed, the operator must record a comment in capital letters not exceeding 55 characters, and, if necessary, supplement the description in the field activity report. The crew must then obtain at least three error‑free runs, extending to a maximum of five runs if the initial three do not satisfy the acceptance criteria, and must repeat the data collection after correcting the underlying condition. In every case the presence of a qualifying trend, deviation, or test result obliges the operator to document the factor, review the testing procedure, correct the underlying condition, and obtain a new, error‑free profile run. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–86); [2] — Ch. 2 (pp. 26–29)</small></p>
+<h2 id="documentation-and-reporting">Documentation and reporting</h2>
+<p>After each profiling run the operator must press F10 to enter an end‑of‑run comment, then stop the vehicle and evaluate the left, center and right path data for spikes and IRI values; if the data are unreasonable the problem is investigated and the run is repeated until five error‑free runs are obtained. The collected files and the operator comments are saved, backed up to removable media, and the LTPP Profiler Field Activity Report and Status of Regions Test Section forms are completed, providing a documented record that is reviewed in ProQual to confirm acceptance and to serve as a baseline for future performance assessments. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates a spike in profile data, such as the one that might prompt the investigation described above.</p>
+<!-- concept-compliance:begin fig=9def0321 n=1 -->
+<figure class="cmp-figure" id="cmp-operator-comments-for-profile-data-quality-1">
+<img src="assets/operator-comments-for-profile-data-quality/9def03213a828ea75d30206404bec66de421ff47849a2594bca7861384a5b1a4.jpg" alt="Line chart of pavement elevation versus station showing a data spike in Run 4." aria-describedby="cmp-operator-comments-for-profile-data-quality-1-ld">
+<figcaption>Graph showing a spike in profile data where Run 4 has been offset for clarity. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-operator-comments-for-profile-data-quality-1-ld" hidden>
+<p>Line chart plotting Elevation in millimeters against Station in meters. The vertical axis ranges from -15 to 25 mm, and the horizontal axis ranges from 0.0 to 140.0 m. Five data series are plotted: Run 1 (dark blue), Run 2 (magenta), Run 3 (red), Run 4 (cyan), and Run 5 (purple).</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>Line chart plotting Elevation in millimeters against Station in meters. The vertical axis ranges from -15 to 25 mm, and the horizontal axis ranges from 0.0 to 140.0 m. Five data series are plotted: Run 1 (dark blue), Run 2 (magenta), Run 3 (red), Run 4 (cyan), and Run 5 (purple).</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>This visualizes the presence of &ldquo;Spikes in Profile Due to Equipment Problems&rdquo; which can be identified by comparing multiple profile runs at a section.</p>
+<p><small>[1] — Ch. 2 (pp. 82–86)</small></p>
+<h2 id="relationship-to-long-term-performance">Relationship to long-term performance</h2>
+<p>If the end‑of‑run comment flags a late photocell initiation, the operator must arrange a repeat profiling run after construction to replace the questionable data; otherwise the comment itself satisfies the post‑construction documentation and no further monitoring is prescribed. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 47–48)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li><li id="ref-2">J. Dickes, G. Cimini, and C. Olmedo, &quot;FHWA LTPP Guidelines for Measuring Bridge Approach Transitions Using Inertial Profilers,&quot; Stantec Consulting, Ltd., Rep. FHWA-HRT-16-072, 2016.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

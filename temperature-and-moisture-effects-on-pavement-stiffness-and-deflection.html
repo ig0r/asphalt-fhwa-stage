@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temperature and Moisture Effects on Pavement Stiffness and Deflection</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html" class="active" aria-current="page">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><span class="crumb-sep">›</span><span class="crumb-current">Temperature and Moisture Effects on Pavement Stiffness and Deflection</span></nav>
+<article><h1>Temperature and Moisture Effects on Pavement Stiffness and Deflection</h1>
+<div class="meta"><div class="part-of">Part of: <a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a> <span class="edge edge-taxonomic" title="Temperature and Moisture Effects on Pavement Stiffness and Deflection is a topic under Pavement Materials Characterization and Behavior.">is-subtopic-of</span></div><div class="edge-reading">Temperature and Moisture Effects on Pavement Stiffness and Deflection is a topic under Pavement Materials Characterization and Behavior.</div><div><a class="tag" href="index.html?q=pavement-temperature">pavement-temperature</a><a class="tag" href="index.html?q=moisture-effects">moisture-effects</a><a class="tag" href="index.html?q=asphalt-stiffness">asphalt-stiffness</a><a class="tag" href="index.html?q=pavement-deflection">pavement-deflection</a><a class="tag" href="index.html?q=rutting-damage">rutting-damage</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>Temperature and moisture effects on pavement stiffness and deflection describe how seasonal variations in ambient temperature and the moisture condition of the pavement structure alter the elastic modulus of each layer and consequently the surface deflection under traffic loads [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. In hot‑mix asphalt and fine‑grained soils the modulus declines as temperature rises and as moisture saturation increases, producing larger deflections, whereas colder temperatures and frozen subgrade stiffen the system and reduce deflection; Portland‑cement‑concrete slabs are less sensitive to these support changes but experience temperature‑gradient‑induced curling and moisture‑gradient‑induced warping that also modify deflection [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Recognizing these influences enables the back‑calculated stiffness to be corrected to a standard reference temperature (typically 21 °C) and testing to be scheduled under minimal temperature gradients (ambient below 27 °C and within the 7 °C–32 °C range), allowing mechanistic‑empirical design procedures to adjust layer moduli and accurately predict deflection, rutting, and long‑term performance [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#material-purpose-and-applicability">Material purpose and applicability</a></li><li><a href="#composition-and-characteristics">Composition and characteristics</a></li><li><a href="#key-material-properties">Key material properties</a></li><li><a href="#behavior-and-mechanisms">Behavior and mechanisms</a></li><li><a href="#durability-and-deterioration">Durability and deterioration</a></li><li><a href="#material-interactions-and-compatibility">Material interactions and compatibility</a></li><li><a href="#influence-of-production-and-placement">Influence of production and placement</a></li><li><a href="#selection-specification-and-improvement">Selection, specification, and improvement</a></li><li><a href="#performance-evaluation-and-implications">Performance evaluation and implications</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (4)</summary><div class="sources-body"><a href="#ref-1">Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide (2006)</a>, <a href="#ref-2">Simplified Techniques for Evaluation and Interpretation of Pavement Deflections for Network-Level Analysis: Guide for Assessment of Pavement Structure Performance for PMS Applications (2012)</a>, <a href="#ref-3">Using Falling Weight Deflectometer Data with Mechanistic-Empirical Design and Analysis, Volume III: Guidelines for Deflection Testing, Analysis, and Interpretation (2017)</a>, <a href="#ref-4">Long-Term Pavement Performance Bind Online User Guide (2017)</a></div></details>
+
+<h2 id="material-purpose-and-applicability">Material purpose and applicability</h2>
+<p>Temperature and moisture effects describe how seasonal variations in temperature and the moisture condition of the pavement structure modify the stiffness of each layer and, consequently, the surface deflection under traffic loads. In hot‑mix asphalt (HMA) and fine‑grained soils the material modulus decreases as temperature rises and increases as temperature falls; when the pavement and subgrade become saturated during the spring thaw, the loss of support produces the largest deflections, whereas frozen conditions in winter stiffen the system and yield the smallest deflections. Portland‑cement‑concrete (PCC) slabs are less affected by these support changes but are sensitive to temperature gradients that cause curling and to moisture gradients that cause warping, especially when ambient temperatures fall outside the 7 °C–32 °C (45 °F–90 °F) range.</p>
+<p>The function of recognizing these effects is to ensure that field‑derived stiffness and deflection parameters accurately reflect the true structural response of the pavement. For HMA, precise temperature measurements enable a correction factor that translates the back‑calculated modulus to a standard reference temperature of 21 °C (70 °F) for use in design and performance evaluation. For PCC, testing is scheduled when the ambient temperature is below 27 °C (80 °F) and temperature gradients are minimal, thereby avoiding curling‑induced distortions in the back‑calculated slab modulus and k‑values. In mechanistic‑empirical design procedures, the observed seasonal temperature and moisture influences are incorporated to adjust layer moduli, which directly governs predicted deflection, rutting, and long‑term performance of the pavement system. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78)</small></p>
+<h2 id="composition-and-characteristics">Composition and characteristics</h2>
+<p>The stiffness and deflection of pavement structures are governed by the temperature‑sensitive nature of their constituent layers, principally hot‑mix asphalt (HMA) and Portland cement concrete (PCC) slabs, together with the fine‑grained soils that form the base and subgrade. The HMA layer exhibits a modulus that declines as temperature rises and increases as temperature falls; therefore measured deflections are larger at higher temperatures and smaller at lower temperatures. Because the back‑calculated modulus reflects the temperature at the time of testing, accurate temperature measurement is required to correct the modulus to a standard reference, commonly 21 °C.</p>
+<p>For PCC slabs, the thermal state of the slab influences deflection through temperature gradients that cause curling. When the surface is cooler than the bottom, the slab curls upward; when the surface is warmer, it curls downward. These curvature changes can leave portions of the slab unsupported, increasing deflection, or can lock joints when the slab expands in warm conditions, producing artificially low joint deflections. Moisture gradients also produce warping, especially in thinner slabs, further affecting deflection response.</p>
+<p>Seasonal variations in temperature and moisture modify the support provided by underlying layers and the subgrade. In winter, frozen underlying materials make the pavement structure markedly stiffer, yielding the smallest surface deflections. During the spring thaw, saturation of the base and subgrade reduces support, resulting in the greatest deflections. PCC pavements are less sensitive to these seasonal support changes than HMA pavements.</p>
+<p>Testing protocols therefore prescribe ambient conditions that minimize temperature gradients. Field deflection testing on PCC is recommended when the air temperature is below 27 °C (80 °F), and generally when temperatures lie within the 7 °C to 32 °C (45 °F to 90 °F) range, to avoid large fluctuations that would bias back‑calculated moduli and k‑values. Similar care is taken for HMA testing, where the measured modulus is corrected to the reference temperature of 21 °C.</p>
+<p>Overall, the physical characteristics that define the temperature and moisture effects are the temperature‑dependent modulus of HMA, the thermal gradient‑induced curling and moisture‑gradient‑induced warping of PCC slabs, and the moisture‑sensitive stiffness of fine‑grained soils that constitute the supporting layers. These constituents together determine how pavement stiffness and deflection vary throughout the year. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78)</small></p>
+<h2 id="key-material-properties">Key material properties</h2>
+<p>The key thermal property governing pavement stiffness and deflection is the ambient temperature, which directly influences the elastic modulus of hot‑mix asphalt (HMA) and the curvature of Portland‑cement concrete (PCC) slabs [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. As temperature rises, the HMA elastic modulus declines, producing larger surface deflections, whereas lower temperatures increase the modulus and make the pavement stiffer [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Because the modulus obtained from falling‑weight deflectometer back‑calculation reflects the temperature at the time of testing, accurate temperature measurement is required to adjust the value to a standard reference temperature, typically 21 °C [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. For PCC slabs, temperature gradients through the slab thickness generate curling—upward when the top surface is cooler than the bottom and downward when it is warmer—altering support conditions and potentially locking joints, which can artificially lower joint deflection readings [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. To reduce gradient‑induced distortions, deflection testing on concrete pavements is recommended when ambient temperature is below 27 °C, and large temperature swings outside the 7 °C to 32 °C range are known to affect back‑calculated slab modulus and k‑values [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Moisture state of the underlying foundation constitutes a critical chemical and physical property, with frozen subgrade conditions in winter increasing overall pavement stiffness and spring thaw saturation reducing the effective resilient modulus, making the structure most vulnerable [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Moisture gradients within concrete slabs cause warping, further influencing deflection response, while pore water pressure, water content, frost and thaw depths, and frost heave modify the effective modulus of both bound and unbound layers [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Fine‑grained soils beneath the pavement are especially moisture‑sensitive, and their stiffness varies with saturation level, requiring seasonal adjustment of layer moduli in mechanistic‑empirical design procedures [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. The thermal exposure metric of average yearly degree‑days (DD) quantifies the cumulative temperature effect on pavement performance, with higher DD values increasing the likelihood of performance‑grade (PG) damage as expressed by rut depth [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Rut depth (RD), typically measured in the 5–13 mm range, serves as the primary mechanical response indicator of loss of stiffness and increased deflection under combined temperature and moisture effects [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. Together, the temperature‑dependent HMA modulus, moisture‑dependent soil stiffness, degree‑day exposure, and rut‑depth response constitute the essential physical, mechanical, chemical, and thermal properties needed for reliable prediction of pavement deflection, rutting, and overall structural performance [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<p><small>[3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78); [4] — Figure 14. Equation. HT PG dam… (p. 18)</small></p>
+<p>Measurement of stiffness and deflection under temperature and moisture influence is primarily performed with field deflection testing, most commonly using a falling‑weight deflectometer (FWD) that records the surface response while simultaneously measuring ambient pavement temperature. The ambient temperature measured at the time of each load pulse is used to compute a correction factor that translates the back‑calculated hot‑mix asphalt modulus to a standard reference temperature, typically 2 °C (70 °F) or 21 °C (70 °F). For Portland cement concrete slabs the same practice is supplemented by a guideline that testing be conducted when the air temperature is below 27 °C (80 °F) so that temperature gradients through the slab are minimal and slab curling does not bias the deflection record. Seasonal series of FWD measurements are generally scheduled when pavement temperatures lie between 7 °C and 32 °C (45 °F to 90 °F); excursions outside this band are known to inflate the back‑calculated stiffness values, especially for thin concrete slabs. In addition to temperature, moisture effects are incorporated through mechanistic‑empirical adjustment factors that are derived from climate models such as the Enhanced Integrated Climatic Model (EICM), which predicts pore‑water pressure, frost‑thaw depth, water content, and related drainage performance for a given location. These climate‑driven factors are applied to reduce the resilient modulus of HMA and fine‑grained soils at higher temperatures and higher moisture contents, and to increase the modulus at lower temperatures, thereby embedding the combined temperature‑moisture sensitivity into stiffness and deflection predictions. To ensure that the measured deflections represent the true material response, agencies avoid collecting data during periods of frozen pavement or spring thaw, because ice and thawing moisture distort the structural response; instead they conduct seasonal surveys to identify safe windows and typically test flexible networks on a five‑year cycle and rigid networks on a ten‑year cycle. The long‑term classification of temperature effects on stiffness and deflection is achieved by assembling twenty‑year hourly pavement‑temperature records for a network of sites, then applying a degree‑days based rut‑damage model that links a target rut depth at a 50 % reliability level to a base high‑temperature performance grade (PG) for the binder. A second latitude‑dependent equation raises the reliability target and adjusts the base PG, producing a final high‑temperature PG that characterizes the binder’s resistance to temperature‑induced deformation and associated deflection. The LTPP pavement‑temperature algorithms are subsequently used to convert measured air temperature, latitude, and pavement depth into pavement‑temperature profiles, allowing the selected high‑temperature PG to be modified for the specific depth at which the material response is evaluated. Moisture effects are not explicitly included in this PG‑based classification, which focuses solely on temperature‑driven stiffness and deflection behavior. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[2] — CONSIDERATION OF TIME OF YEAR … (p. 26); [3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78); [4] — Adjusting PG with Depth (p. 20), HT PG Selection Using Rutting … (p. 18)</small></p>
+<!-- formulas-check:begin fhwa-hrt-17-010::f:677b9748088e x temperature-and-moisture-effects-on-pavement-stiffness-and-deflection -->
+
+<p>The base high-temperature performance grade binder is estimated using degree-days and target rut depth:</p>
+<!-- gaps: 326d18c2337f6107 -->
+
+<!-- formula-anchor: eq-fhwa-hrt-17-010-677b9748088e -->
+
+<div class="fc-math" id="eq-fhwa-hrt-17-010-677b9748088e" role="region" aria-label="Formula 1" tabindex="0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" alttext="P G _ { H , d } = 48.2 + 14 D D - 0.96 D D ^ { 2 } - 2 R D"><mrow><mi>P</mi><msub><mi>G</mi><mrow><mi>H</mi><mo>&#x0002C;</mo><mi>d</mi></mrow></msub><mo>&#x0003D;</mo><mn>48.2</mn><mo>&#x0002B;</mo><mn>14</mn><mi>D</mi><mi>D</mi><mo>&#x02212;</mo><mn>0.96</mn><mi>D</mi><msup><mi>D</mi><mrow><mn>2</mn></mrow></msup><mo>&#x02212;</mo><mn>2</mn><mi>R</mi><mi>D</mi></mrow></math></div>
+<p>This formula estimates the base PG binder using degree-days and the target rut depth. As the degree-days input grows, the base PG binder rises at some values and falls at others. As the target rut depth grows, the base PG binder falls.</p>
+<div class="table-scroll" role="region" aria-labelledby="tbl-cap-1" tabindex="0"><table class="fc-symbols">
+<caption id="tbl-cap-1">Symbols: Base PG binder from degree-days and target rut depth ([4] p. 11)</caption>
+<tr><th scope="col">Symbol</th><th scope="col">Meaning</th><th scope="col">Unit</th><th scope="col">Role</th><th scope="col">Value or range</th></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="PG_{H,d}"><mrow><mi>P</mi><msub><mi>G</mi><mrow><mi>H</mi><mo>&#x0002C;</mo><mi>d</mi></mrow></msub></mrow></math></td><td>base PG binder</td><td>not stated near this formula</td><td>output</td><td></td></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="DD"><mrow><mi>D</mi><mi>D</mi></mrow></math></td><td>degree-days</td><td>not stated near this formula</td><td>input</td><td></td></tr>
+<tr><td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" alttext="RD"><mrow><mi>R</mi><mi>D</mi></mrow></math></td><td>target rut depth</td><td>not stated near this formula</td><td>input</td><td></td></tr>
+</table></div>
+
+<p><small>[4] — p. 11; PDF p. 19</small></p>
+<details class="fc-calc"><summary>Calculator: Base PG binder from degree-days and target rut depth ([4] p. 11)</summary><iframe src="_apps/fhwa-hrt-17-010-677b9748088e.html" title="Calculator: Base PG binder from degree-days and target rut depth ([4] p. 11)" loading="lazy"></iframe><p><a href="_apps/fhwa-hrt-17-010-677b9748088e.html">Open the calculator on its own page</a></p></details>
+<!-- formulas-check:end -->
+
+<h2 id="behavior-and-mechanisms">Behavior and mechanisms</h2>
+<p>Temperature and moisture conditions have a pronounced effect on the stiffness and deflection response of both flexible (HMA) and rigid (PCC) pavements, altering the relationship between applied traffic loads and measured surface movements. When pavement temperatures drop to freezing, or when a spring thaw saturates the underlying layers, the stiffness of the structure changes sufficiently that deflection measurements no longer reflect the normal response to traffic loading. In flexible pavements, rising temperatures reduce the modulus of hot‑mix asphalt, causing a given load to produce larger surface deflections, whereas colder temperatures increase the modulus and make the pavement appear stiffer. Because back‑calculated moduli from load‑controlled deflection testing are temperature dependent, the guides require correction of the measured values to a reference temperature, commonly 21 °C, before they can be used for design purposes. Rigid pavements experience additional effects from temperature gradients through the concrete slab; a cooler top surface relative to the bottom induces upward curling, while a warmer top surface causes downward curling. Such curling can lift the slab off its support during testing, inflating measured deflections, and when the slab warms it expands, potentially locking joints and yielding deceptively low joint deflections that appear as high load‑transfer efficiency. Seasonal moisture conditions further modulate support: during the spring thaw the saturation of subgrade and base layers reduces bearing capacity, producing the greatest deflections, whereas in winter the frozen subgrade stiffens the system and yields the smallest deflections. Concrete pavements are less sensitive to these seasonal support changes, but temperature gradients and moisture‑induced warping can raise the back‑calculated slab modulus, especially in thin slabs and when ambient temperatures fall outside the 7 °C to 32 °C range. Because back‑calculation procedures do not directly account for temperature‑gradient or moisture‑gradient effects, the guides recommend conducting field deflection testing only when temperature gradients are minimal, typically when ambient air temperature is below about 27 °C. To avoid the distortions caused by frozen or thaw conditions, agencies are advised to identify periods of freezing and spring thaw and to schedule deflection testing outside those windows. For routine monitoring, flexible pavements are generally inspected on a five‑year network cycle, while rigid pavements may be inspected at intervals of up to ten years, provided that testing does not occur during frozen or thaw states. The source material does not address chemical exposure, so its influence on stiffness and deflection is not considered within the presented guidance. [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[2] — CONSIDERATION OF TIME OF YEAR … (p. 26); [3] — Ch. 2 (p. 25), Ch. 3 (pp. 50–51), Ch. 4 (p. 78)</small></p>
+<p>Temperature and moisture affect pavement stiffness and deflection through a combination of physical, chemical, and mechanical mechanisms that operate in both hot‑mix asphalt (HMA) and Portland‑cement concrete (PCC) structures. In HMA the material behaves visco‑elastically; as temperature rises the binder softens, reducing the back‑calculated modulus and allowing larger surface deflections under load, whereas colder temperatures increase the modulus and limit deflection. Because the modulus obtained from back‑calculation reflects the temperature at the time of testing, a correction to a reference temperature is required to obtain a true stiffness value. Seasonal moisture changes also modify the support provided by the underlying layers. During the spring thaw the subgrade becomes saturated, lowering its effective resilient modulus and producing the greatest measured deflections, while in winter the frozen subgrade stiffens the structure and yields the smallest deflections. These moisture‑driven changes are especially pronounced in fine‑grained soils that are moisture‑sensitive, and they are incorporated into mechanistic‑empirical design by adjusting layer moduli for each season. For PCC slabs, temperature gradients between the top and bottom surfaces generate differential expansion that causes the slab to curl upward when the surface is cooler than the bottom or downward when the surface is warmer. Such curling, together with moisture gradients that can warp the slab, alters the support conditions and the measured deflection response. When ambient temperatures exceed about 27 °C (80 °F) or fluctuate beyond the 7 °C to 32 °C (45 °F to 90 °F) range, the resulting thermal gradients can significantly affect the back‑calculated slab modulus and k‑values. Warmer conditions also expand the concrete, potentially locking the joints; locked joints exhibit lower joint deflections and an apparently higher load‑transfer efficiency, which can be misleading if not recognized. Because PCC is less sensitive to seasonal variations in subgrade support, the dominant influence on its deflection response is the slab’s thermal and moisture‑induced deformation rather than changes in underlying support. Overall, the stiffness and deflection of pavement layers are governed by the physical state of water (saturation versus freezing), temperature‑induced expansion or contraction, and the visco‑elastic response of the binder in HMA. These mechanisms manifest mechanically as variations in the resilient modulus of unbound layers, the back‑calculated slab modulus, and the observed deflection profiles. Field testing is therefore recommended under minimal temperature gradients—typically when ambient temperature is below 27 °C—to avoid the confounding effects of slab curling and to obtain reliable stiffness estimates. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p>The following figure illustrates the thermal curling stresses that develop in PCC slabs under varying diurnal conditions and joint constraints.</p>
+<!-- concept-compliance:begin fig=6294235e n=1 -->
+<figure class="cmp-figure" id="cmp-temperature-and-moisture-effects-on-pavement-stiffness-and-deflection-1">
+<img src="assets/temperature-and-moisture-effects-on-pavement-stiffness-and-deflection/6294235ec94a5d19a1f83037608ff9e5be100b1712f32ed9732f1b791d326bd7.jpg" alt="Diagram showing thermal curling stress for constrained transverse joints with upward curvature." aria-describedby="cmp-temperature-and-moisture-effects-on-pavement-stiffness-and-deflection-1-ld">
+<figcaption>Diagram of thermal curling stress for constrained transverse joints in a concrete pavement slab. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</figcaption>
+</figure>
+<div id="cmp-temperature-and-moisture-effects-on-pavement-stiffness-and-deflection-1-ld" hidden>
+<p>A schematic diagram illustrates the thermal curling stress in a concrete pavement slab with constrained transverse joints. The slab is depicted with a coordinate system (x, y, z) and is divided into two sections by a vertical joint. The top surface of the slab exhibits upward curvature, indicated by a solid curved line, while a dashed line represents the original flat profile. The caption specifies that this condition occurs when the slab mean temperature is high and the slab surface temperature is greater than the bottom temperature.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>A schematic diagram illustrates the thermal curling stress in a concrete pavement slab with constrained transverse joints. The slab is depicted with a coordinate system (x, y, z) and is divided into two sections by a vertical joint. The top surface of the slab exhibits upward curvature, indicated by a solid curved line, while a dashed line represents the original flat profile. The caption specifies that this condition occurs when the slab mean temperature is high and the slab surface temperature is greater than the bottom temperature.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The figure depicts a three-dimensional view of a concrete slab exhibiting upward curvature, or curling, at the edges and corners. The caption identifies this specific condition as &lsquo;Constrained Transverse Joints&rsquo; occurring under a scenario where the slab surface temperature is greater than the bottom temperature.</p>
+<p><small>[3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78)</small></p>
+<h2 id="durability-and-deterioration">Durability and deterioration</h2>
+<p>Temperature fluctuations and moisture variations are identified as primary durability concerns because they directly alter the stiffness of pavement layers and the resulting deflection response. In hot asphalt concrete (HMA) layers the binder softens, causing the modulus to decrease as temperature rises and producing larger measured deflections, whereas colder temperatures increase the HMA modulus and make the pavement stiffer. Seasonal moisture changes intensify these effects; during spring thaw the fine‑grained soils beneath the pavement become saturated, reducing the support provided by the base and subgrade and leading to the greatest deflections, while in winter the frozen state of the underlying materials stiffens the structure and yields the lowest deflections. Concrete pavements are especially sensitive to temperature gradients across the slab thickness; a cooler surface relative to the bottom induces upward curling, whereas a warmer surface induces downward curling, and such curling can leave the slab unsupported during basin or corner testing, resulting in exaggerated deflection measurements. Warm temperatures also cause concrete expansion, and when combined with slab curling can lock the joints, artificially raising apparent joint deflection and obscuring the true joint condition. Moisture gradients generate slab warping, which together with temperature‑induced curling markedly alters the slab’s deflection response and the back‑calculated modulus. The influence of temperature becomes pronounced when fluctuations exceed the moderate range of 7 °C to 32 °C, producing substantial variations in back‑calculated slab stiffness and k‑values, particularly for thinner slabs. Because both HMA and fine‑grained soils are temperature‑ and moisture‑sensitive, mechanistic‑empirical design procedures adjust layer moduli seasonally to reflect these changes; neglecting such adjustments would misrepresent pavement durability and performance over the analysis period. At high temperatures, rutting emerges as the dominant deterioration mechanism that further degrades stiffness and increases deflection. The damage associated with a given rut depth is expressed through a high‑temperature performance‑grade damage term that escalates as the average yearly degree‑days of air temperature increase and as measured rut depth grows within the 5–13 mm interval. Consequently, greater thermal exposure and deeper ruts reduce the pavement modulus, leading to larger deflections under load. The selection of the high‑temperature performance grade is driven by an algorithm that incorporates this rut‑damage concept, ensuring that the chosen grade reflects the anticipated loss of stiffness due to rutting. LTPP pavement‑temperature algorithms are applied to adjust the predicted temperature at a specified depth within the pavement structure, which in turn modifies the stiffness and deflection response. While the rutting model captures the temperature‑induced deterioration, it does not address moisture‑related damage processes, leaving a gap in the assessment of moisture effects on stiffness and deflection. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[3] — Ch. 2 (p. 25), Ch. 3 (pp. 50–51), Ch. 4 (p. 78); [4] — Figure 14. Equation. HT PG dam… (p. 18), Adjusting PG with Depth (p. 20)</small></p>
+<p>The susceptibility of pavement stiffness and deflection to deterioration is governed by both the intrinsic properties of the materials and the environmental conditions to which they are exposed. Asphalt layers are inherently temperature‑sensitive; as the ambient temperature rises, the modulus of hot‑mix asphalt declines, leading to a loss of stiffness and larger surface deflections. Conversely, colder temperatures raise the asphalt modulus and help preserve rigidity. Concrete slabs are also affected, but their response is moderated by slab thickness; thicker slabs exhibit reduced sensitivity to temperature gradients compared with thinner ones. When temperature differences develop between the top and bottom of a concrete slab, the slab tends to curl—upward if the surface is cooler than the base, downward if the surface is warmer—producing uneven support and amplified deflections. Moisture sensitivity is pronounced in fine‑grained soils and in the underlying foundation layers. During the spring thaw, saturation of these layers diminishes support, causing the greatest deflections, whereas winter freezing stiffens the subgrade and lowers deflection magnitudes. Large temperature excursions outside the moderate band of roughly 7 °C to 32 °C intensify both the reduction in modulus for asphalt and the curling tendency for concrete, thereby increasing vulnerability. Limiting field testing to ambient temperatures below about 27 °C helps avoid significant temperature gradients that could mask true pavement performance. Seasonal cycles thus play a pivotal role: warm, moist conditions in spring heighten susceptibility, while cold, frozen conditions in winter mitigate it. Recognizing the temperature‑ and moisture‑sensitive nature of the constituent materials and the prevailing climatic exposure is essential for predicting and managing deterioration of pavement stiffness and deflection. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 2 (p. 25), Ch. 3 (pp. 50–51), Ch. 4 (p. 78)</small></p>
+<h2 id="material-interactions-and-compatibility">Material interactions and compatibility</h2>
+<p>Temperature and moisture cause the stiffness of temperature‑sensitive materials such as hot‑mix asphalt (HMA) and fine‑grained soils to vary with the season, so their layer moduli rise in cold weather and fall when it is warm. Because these materials are part of the pavement structure, their changing stiffness directly influences how they interact with adjacent layers—whether cementitious binders, aggregates, or other components—requiring designers to adjust the moduli of each layer to capture the combined response and predict deflection accurately. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 4 (p. 78)</small></p>
+<h2 id="influence-of-production-and-placement">Influence of production and placement</h2>
+<p>Construction‑related defects that embed temperature‑induced slab curling and moisture‑induced slab warping are the primary factors that degrade long‑term pavement stiffness and increase deflection. Because these distortions become part of the slab geometry, they continue to affect the back‑calculated modulus and k‑values regardless of later testing conditions, especially in thinner concrete slabs where temperature gradients have a larger impact. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<p><small>[3] — Ch. 3 (pp. 50–51)</small></p>
+<h2 id="selection-specification-and-improvement">Selection, specification, and improvement</h2>
+<p>The first step in specifying temperature‑ and moisture‑dependent stiffness and deflection properties is to characterize the seasonal climate that the pavement will encounter, focusing on the expected range of air and pavement temperatures as well as the likelihood of subgrade saturation in spring or freezing in winter. This climatic characterization determines whether the design must accommodate the larger spring deflections caused by saturated support conditions or the smaller winter deflections associated with frozen subgrade, recognizing that concrete pavements exhibit comparatively less sensitivity to these seasonal support changes than asphalt layers. For high‑temperature binder selection, engineers assemble a long‑term (typically 20‑year) record of hourly pavement temperature data from a representative network of sites and use a degree‑days metric to compute a base performance‑grade binder that is capable of limiting rut depth to the target value at a 50 % reliability level. The base grade is then adjusted for climatic variability related to latitude and, if required, elevated to meet higher reliability targets, ensuring that the binder retains sufficient stiffness under the anticipated temperature regime. Parallel to the binder grading, the LTPP high‑temperature pavement temperature algorithms are applied to predict the temperature at the design depth, incorporating site‑specific air temperature, latitude, and depth, and the predicted temperature is used within the rut‑damage framework to verify that the selected grade will resist rutting at the depth of interest. During field testing of existing or trial sections, pavement temperature is recorded at the time of the falling‑weight deflectometer test, and the back‑calculated modulus for hot‑mix asphalt is adjusted to the standard reference of 21 °C, while testing of Portland cement concrete is preferably performed when ambient temperature is below 27 °C and the slab is in a neutral condition to avoid temperature‑induced curling that could bias results. Seasonal adjustment factors derived from multi‑season FWD studies are applied to the moduli of unbound layers, and the Enhanced Integrated Climatic Model incorporated in mechanistic‑empirical design procedures provides predictions of temperature‑dependent resilient modulus, frost depth, pore‑water pressure, and drainage conditions for the site. Designs are screened for exposure to temperature excursions beyond the 7 °C to 32 °C interval because such swings can markedly inflate back‑calculated slab modulus values, particularly for thin concrete slabs, and the identified moisture‑sensitive layers—such as hot‑mix asphalt and fine‑grained soils—are assigned seasonally varying moduli to reflect warm‑season softening and cold‑season stiffening. Because many pavement materials are temperature‑ and moisture‑sensitive, mechanistic‑empirical design procedures incorporate processes for including seasonal temperature and moisture effects, adjusting layer moduli in response to the identified climatic conditions to achieve realistic predictions of deflection and performance over the analysis period. The combined criteria—climatic range assessment, long‑term temperature data analysis, degree‑days based binder grading, latitude and reliability adjustments, high‑temperature algorithm verification, controlled field testing temperature conditions, seasonal adjustment factors, and screening for extreme temperature swings—guide the selection and specification of pavement materials and layer properties to ensure that stiffness and deflection behavior remain within acceptable limits throughout the service life. [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78); [4] — Adjusting PG with Depth (p. 20), HT PG Selection Using Rutting … (p. 18)</small></p>
+<p>To mitigate temperature‑ and moisture‑induced loss of stiffness and excessive deflection in an asphalt overlay, a rigorous quality‑control program should be employed that tests the mixture at the three reference temperatures (approximately 4 °C, 20 °C, and 40 °C). By performing frequency‑sweep measurements of complex modulus and phase angle, as well as uniaxial, volumetric, and simple‑shear strain tests on both laboratory‑compacted and field‑cored samples, engineers obtain direct indicators of how the material will respond to thermal and moisture variations and can adjust mix design, compaction effort, or material selection before final placement. This systematic testing, required as part of the contractor/agency quality‑control program, provides the data needed to ensure adequate stiffness and limit deflection under the expected temperature range. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 4 (pp. 147–149)</small></p>
+<h2 id="performance-evaluation-and-implications">Performance evaluation and implications</h2>
+<p>Evaluation of temperature effects on pavement stiffness and deflection begins with laboratory mixture testing recorded on Superpave sheets, where samples obtained from field cores or compacted in the laboratory are subjected to frequency‑sweep, uniaxial‑strain, volumetric‑strain, and simple‑shear tests at approximately 4 °C, 20 °C, and 40 °C, producing complex modulus, phase angle, and stress‑strain data that characterize temperature‑dependent stiffness. Because the laboratory protocol does not include moisture conditioning, the primary evidence of moisture influence comes from seasonal field deflection measurements. Seasonal monitoring programs identify periods of frozen pavement and spring thaw and exclude those intervals so that measured deflections reflect typical support conditions. Repeated falling‑weight deflectometer campaigns are conducted across multiple seasons, allowing back‑calculation of layer moduli for hot‑mix asphalt and Portland cement concrete under the actual temperature and moisture state present at each test. Temperature is recorded with each FWD test and a correction factor is applied to reference the back‑calculated HMA modulus to a standard temperature of 21 °C (70 °F). For concrete slabs, testing is preferably performed when ambient temperature is below about 27 °C (80 °F) to avoid temperature‑induced curling that can artificially raise the back‑calculated slab modulus, which field studies have shown can be up to three times higher under significant temperature gradients. Long‑term performance trends are captured through the LTPP deflection database, which provides network‑level measurements on flexible pavements every five years and on rigid pavements at intervals up to ten years, supplying the evidence needed to relate observed seasonal stiffness changes to durability over the design life. In addition, the Enhanced Integrated Climatic Model embedded in the mechanistic‑empirical design framework supplies analytical predictions of temperature‑dependent resilient‑modulus adjustment factors, pore‑water pressure, frost depth, and related climatic influences, linking observed field behavior to projected long‑term performance.</p>
+<p>The assessment of how temperature influences pavement stiffness and deflection draws on two complementary sources of evidence. A field‑derived performance equation quantifies the relationship between temperature exposure, expressed as the average yearly degree‑days above 10 °C, and the rut depth measured in the 5–13 mm range. By inserting the observed rut depth into the equation, the resulting performance‑grade damage value (PGH,d) is calculated, providing a long‑term indicator of temperature‑induced changes in stiffness and deflection. In parallel, long‑term pavement performance (LTPP) data serve as the primary field evidence base. Empirical temperature algorithms, developed from the LTPP Strategic Materials Program, adjust selected performance‑grade values for depth within the pavement structure. These algorithms relate pavement surface temperatures—both low and high—to ambient air temperature, latitude, and burial depth, and they feed into the high‑temperature PG selection process that incorporates a rut‑damage concept. Together, the field‑derived equation and the LTPP‑based temperature models furnish the evidence needed to evaluate temperature effects on pavement stiffness and deflection; the excerpts do not present laboratory or moisture‑related evidence. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>][<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>][<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>][<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]</p>
+<p><small>[1] — Ch. 4 (pp. 147–149); [2] — CONSIDERATION OF TIME OF YEAR … (p. 26); [3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51); [4] — Figure 14. Equation. HT PG dam… (p. 18), Adjusting PG with Depth (p. 20)</small></p>
+<p>Because frozen pavements and spring‑thaw conditions dramatically alter the stiffness of both flexible and rigid surfaces, deflection measurements taken during these periods do not represent the pavement’s normal response, leading agencies to schedule testing outside of these seasonal windows to obtain reliable stiffness and deflection data for performance evaluation, design updates, and maintenance planning [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. For flexible networks this scheduling typically results in a five‑year testing cycle, whereas rigid structures may be inspected on intervals of up to ten years, ensuring that decisions are based on representative conditions rather than temperature‑ or moisture‑induced anomalies [<sup><a href="#ref-2" aria-label="Reference 2">2</a></sup>]. The stiffness of hot‑mix asphalt (HMA) is highly temperature‑dependent, so as ambient temperature rises the material’s modulus declines and the pavement deflects more under a given load, while colder temperatures increase the modulus and reduce deflection [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Since the back‑calculated modulus reflects the temperature at the time of testing, accurate temperature records enable the application of a correction factor that translates the measured value to a standard design temperature, typically 21 °C (70 °F), and this temperature‑adjusted modulus directly influences design stiffness, predicted rutting, cracking, and overall durability [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Seasonal moisture conditions further modify support, with spring saturation of the subgrade and underlying layers weakening effective support, producing the largest surface deflections and reducing load‑carrying capacity, whereas winter freezing of the subgrade increases support stiffness, yielding the smallest deflections and enhancing performance [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Concrete (PCC) pavements exhibit a different sensitivity: temperature gradients between the top and bottom of a slab cause curling and moisture gradients cause warping, both of which can artificially raise the back‑calculated slab modulus (k‑value) by up to three times, especially in thin slabs and when temperatures fall outside the 7 °C to 32 °C (45 °F to 90 °F) range [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. To minimize these effects, field deflection testing on PCC is recommended when the ambient temperature is below 27 °C (80 °F), a condition that keeps the slab near neutral, reduces curling, and yields more reliable load‑transfer efficiency measurements [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Although PCC pavements are less affected by seasonal variations in support conditions than flexible pavements, the temperature‑ and moisture‑induced curling and warping remain critical factors that must be accounted for in stiffness and deflection assessments [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Design procedures therefore incorporate seasonal adjustment factors for unbound layer moduli and employ climatic prediction tools such as the Enhanced Integrated Climatic Model to estimate modulus variations, frost depth, and drainage performance throughout the design period, ensuring that temperature‑aware testing protocols and corrected stiffness values align predicted performance with actual field behavior [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Construction quality checks and maintenance planning rely on these temperature‑aware protocols and corrected stiffness values to support durable pavement structures and to manage rutting and cracking risks effectively [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]. Empirical algorithms developed by the Long‑Term Pavement Performance (LTPP) program relate pavement temperature to air temperature, latitude, and depth, allowing designers to adjust the high‑temperature performance grade (PG) for the depth at which the pavement will experience the greatest rutting stresses, thereby accounting for the reduced stiffness and increased deflection that occur at elevated temperatures [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>]. This depth‑adjusted PG selection directly influences design decisions aimed at limiting rut damage, improving overall pavement performance, even though moisture effects are not addressed in the algorithmic adjustment [<sup><a href="#ref-4" aria-label="Reference 4">4</a></sup>].</p>
+<!-- concept-tabular:begin key=0b7f2fe6 src=fhwa-hrt-16-011::tab:9 -->
+<p>The table below lists HMA modulus values at various temperatures.</p>
+<div class="table-scroll" role="region" aria-labelledby="ct-temperature-and-moisture-effects-on-pavement-stiffness-and-deflection-1-cap" tabindex="0"><table class="ct-table" id="ct-temperature-and-moisture-effects-on-pavement-stiffness-and-deflection-1">
+<caption id="ct-temperature-and-moisture-effects-on-pavement-stiffness-and-deflection-1-cap">HMA moduli versus temperature.(26)</caption>
+<thead>
+<tr><th scope="col">Temperature (°C (°F))</th><th scope="col">HMA Modulus(MPa (lbf/inch²))</th></tr>
+</thead>
+<tbody>
+<tr><td>-7 (20)</td><td>17,852(2,589,138)</td></tr>
+<tr><td>-1 (30)</td><td>15,066(2,185,115)</td></tr>
+<tr><td>4 (40)</td><td>11,881(1,723,141)</td></tr>
+<tr><td>10 (50)</td><td>8,754 (1,269,682)</td></tr>
+<tr><td>16 (60)</td><td>6,027 (874,172)</td></tr>
+<tr><td>21 (70)</td><td>3,878(562,375)</td></tr>
+<tr><td>27 (80)</td><td>2,331(338,052)</td></tr>
+<tr><td>32 (90)</td><td>1,309(189,875)</td></tr>
+<tr><td>38 (100)</td><td>687 (99,651)</td></tr>
+</tbody>
+</table></div>
+
+<p><em>Source: Using Falling Weight Deflectometer Data with Mechanistic-, Table 9.</em> [<sup><a href="#ref-3" aria-label="Reference 3">3</a></sup>]</p>
+<!-- concept-tabular:end -->
+
+<p><small>[2] — CONSIDERATION OF TIME OF YEAR … (p. 26); [3] — Ch. 2 (pp. 25–29), Ch. 3 (pp. 50–51), Ch. 4 (p. 78); [4] — Adjusting PG with Depth (p. 20)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">A. L. Simpson and T. Thompson, &quot;Long-Term Pavement Performance Maintenance and Rehabilitation Data Collection Guide,&quot; MACTEC Engineering and Consulting, Inc., Rep. FHWA-HRT-06-068, 2006.</li><li id="ref-2">R. Stubstad, R. Carvalho, R. Briggs, and O. Selezneva, &quot;Simplified Techniques for Evaluation and Interpretation of Pavement Deflections for Network-Level Analysis: Guide for Assessment of Pavement Structure Performance for PMS Applications,&quot; Applied Research Associates, Inc., Rep. FHWA-HRT-12-025, 2012.</li><li id="ref-3">L. M. Pierce, J. E. Bruinsma, K. D. Smith, M. J. Wade, K. Chatti, and J. M. Vandenbossche, &quot;Using Falling Weight Deflectometer Data with Mechanistic-Empirical Design and Analysis, Volume III: Guidelines for Deflection Testing, Analysis, and Interpretation,&quot; Applied Pavement Technology Inc., Rep. FHWA-HRT-16-011, 2017.</li><li id="ref-4">R. Ahmad, J. R. Menendez, and N. Kargah-Ostadi, &quot;Long-Term Pavement Performance Bind Online User Guide,&quot; iENGINEERING Corporation, Rep. FHWA-HRT-17-010, 2017.</li>
+</ol>
+</section></article>
+<style>
+/* FR-MH-21.2: formula-block display math (md->html reverse builder; per-page inject) */
+div.fc-math { overflow-x: auto; margin: 1rem 0; }
+
+/* FR-MH-21.12(a): formula-block calculator disclosure (md->html reverse builder; per-page inject) */
+details.fc-calc { margin: 1rem 0; }
+details.fc-calc > summary { cursor: pointer; }
+details.fc-calc iframe { display: block; box-sizing: content-box; width: calc(100% - 2px);
+  height: 28rem; margin-top: .5rem; border: 1px solid var(--border); }
+</style>
+<script>
+window.addEventListener("message", function (e) {
+  if (!e.data || e.data.type !== "fc-calc-height") return;
+  var frames = document.querySelectorAll("details.fc-calc iframe");
+  for (var i = 0; i < frames.length; i++) {
+    if (frames[i].contentWindow === e.source) frames[i].style.height = e.data.height + "px";
+  }
+});
+</script>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICC Profiler Software Configuration</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1c1c1c;
+  --ink: #1c1c1c;
+  --muted: #5b6472;
+  --sub: #5b6472;
+  --border: #e4e0da;
+  --line: #e4e0da;
+  --table-border: #8a857d;
+  --chip: #f1ede6;
+  --code: #f4f4f0;
+  --accent: #7a4a63;
+  --link: #2456c7;
+  --sidebar-bg: #23222a;
+  --sidebar-ink: #eae7e2;
+  --sidebar-sub: #9d97a8;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --sidebar-active: #c98fa8;
+  --sidebar-width: 300px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* a11y: focus-visible (light content + dark sidebar) + skip link (FR-OB-14.1) */
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.sidebar :focus-visible { outline: 2px solid var(--sidebar-active); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--bg);
+  color: var(--link); padding: .5rem 1rem; border: 1px solid var(--border); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* layout shell (adapted from example/00_table_of_contents.html) */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width); height: 100vh; overflow-y: auto; background: var(--sidebar-bg);
+  color: var(--sidebar-ink); padding: 28px 20px 40px;
+  font-family: "Helvetica Neue", Arial, sans-serif; }
+.sidebar-head { margin-bottom: 18px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--sidebar-line); }
+.brand-kicker { margin: 0 0 6px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: .72rem; color: var(--sidebar-active); font-weight: 700; }
+.brand-title { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.3; font-weight: 700;
+  color: var(--sidebar-ink); }
+.brand-count { margin: 0; font-size: .8rem; color: var(--sidebar-sub); }
+.sidebar-filter { width: 100%; padding: .5rem .7rem; margin: 0 0 16px; font: inherit;
+  font-size: .85rem; color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sidebar-line); border-radius: 6px; }
+.sidebar-filter::placeholder { color: var(--sidebar-sub); }
+.content { flex: 1 1 auto; min-width: 0; padding: 48px 56px 120px; max-width: none; }
+.nav-toggle { display: none; }
+
+/* sidebar hierarchy tree: native <details>, indent capped for 375px (FR-OB-6.4) */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { padding: 1px 0; }
+.tree ul { margin-left: .3rem; padding-left: .6rem; border-left: 1px solid var(--sidebar-line); }
+.tree a { display: inline-block; color: var(--sidebar-sub); text-decoration: none;
+  padding: 3px 6px; border-radius: 5px; overflow-wrap: break-word; word-break: break-word; }
+.tree a:hover { color: var(--sidebar-ink); background: rgba(255, 255, 255, 0.06); }
+.tree a.active { color: var(--sidebar-ink); font-weight: 700;
+  border-left: 3px solid var(--sidebar-active); padding-left: 6px;
+  background: rgba(201, 143, 168, 0.16); }
+.tree details { display: inline; }
+.tree summary { list-style: none; cursor: pointer; color: var(--sidebar-sub);
+  user-select: none; padding: 0 4px; display: inline-block; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree details[open] > summary { color: var(--sidebar-ink); }
+.tree li[hidden] { display: none; }
+
+/* content typography */
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* WCAG 1.4.1 (FR-OB-14.2, amended 2026-09-29): a link in running text is underlined, not
+   marked by colour alone. `:where` keeps the rule at the weight of `a`, so `sup a` and `.tag`
+   keep their own style; nav (breadcrumb, page TOC, sidebar) is chrome. */
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)) {
+  text-decoration: underline; }
+:where(main :is(p, li, td, th, caption, figcaption, .meta):not(nav *, .index *)) a:where(:not(.tag)):hover {
+  text-decoration-thickness: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .1em 0 .4em;
+  border-bottom: 3px solid var(--accent); padding-bottom: .35em; color: var(--ink); }
+h2 { font-size: 1.25rem; color: var(--accent); margin-top: 2rem; padding-bottom: .3rem;
+  border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.05rem; color: var(--sub); }
+p, li { color: var(--ink); }
+blockquote { margin: 1rem 0; padding: .1rem 1rem; border-left: 3px solid var(--border);
+  color: var(--muted); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+
+/* tables keep display:table; each sits in a focusable, named div.table-scroll region that
+   scrolls instead (FR-OB-5.1, amended 2026-09-28) */
+table { border-collapse: collapse; }
+div.table-scroll { overflow-x: auto; margin: 1rem 0; }
+div.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+th, td { border: 1px solid var(--table-border); padding: .35rem .65rem; text-align: left; }
+th { background: var(--chip); color: var(--fg); }
+caption { text-align: left; font-weight: 600; padding-bottom: .35rem; color: var(--fg); }
+
+/* images capped to the content column (FR-OB-3.4) */
+img { max-width: 100%; height: auto; display: block; margin: 1rem 0;
+  border: 1px solid var(--border); border-radius: 4px; }
+article img { max-width: 100%; height: auto; }
+figure { margin: 1.4em 0; }
+figcaption { font-size: .86rem; color: var(--sub); margin-top: .5em; font-style: italic; }
+
+/* concept-viewer content classes, retuned to the light content palette */
+nav { margin-bottom: 1.5rem; font-size: .9rem; }
+.muted { color: var(--muted); }
+.meta { margin: .25rem 0 1.75rem; padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.meta div { margin-top: .2rem; }
+.tag { display: inline-block; background: var(--chip); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0 .6em; font-size: .74rem; color: var(--muted);
+  margin: 0 .15rem .15rem 0; white-space: nowrap; }
+a.tag:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
+.src { font-size: .78em; color: var(--muted); }
+a.src { color: var(--link); }
+.missing { color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help; }
+.breadcrumb { color: var(--muted); }
+.breadcrumb a { color: var(--link); }
+.breadcrumb .crumb-sep { margin: 0 .35em; color: var(--muted); }
+.breadcrumb .crumb-current { color: var(--fg); }
+.part-of { color: var(--muted); }
+.part-of::before { content: "\2193 "; }
+.subconcepts { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts::before { content: "\25b8 "; }
+
+/* citation rules */
+sup a { text-decoration: none; color: var(--link); }
+.references { margin-top: 2.5rem; font-size: .9rem; }
+.references li { margin: .35rem 0; overflow-wrap: anywhere; }
+.references li:target { background: var(--chip); outline: 2px solid var(--accent); }
+.page-toc { border: 1px solid var(--border); border-radius: 6px; padding: .55rem .9rem;
+  margin: 1.25rem 0 1.75rem; background: var(--chip); font-size: .9rem; }
+.page-toc-title { margin: 0 0 .3rem; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--muted); }
+.page-toc ul { margin: 0; padding-left: 1.15rem; }
+.page-toc ul ul { padding-left: 1rem; }
+.page-toc li { margin: .12rem 0; }
+.sources-toggle { margin: .2rem 0; }
+.sources-toggle > summary { cursor: pointer; color: var(--muted); }
+.sources-toggle > summary:hover { color: var(--fg); }
+.sources-body { margin-top: .35rem; }
+.subconcepts-toggle { font-size: .92rem; color: var(--muted); margin: 0 0 1.6rem; }
+.subconcepts-toggle > summary { cursor: pointer; }
+.subconcepts-body { margin-top: .4rem; }
+
+/* responsive: off-canvas sidebar */
+@media (max-width: 900px) {
+  .content { padding: 40px 24px 100px; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .nav-toggle { display: block; position: fixed; top: 14px; left: 14px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-ink); border: none;
+    border-radius: 20px; padding: 10px 16px; font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: .85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .shell { display: block; }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 30;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3); }
+  .sidebar.open { transform: translateX(0); }
+  .content { padding: 84px 20px 100px; }
+}
+
+/* print */
+@media print {
+  .sidebar, .nav-toggle { display: none; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: 100%; }
+}
+
+/* reduced motion (FR-OB-14.3) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+/* figures: neat max size + centered, with its caption; click-to-zoom lightbox overlay.
+   Inert on figure-free pages (no `article img` -> no handlers). Self-contained, no loads. */
+article img { max-width: 100%; max-height: 20rem; width: auto; height: auto;
+  margin: 1.1rem auto; display: block; cursor: zoom-in; border-radius: 6px;
+  border: 1px solid rgba(128,128,128,.28); }
+article p:has(img) { text-align: center; }
+article p:has(img) em { color: var(--sub); font-size: .9rem; line-height: 1.5; }
+#lightbox { position: fixed; inset: 0; z-index: 3000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+  padding: 3rem 1.5rem; background: rgba(0,0,0,.9); cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 80vh; width: auto; height: auto;
+  object-fit: contain; border-radius: 4px; box-shadow: 0 8px 44px rgba(0,0,0,.6); }
+#lightbox .lb-cap { color: #f1f1f1; max-width: 58rem; text-align: center;
+  font-size: .95rem; line-height: 1.5; }
+#lightbox .lb-close { position: fixed; top: .6rem; right: 1rem; color: #fff;
+  font: 400 2.2rem/1 system-ui, sans-serif; background: none; border: 0;
+  cursor: pointer; opacity: .85; }
+#lightbox .lb-close:focus-visible { outline: 2px solid #ffffff; }
+/* concept-compliance figures (FR-OB-14.8): the image centred and capped by `article img`; the
+   figcaption styled as the `<p><img><em>` caption line; the long description a native
+   disclosure (ring: :focus-visible). */
+figure.cmp-figure { text-align: center; }
+figure.cmp-figure figcaption { color: var(--sub); font-size: .9rem; line-height: 1.5;
+  font-style: italic; }
+details.cmp-longdesc > summary { cursor: pointer; color: var(--muted); }
+/* the lightbox opener LIGHTBOX_JS puts after each image: a native button, shown while it has
+   keyboard focus (mouse users click the image, as before) */
+.lb-open { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.lb-open:focus-visible { position: static; display: block; width: auto; height: auto;
+  margin: 0 auto 1rem; padding: .2rem .7rem; overflow: visible; clip-path: none;
+  font: inherit; font-size: .85rem; color: var(--link); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; cursor: zoom-in; }
+
+/* FR-MH-5.1: parent_relation typed-edge chip + reading sub-line (md->html reverse builder) */
+.edge { display: inline-block; margin-left: .5em; padding: 0 .55em; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--muted);
+  font-size: .72rem; white-space: nowrap; vertical-align: baseline; }
+.edge-taxonomic { border-color: #6b7fd7; color: #4a5fc0; }
+.edge-evaluative { border-color: #d78f6b; color: #b5673f; }
+.edge-attributive { border-color: #6bb2d7; color: #3f86b5; }
+.edge-compositional { border-color: #7ac07a; color: #4a9a4a; }
+.edge-causal { border-color: #c07a9a; color: #a04a72; }
+.edge-reading { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .15rem; }
+
+/* FR-MH-17: per-page under-construction badge (md->html reverse builder) */
+#uc-banner{position:fixed;top:14px;right:14px;z-index:100000;display:inline-flex;align-items:center;
+  gap:.45em;padding:.5em .9em;background:#ffcf33;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:10px;
+  font:700 .82rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;
+  text-transform:uppercase;box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;user-select:none}
+@media (prefers-reduced-motion:no-preference){#uc-banner{animation:uc-bob 1.8s ease-in-out infinite}
+  @keyframes uc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}}
+@media (max-width:760px){#uc-banner{top:10px;right:10px;font-size:.72rem;padding:.4em .7em}}
+</style>
+</head>
+<body>
+<!-- Generated by output-builder 1.0 -->
+<a class="skip-link" href="#content">Skip to content</a>
+<button id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">&#9776; Concepts</button>
+<div class="shell">
+<nav class="sidebar" id="sidebar" aria-label="Concept hierarchy">
+<div class="sidebar-head">
+<p class="brand-kicker">Wiki</p>
+<p class="brand-title">Concepts</p>
+<p class="brand-count">107 concepts</p>
+</div>
+<input id="filter" class="sidebar-filter" type="search" aria-label="Filter concepts by title, tag, or alias" placeholder="Filter concepts…">
+<ul class="tree" id="tree"><li><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-sustainability-and-management-decisions.html">Pavement Sustainability and Management Decisions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="life-cycle-cost-analysis.html">Life Cycle Cost Analysis</a></li><li><a href="m-and-r-treatment-effect-on-pavement-condition-metrics.html">M&amp;R Treatment Effect on Pavement Condition Metrics</a></li><li><a href="pht-analysis-for-pavement-condition-assessment.html">PHT Analysis for Pavement Condition Assessment</a></li><li><a href="sustainable-material-use-in-pavement-design.html">Sustainable Material Use in Pavement Design</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-recycling-and-material-reuse.html">Pavement Recycling and Material Reuse</a></li><li><a href="pavement-reflectivity-and-urban-heat-island-mitigation.html">Pavement Reflectivity and Urban Heat Island Mitigation</a></li></ul></details></li></ul></details></li><li><a href="pavement-materials-characterization-and-behavior.html">Pavement Materials Characterization and Behavior</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-materials-sampling-and-testing.html">Pavement Materials Sampling and Testing</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="asphalt-material-testing-protocols.html">Asphalt Material Testing Protocols</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="deformation-normalization.html">Deformation Normalization</a></li></ul></details></li><li><a href="core-testing-procedures.html">Core Testing Procedures</a></li></ul></details></li><li><a href="sma-mix-design-and-performance.html">SMA Mix Design and Performance</a></li><li><a href="temperature-and-moisture-effects-on-pavement-stiffness-and-deflection.html">Temperature and Moisture Effects on Pavement Stiffness and Deflection</a></li></ul></details></li><li><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="profiling-field-records-and-reporting.html">Profiling Field Records and Reporting</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-backup-procedures.html">Data Backup Procedures</a></li><li><a href="field-activity-data-submission.html">Field Activity Data Submission</a></li><li><a href="form-maintenance-and-documentation.html">Form Maintenance and Documentation</a></li><li><a href="profiler-problem-report-submission.html">Profiler Problem Report Submission</a></li><li><a href="rsc-submission-and-maintenance.html">RSC Submission and Maintenance</a></li></ul></details></li><li><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-quality-control-for-ltpp-profile-data.html">Data Quality Control for LTPP Profile Data</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="icc-profiler-data-consistency-checks.html">ICC Profiler Data Consistency Checks</a></li><li><a href="operator-comments-for-profile-data-quality.html">Operator Comments for Profile Data Quality</a></li><li><a href="proqual-data-entry-procedures.html">ProQual Data Entry Procedures</a></li><li><a href="sensor-data-archiving-and-quality-control.html">Sensor Data Archiving and Quality Control</a></li></ul></details></li><li><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><details open><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="accelerometer-calibration-and-testing.html">Accelerometer Calibration and Testing</a></li><li><a href="dmi-distance-calibration-factor-calculation.html">DMI Distance Calibration Factor Calculation</a></li><li><a href="icc-profiler-software-configuration.html" class="active" aria-current="page">ICC Profiler Software Configuration</a></li><li><a href="laser-sensor-calibration-and-testing.html">Laser Sensor Calibration and Testing</a></li><li><a href="photocell-signal-detection-mechanism.html">Photocell Signal Detection Mechanism</a></li><li><a href="profiler-setup-and-bounce-test-execution.html">Profiler Setup and Bounce Test Execution</a></li><li><a href="sensor-calibration-menu-and-parameters.html">Sensor Calibration Menu and Parameters</a></li></ul></details></li><li><a href="profile-data-collection-and-speed-management.html">Profile Data Collection and Speed Management</a></li></ul></details></li><li><a href="longitudinal-profile-measurement.html">Longitudinal Profile Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dipstick-zero-check-and-calibration-verification.html">Dipstick Zero Check and Calibration Verification</a></li></ul></details></li></ul></details></li><li><a href="pavement-profile-measurement.html">Pavement Profile Measurement</a></li></ul></details></li><li><a href="traffic-data-collection-and-loading-inputs.html">Traffic Data Collection and Loading Inputs</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="traffic-monitoring-equipment-and-calibration.html">Traffic Monitoring Equipment and Calibration</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="automated-vehicle-axle-counting-and-measurement.html">Automated Vehicle Axle Counting and Measurement</a></li><li><a href="document-change-control.html">Document Change Control</a></li><li><a href="equipment-calibration-standards.html">Equipment Calibration Standards</a></li><li><a href="equipment-identification-and-documentation.html">Equipment Identification and Documentation</a></li><li><a href="wim-scale-calibration-technique.html">WIM Scale Calibration Technique</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="data-collection-equipment-calibration-method.html">Data Collection Equipment Calibration Method</a></li></ul></details></li><li><a href="wim-system-data-processing.html">WIM System Data Processing</a></li></ul></details></li><li><a href="default-nals-selection-for-mepdg.html">Default NALS Selection for MEPDG</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nals-default-clustering-for-loading-variability.html">NALS Default Clustering for Loading Variability</a></li></ul></details></li><li><a href="ltpp-traffic-data-collection.html">LTPP Traffic Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-lane-traffic-data-collection.html">LTPP Lane Traffic Data Collection</a></li><li><a href="traffic-analysis-software-guidelines.html">Traffic Analysis Software Guidelines</a></li><li><a href="traffic-count-data-entry.html">Traffic Count Data Entry</a></li><li><a href="traffic-data-estimation.html">Traffic Data Estimation</a></li><li><a href="vehicle-classification-data-submission.html">Vehicle Classification Data Submission</a></li></ul></details></li></ul></details></li><li><a href="ltpp-data-management-and-quality-assurance.html">LTPP Data Management and Quality Assurance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-data-file-conventions.html">LTPP Data File Conventions</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electronic-data-file-storage-standards.html">Electronic Data File Storage Standards</a></li><li><a href="ltpp-data-file-naming-format.html">LTPP Data File Naming Format</a></li></ul></details></li><li><a href="location-referencing-systems.html">Location Referencing Systems</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="mile-post-identification.html">Mile Post Identification</a></li></ul></details></li><li><a href="ltpp-data-collection-quality-assurance.html">LTPP Data Collection Quality Assurance</a></li><li><a href="ltpp-relational-database-and-sql.html">LTPP Relational Database and SQL</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="ltpp-database-code-management.html">LTPP Database Code Management</a></li><li><a href="ltpp-test-section-metadata-management.html">LTPP Test Section Metadata Management</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="project-data-input-and-management.html">Project Data Input and Management</a></li></ul></details></li></ul></details></li></ul></details></li><li><a href="ltpp-data-collection-and-analysis.html">LTPP Data Collection and Analysis</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="nondestructive-structural-evaluation.html">Nondestructive Structural Evaluation</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="dynamic-load-response-analysis.html">Dynamic Load Response Analysis</a></li><li><a href="fwd-testing-procedures.html">FWD Testing Procedures</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="fwd-data-calibration-and-error-resolution.html">FWD Data Calibration and Error Resolution</a></li><li><a href="temperature-measurement-protocols.html">Temperature Measurement Protocols</a></li></ul></details></li><li><a href="gpr-data-collection-and-analysis.html">GPR Data Collection and Analysis</a></li></ul></details></li><li><a href="ltpp-specific-pavement-studies.html">LTPP Specific Pavement Studies</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-performance-analysis-through-construction-reports.html">Pavement Performance Analysis Through Construction Reports</a></li><li><a href="pavement-performance-through-structural-factors.html">Pavement Performance Through Structural Factors</a></li><li><a href="sps-experiment-design-and-data-collection-protocols.html">SPS Experiment Design and Data Collection Protocols</a></li><li><a href="sps-pavement-construction-testing.html">SPS Pavement Construction Testing</a></li><li><a href="sps-test-section-measurement-practices.html">SPS Test Section Measurement Practices</a></li><li><a href="sps-testing-data-organization.html">SPS Testing Data Organization</a></li></ul></details></li><li><a href="ltpp-maintenance-and-rehabilitation-records.html">LTPP Maintenance and Rehabilitation Records</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="maintenance-documentation-practices.html">Maintenance Documentation Practices</a></li><li><a href="pavement-maintenance-data-collection.html">Pavement Maintenance Data Collection</a></li></ul></details></li><li><a href="climatic-data-collection-and-analysis.html">Climatic Data Collection and Analysis</a></li><li><a href="ltpp-equipment-maintenance.html">LTPP Equipment Maintenance</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="electrical-system-maintenance-protocols.html">Electrical System Maintenance Protocols</a></li><li><a href="geophone-placement-and-maintenance.html">Geophone Placement and Maintenance</a></li><li><a href="hydraulic-system-assembly-and-maintenance.html">Hydraulic System Assembly and Maintenance</a></li><li><a href="ltpp-fwd-sensor-installation-and-maintenance.html">LTPP FWD Sensor Installation and Maintenance</a></li><li><a href="pcms-visibility-and-phase-management.html">PCMS Visibility and Phase Management</a></li></ul></details></li><li><a href="subsurface-drainage-inspection-and-data-collection.html">Subsurface Drainage Inspection and Data Collection</a></li></ul></details></li><li><a href="pavement-condition-data-collection.html">Pavement Condition Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="pavement-cracking-measurement.html">Pavement Cracking Measurement</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="high-speed-cracking-data-collection-and-verification.html">High-Speed Cracking Data Collection and Verification</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="image-resolution-and-clarity-for-roadway-distress-data-collection.html">Image Resolution and Clarity for Roadway Distress Data Collection</a></li><li><a href="statistical-equivalence-in-cracking-assessment.html">Statistical Equivalence in Cracking Assessment</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="paired-t-test-for-statistical-equivalence-in-cracking-assessment.html">Paired t-test for Statistical Equivalence in Cracking Assessment</a></li></ul></details></li></ul></details></li><li><a href="hpms-cracking-measurement-and-reporting.html">HPMS Cracking Measurement and Reporting</a></li></ul></details></li><li><a href="data-quality-management-practices.html">Data Quality Management Practices</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="bc-moti-pavement-data-quality-control.html">BC MoTI Pavement Data Quality Control</a></li></ul></details></li><li><a href="pavement-distress-data-collection.html">Pavement Distress Data Collection</a><details><summary aria-label="Toggle sub-concepts">▸</summary><ul><li><a href="distress-data-recording.html">Distress Data Recording</a></li><li><a href="fault-measurement-techniques.html">Fault Measurement Techniques</a></li></ul></details></li><li><a href="pavement-friction-data-collection.html">Pavement Friction Data Collection</a></li></ul></details></li></ul></details></li></ul>
+</nav>
+<main class="content" id="content" tabindex="-1">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">All concepts</a><span class="crumb-sep">›</span><a href="fhwa-asphalt-pavement-guides.html">FHWA Asphalt Pavement Guides</a><span class="crumb-sep">›</span><a href="pavement-profile-and-roughness-measurement.html">Pavement Profile and Roughness Measurement</a><span class="crumb-sep">›</span><a href="longitudinal-profile-measurement-type.html">Longitudinal Profile Measurement Type</a><span class="crumb-sep">›</span><a href="high-speed-longitudinal-profiling.html">High-Speed Longitudinal Profiling</a><span class="crumb-sep">›</span><a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a><span class="crumb-sep">›</span><span class="crumb-current">ICC Profiler Software Configuration</span></nav>
+<article><h1>ICC Profiler Software Configuration</h1>
+<div class="meta"><div class="part-of">Part of: <a href="inertial-profiler-setup-and-calibration.html">Inertial Profiler Setup and Calibration</a> <span class="edge edge-taxonomic" title="ICC Profiler Software Configuration is a topic under Inertial Profiler Setup and Calibration.">is-subtopic-of</span></div><div class="edge-reading">ICC Profiler Software Configuration is a topic under Inertial Profiler Setup and Calibration.</div><div><a class="tag" href="index.html?q=icc-profiler">icc-profiler</a><a class="tag" href="index.html?q=software-configuration">software-configuration</a><a class="tag" href="index.html?q=windows-xp">windows-xp</a><a class="tag" href="index.html?q=windows-98">windows-98</a><a class="tag" href="index.html?q=proqual-software">proqual-software</a></div><div>Created 2026-12-02 · Updated 2026-12-11</div></div>
+<p>The ICC Profiler Software Configuration is a tightly coupled dual‑computer system that links a Windows XP workstation running the WinGraph real‑time plotting program with a DOS‑based MDR machine operating under Windows 98, which records raw sensor outputs from the laser height sensor, accelerometer, and DMI [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Its purpose is to support the engineering task of acquiring, transferring, visualizing, processing, and evaluating pavement profile measurements so that reliable performance indices such as IRI, slope‑variance, and Mays coefficients can be derived for design and maintenance decisions [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. Operators enter site‑specific header information and configure system parameters—including photocell trigger, IRI interval, and analysis thresholds—before each run; the MDR computer stores the raw profile files while WinGraph displays a live plot, after which the files are copied to the XP system for post‑run analysis with ProQual and FHWA_Eval [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]. The configuration is confined to a prescribed hardware‑software environment, requires backup copies of the ICC and ProQual software, and mandates strict verification of parameters (e.g., fixed IRI interval of 152.4 m, filter wavelength 100, spike tolerance 5.0) after any reinstall to ensure data integrity [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>].</p>
+
+<nav class="page-toc" aria-label="On this page"><p class="page-toc-title">Contents</p><ul><li><a href="#purpose-and-intended-use">Purpose and intended use</a></li><li><a href="#scope-and-applicability">Scope and applicability</a></li><li><a href="#key-content-and-structure">Key content and structure</a></li><li><a href="#required-inputs-and-assumptions">Required inputs and assumptions</a></li><li><a href="#method-and-workflow">Method and workflow</a></li><li><a href="#criteria-outputs-and-interpretation">Criteria, outputs, and interpretation</a></li><li><a href="#authority-and-technical-basis">Authority and technical basis</a></li><li><a href="#limitations-and-cautions">Limitations and cautions</a></li></ul></nav>
+<details class="sources-toggle"><summary>Sources (1)</summary><div class="sources-body"><a href="#ref-1">LTPP Manual for Profile Measurements and Processing (2008)</a></div></details>
+
+<h2 id="purpose-and-intended-use">Purpose and intended use</h2>
+<p>The ICC Profiler Software Configuration is intended to support the engineering task of acquiring, transferring, visualizing, processing, and evaluating pavement profile measurements so that reliable performance indices such as IRI, slope variance, and Mays coefficients can be derived for design and maintenance decisions. By networking a Windows XP workstation that runs the WinGraph runtime graph program with a DOS/MDR machine that runs the profiler control software (p90xfhwa.exe) and stores raw sensor outputs from the laser height sensor, accelerometer and DMI, the system captures profile data, saves it on the MDR computer, and simultaneously displays a real‑time plot for immediate assessment. The configuration also provides post‑run tools—WinGraph.exe for graphing and FHWA_Eval.exe for IRI analysis—while ProQual processes the saved files to generate reports. Engineers must verify and, if necessary, correct software parameters each time the software is installed or when problems arise; this includes checking serial numbers, photocell offsets, spike thresholds, tolerances on mean IRI, running‑average intervals (e.g., an interval of 152.4 mm), and ensuring that all parameter values match the documented standards. Prior to data collection, operators enter site‑specific header information (site ID, operator, surface condition, temperature, weather, etc.) and assign the correct photocell to the reference‑reset trigger, thereby guaranteeing that each profile record is properly labeled, calibrated, and stored. When ProQual is installed on the Windows XP system, raw files are copied from the MDR computer to the XP machine before processing, ensuring that the data meet the required quality criteria before they are used for engineering analysis. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the WinGraph interface after the dynamic bounce test has been terminated.</p>
+<!-- concept-compliance:begin fig=7310b94e n=1 -->
+<figure class="cmp-figure" id="cmp-icc-profiler-software-configuration-1">
+<img src="assets/icc-profiler-software-configuration/7310b94e81db395e25d25f88d291b5686559fd2856fac0a129c66ac14757f4c4.jpg" alt="WinGraph software interface displaying dynamic bounce test results with three sensor profiles and a data table." aria-describedby="cmp-icc-profiler-software-configuration-1-ld">
+<figcaption>WinGraph screen after dynamic bounce test has been terminated. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-icc-profiler-software-configuration-1-ld" hidden>
+<p>The image displays the WinGraph software interface showing the results of a dynamic bounce test. The upper section contains three line graphs plotting sensor displacement in millimeters (Left, Center, Right) against distance in meters (Ref Post). The vertical axis ranges from -1.00 to 1.00 mm, and the horizontal axis ranges from 0 to 750 m.</p>
+<p>The lower section displays a data table with columns for distance ranges (From, To), RoughDist, and sensor readings (Left, Center, Right, Average). The table lists specific data points, such as a range from 152.411 to 304.802 m with an average value of 0.07.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The image displays the WinGraph software interface showing the results of a dynamic bounce test. The upper section contains three line graphs plotting sensor displacement in millimeters (Left, Center, Right) against distance in meters (Ref Post). The vertical axis ranges from -1.00 to 1.00 mm, and the horizontal axis ranges from 0 to 750 m.</p>
+<p>The lower section displays a data table with columns for distance ranges (From, To), RoughDist, and sensor readings (Left, Center, Right, Average). The table lists specific data points, such as a range from 152.411 to 304.802 m with an average value of 0.07.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The WinGraph real-time plotting program displays a live plot of pavement profile measurements from three sensors (Left, Center, and Right) against distance. The graph shows that the bouncing motion was induced between limits of 152.4 and 304.8 m, which is used to evaluate the system&rsquo;s performance.</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<p>The ICC Profiler software is designed for the field operator, who may also be the driver of the vehicle, and is the primary user throughout the profiling workflow. During the pre‑collection setup the operator enters site‑specific header information and configures system parameters before any measurements are taken. Once on site, the same operator conducts the profile‑measurement phase, collecting data that are stored in organized subdirectories on the vehicle’s hard drive. After the raw profile files have been transferred from the Windows 98 system to the Windows XP system, the operator, typically under the direction of a project engineer, loads the files into ProQual, verifies or adjusts equipment and analysis parameters, and runs the software to compute the final profile metrics. Throughout these stages the operator is responsible for maintaining copies of the ICC and ProQual software and for following prescribed procedures for file handling and parameter entry. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 26–82)</small></p>
+<h2 id="scope-and-applicability">Scope and applicability</h2>
+<p>The ICC Profiler configuration supports profiling of both asphalt‑surfaced (A‑CC) and Portland‑cement‑concrete (P‑CC) pavements. Users record the surface condition as Very Good, Good, Fair, or Poor, which guides the software to anticipate typical distress types such as rutting, block, edge, transverse, longitudinal and alligator cracking, spalling, faulting, patching and potholes. The workflow begins by copying the raw profile folder containing files with extensions p, v and e from the Windows 98 computer to a known location on the Windows XP hard drive. The p files are then loaded into ProQual after confirming equipment serial numbers and photocell offsets. Header data entered for each site include the road surface type, condition, photocell trigger selection, IRI interval and data directory, and the header file is saved before data collection. During analysis the software applies parameters such as a running average, Spike Threshold 1 and 2 for double‑elevation spikes, tolerance on mean IRI, tolerance on the standard deviation of IRI, a slope‑variance interval and Mays coefficients to compute IRI‑related roughness indices and to flag elevation spikes. Parameters listed as Sample Length, Fault Threshold and RMSVA Base length are present in the configuration but are not used in the calculations. In this way the ICC Profiler configuration addresses the processes of acquiring, transferring, and analyzing profile data to evaluate IRI‑based pavement condition and to detect spike anomalies, while explicitly covering the two pavement material categories and the range of surface conditions and distress mechanisms associated with them. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 41–82)</small></p>
+<p>The ICC Profiler configuration can be used only under a tightly defined hardware‑software environment. The system must consist of the two networked computers supplied with the instrument: system 1 operating Windows XP and system 2 running the DOS‑based MDR program under Windows 98. The profiling software resides on system 2 and must be launched from a DOS prompt; system 2 must remain in Windows 98 for system 1 to access its shared drives. A KVM switch is required to toggle the monitor, keyboard and mouse between the two machines, and the BIOS settings must follow the configuration documented elsewhere. Any deviation from these operating‑system versions, the DOS requirement, or the dual‑system arrangement renders the configuration inapplicable.</p>
+<p>Only the ProQual package may be installed on either computer; no other software may be added unless expressly approved in writing by FHWA/TSSC, and no additional drives or devices may be attached without prior clearance, because such hardware can interfere with the profiling programs. ProQual is recommended to run on Windows XP for optimal efficiency and faster plot printing; if it is installed on system 1 the raw data must be copied from system 2 while system 2 is still running Windows 98. All data files must follow the directory structure prescribed by LTPP directive GO‑41, and a backup copy of the ICC and ProQual software must be kept in the vehicle. After any reinstall the setup menus must be run to reset parameters correctly.</p>
+<p>The MDR program must be correctly configured to collect and store profile data, and its settings must be verified after any reinstall or when software problems are encountered. Likewise, ProQual must be manually set to the prescribed analysis parameters; the operator may not alter the values shown on the Setup screen except under explicit direction from the project engineer. Certain parameters—Sample Length, Fault Threshold, and RMSVA Base length—are excluded from all calculations, limiting the software’s computational scope to the remaining thresholds and coefficients.</p>
+<p>Operational assumptions also restrict the use of the photocells: only the horizontal (target 4) or vertical (target 5) photocell may be assigned as the reference‑reset trigger, the unused photocell must be physically covered, and the filter wavelength is fixed at 100, spike tolerance at 5.0, start method at Photocell and stop method at Distance. The horizontal offset is required to be zero for all sections, the lane measured is assumed to be OUTSIDE for nearly all LTPP sections, and ambient temperature must remain within ±2 °C of the previous run; otherwise the operator must update the temperature field before starting a new profile. Failure to meet any of these conditions invalidates the configuration. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<h2 id="key-content-and-structure">Key content and structure</h2>
+<p>The ICC profiler is built around two networked computers: system 1 runs Windows XP and hosts the WinGraph program that plots the profile in real time and saves graphics locally, while system 2 is a DOS‑based MDR machine that also runs Windows 98 to provide file‑sharing services. The control software for the profiler resides on system 2, must be launched from a DOS prompt, and stores all sensor data—laser height, accelerometer, and DMI—on that machine. A KVM switch allows the operator to toggle the monitor, keyboard and mouse between the two systems, and system 2 must be operating under Windows 98 for system 1 to access its CD‑ROM, Zip and hard‑drive resources. ProQual may be installed on either computer, although the Windows XP environment is preferred for faster processing and plot printing; when ProQual is placed on system 1 the raw profile files (with .p, .v and .e extensions) must first be copied from system 2 by accessing the G: drive, copying the data folder to the C: drive, and then loading the files in ProQual. The operator is required to keep backup copies of both the ICC software and the ProQual software in the vehicle and must not add any hardware or unrelated software without FHWA approval, because such changes can degrade performance. All profiler data files must be organized into sub‑directories on the hard drive according to the structure prescribed by LTPP directive GO‑41.</p>
+<p>Data acquisition begins by powering both computers, confirming that system 2 displays the MDR main menu and that WinGraph is running on system 1. Through the Options menu the ICC system parameters are set so that either the horizontal or vertical photocell provides a reference‑reset trigger (F9) while the other is disabled and physically covered. In the Run menu the IRI interval is verified at 152.4, the appropriate data directory is selected or created, and a header file is either loaded or edited. The LTPP parameter screen is then populated with site‑specific metadata—including site ID, operator/driver initials, vehicle ID, road description, lane measured, travel direction, surface type and condition, air temperature (checked against a ±2 °C tolerance), cloud and weather conditions, start method (Photocell), stop method (Distance) and stop distance (152.40 m), filter wavelength (100) and spike tolerance (5.0). After all fields are verified the header file is saved, completing the required inputs for correct data acquisition.</p>
+<p>The MDR program collects and saves the raw profile measurements, after which the ProQual application processes the data. Although the installer supplies default values for most MDR parameters, the manual requires the user to verify those values after any reinstall or when software issues arise, and to manually define certain ProQual fields that are not preset. Once ProQual is running, the operator opens the System menu, selects Equipment, and confirms that the serial number matches the last five digits of the profiler’s VIN and that the manufacturer reads International Cybernetics; any photocell offset values that differ from the annually determined offsets must be adjusted before saving. The Setup screen then displays the analysis parameters, which must remain exactly as preset unless a project engineer directs otherwise; these include the Running Average interval, two spike‑threshold levels, tolerances on mean IRI and its standard deviation, the slope‑variance interval, and the Mays coefficients, while Sample Length, Fault Threshold, and RMSVA Base length are presently unused. After any reinstall the setup menus must be run again to verify that all parameters are correctly set. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure shows the analysis parameter screen in ProQual, where these settings are configured.</p>
+<!-- concept-compliance:begin fig=d40c2bd1 n=2 -->
+<figure class="cmp-figure" id="cmp-icc-profiler-software-configuration-2">
+<img src="assets/icc-profiler-software-configuration/d40c2bd16a68b4c12054b66ad3d75eee8571c77e1d17c7193563742af10ae1bd.jpg" alt="Screenshot of the ProQual Analysis Parameters setup window." aria-describedby="cmp-icc-profiler-software-configuration-2-ld">
+<figcaption>Screenshot of the ProQual Analysis Parameters setup window. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<div id="cmp-icc-profiler-software-configuration-2-ld" hidden>
+<p>The image displays the Analysis Parameters tab within the ProQual Setup window. The fields and their values are as follows: Running average is 150 mm, Output Interval is blank, and Sample Length is 150 m. Fault Threshold is 0.8 mm. Spike Threshold 1 is 2.5 mm and Spike Threshold 2 is 5 mm. Tolerance on Mean is 1% and Tolerance on Standard Deviation is 2%. Slope Variance Interval is 300 mm and RMSVA Base Length is 300 mm. The Mays Coefficients are set to -20 + 23 * RMSVA 4&#x27; + 58 * RMSVA 16&#x27;.</p>
+</div>
+<details class="cmp-longdesc">
+<summary>Text description of this figure</summary>
+<p>The image displays the Analysis Parameters tab within the ProQual Setup window. The fields and their values are as follows: Running average is 150 mm, Output Interval is blank, and Sample Length is 150 m. Fault Threshold is 0.8 mm. Spike Threshold 1 is 2.5 mm and Spike Threshold 2 is 5 mm. Tolerance on Mean is 1% and Tolerance on Standard Deviation is 2%. Slope Variance Interval is 300 mm and RMSVA Base Length is 300 mm. The Mays Coefficients are set to -20 + 23 * RMSVA 4&#x27; + 58 * RMSVA 16&#x27;.</p>
+</details>
+<!-- concept-compliance:end -->
+
+<p>The image displays the &ldquo;Analysis Parameters&rdquo; tab of the ProQual software, which is used to process raw profile measurements collected by the MDR program. The interface presents a grid of configuration fields for parameters such as &ldquo;Running average,&rdquo; &ldquo;Fault Threshold,&rdquo; &ldquo;Spike Threshold,&rdquo; and &ldquo;Mays Coefficients.&rdquo;</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<p>The ICC Profiler configuration manual is organized primarily as a sequential, numbered set of procedures that function as checklists, guiding the operator step‑by‑step through each task required to ready the two networked computers. Each major activity—booting the machines, switching the KVM, copying folders, launching ProQual, and entering header data—is presented as a numbered instruction, often broken into sub‑steps labeled a, b, c, which tells the user exactly which menu item to select, which keystroke to press, and which values to enter. Throughout these procedures the text repeatedly points to specific screen‑capture figures; for example, the KVM switch is illustrated in figure 6, the System menu appears in figure 27, the Equipment screen in figure 28, the Analysis Parameters screen in figure 29, the MDR main menu in figure 50, the Options menu in figure 52, and the Run menu in figure 54. The figures serve as visual checkpoints that allow the operator to compare the display on the monitor with the expected layout. Parameter values are shown within the figures in a tabular‑style list, and the manual explicitly warns against modifying them unless directed, thereby providing a decision point embedded in the checklist. Although the overall structure is narrative‑based, the reliance on numbered steps, sub‑steps, and referenced figures creates a worked‑example style walkthrough that eliminates the need for separate tables or decision trees, ensuring repeatable and accurate configuration. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<h2 id="required-inputs-and-assumptions">Required inputs and assumptions</h2>
+<p>To configure the ICC Profiler the operator must first supply the profiler’s serial number, which is taken from the last five digits of the vehicle identification number, and confirm that the current vertical and horizontal photocell offset values – refreshed each year – are entered correctly. The site‑specific header then requires the six‑digit Site ID, the initials of the operator or driver, the vehicle VIN, a description of the road, the lane being measured, the travel direction, the horizontal offset, the beginning and ending mileposts and stations, the surface type and its condition (rated as Very Good, Good, Fair, or Poor), the ambient air temperature in degrees Celsius, any cloud or weather conditions, and the start and stop methods together with their distances. Fixed instrument parameters must also be entered or verified, including a filter wavelength of 100, a spike tolerance of 5.0, the running‑average interval that determines how often profile data is output in ProQual, the spike‑threshold levels, the tolerances on mean IRI and on IRI standard deviation used to judge the acceptability of a set of runs, the slope‑variance base length, and the Mays coefficients. All of these analysis parameters must be checked against the project‑specified settings and only altered if directed by the project engineer. Finally, the raw profile data files with a .p extension are loaded for processing. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 41–82)</small></p>
+<p>The ICC Profiler is predicated on a dual‑computer architecture in which the first machine runs Windows XP and hosts the WinGraph application for live plotting, while the second machine provides a DOS‑based profiler that must be launched from a DOS prompt and records all sensor output. The second computer also runs Windows 98 to permit sharing of its CD‑ROM, Zip, and hard‑drive resources with the XP system, and it must be operating under Windows 98 whenever the XP machine accesses those shares. Communication between the two units is achieved through a KVM switch that requires manual monitor switching, and the configuration relies on BIOS settings specified in the manual; consequently the system cannot store data directly on the XP computer. The operational model assumes that the operator keeps backup copies of both the ICC and ProQual software in the vehicle and that any reinstallations follow the prescribed setup menus to restore the correct parameters. Only the tightly integrated ICC software suite is permitted; additional hardware or unrelated programs must be cleared with ICC technical support because they can degrade performance. ProQual may be installed on either computer, but it is reported to run more efficiently and to print plots faster on the Windows XP platform. When ProQual resides on the XP machine, raw profile files—bearing the .p, .v, and .e extensions—must first be copied from the Windows 98 computer while it is booted in that environment. Both the MDR and ProQual programs are expected to be installed with default settings that are appropriate for normal operation, yet the user is required to verify and, if necessary, correct those defaults after any reinstall or when problems arise. Verification is limited to the fields enumerated in sections 2.2.6.1 and 2.2.6.2; any parameters outside those sections are not automatically checked. The configuration also imposes a fixed set of data‑collection parameters: the interval is locked at 152.4, the horizontal offset is zero, the filter wavelength is 100, spike tolerance is 5.0, the start method is Photocell and the stop method is Distance. Stop distances are bounded by section type—152.40 m for GPS/SMP sections and 305 m for WIM sections. The reference‑reset photocell selection is limited to NA, F5, F8, F9, and F2, yet both photocells remain electrically active, requiring the operator to manually disable the unused one with tape. Temperature readings must remain within ±2 °C of the previous run, otherwise they must be re‑entered. The software will automatically create a new data directory if the specified path does not exist. Finally, the equipment record entered in ProQual must match the profiler’s VIN and the annually determined photocell offsets must be correct; the operator is prohibited from altering any displayed values except under direction of the project engineer, and certain parameters such as Sample Length, Fault Threshold, and RMSVA Base length are deliberately ignored in calculations, limiting the scope of the analysis. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<h2 id="method-and-workflow">Method and workflow</h2>
+<p>The operator begins by confirming that a backup copy of the ICC suite and the ProQual program is secured in the vehicle; if either application has been reinstalled, the setup menus identified in section 2.2.6 are run to restore all parameters to their prescribed values. ProQual may be installed on either system 1 (the Windows XP machine) or system 2 (the Windows 98 machine), with the XP platform preferred for its greater efficiency. After powering the computers, the operator checks that system 2 displays the MDR main menu and, using the KVM switch, ensures that WinGraph is active on system 1. The raw profile data folder containing the .p, .v, and .e files is then copied from the G: drive on system 2 to a known location on the C: drive of the XP computer. ProQual is launched on the XP system, the .p files are loaded, and within the System menu the Equipment screen is opened to verify that the serial number matches the last five VIN digits and that the vertical and horizontal photocell offsets correspond to the annually determined values, making edits and saving if necessary. The Setup option under the System menu is subsequently selected so that all analysis parameters displayed agree with the reference values, and no changes are made unless directed by the project engineer. Returning to the MDR interface on system 2, the operator selects Options, opens the ICC System Parameters screen, and assigns the chosen photocell (horizontal or vertical) to send a reference reset by setting its target to F9 while setting the other target to NA and covering the unused photocell with tape. After exiting to the Run menu, the IRI interval is confirmed to be 152.4, the appropriate data directory is set or created, and the header file is either loaded or newly created by editing the LTPP parameters such as Site ID, Operator/Driver, surface condition, and weather conditions before saving it for the upcoming profile run. Once processing is complete, the resulting files are stored in the sub‑directory structure required by LTPP directive GO‑41, and no additional hardware or unrelated software is introduced without FHWA/TSSC approval because such changes could interfere with the profiling programs. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p>The following figure illustrates the ProQual system menu referenced in the preceding configuration steps.</p>
+<!-- concept-compliance:begin fig=0a7b58a1 n=3 -->
+<figure class="cmp-figure" id="cmp-icc-profiler-software-configuration-3">
+<img src="assets/icc-profiler-software-configuration/0a7b58a1456c1e1abf450446422240f39125289ca49a880d9fbd7ac4fdcbd53c.jpg" alt="The ProQual software interface displaying the System menu with options for Sites, Equipment, JMS, Copy, and Setup.">
+<figcaption>Screenshot of the ProQual system menu. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</figcaption>
+</figure>
+<!-- concept-compliance:end -->
+
+<p>The image displays the graphical user interface of the ProQual software, specifically showing the dropdown menu that appears when the &ldquo;System&rdquo; option is selected from the main menu bar. The menu lists configuration options including &ldquo;Sites&rdquo;, &ldquo;Equipment&rdquo;, &ldquo;JMS&rdquo;, &ldquo;Copy&rdquo;, and &ldquo;Setup&rdquo;.</p>
+<p><small>[1] — Ch. 2 (pp. 26–82)</small></p>
+<p>In configuring the ICC Profiler, the operator must apply professional judgment at several critical points. Whenever the MDR program or ProQual is installed or reinstalled, the setup menus must be run to verify that all parameters are correctly set, and any preset values that are found to be incorrect must be corrected. Certain ProQual fields also require manual entry after installation, demanding a judgment call to ensure appropriate values. The decision of whether to install ProQual on system 1 (Windows XP) or system 2 (Windows 98) must be based on the developers’ recommendation that the XP environment provides more efficient operation and faster plot printing, and the operator must confirm that the selected configuration meets performance expectations. Before adding any extra hardware, such as additional drives, or loading any non‑approved software, the operator must obtain written approval from FHWA/ICC, which constitutes a formal review and approval step.</p>
+<p>The operator must also confirm that the equipment record displayed in ProQual matches the actual profiler. This involves scrolling through screens to ensure the serial number shown corresponds to the last five digits of the vehicle identification number and checking that the vertical and horizontal photocell offsets agree with the values obtained from the annual field calibration. If the offsets differ, the operator must decide whether to edit them, but any changes to analysis‑parameter values are prohibited unless explicitly directed by the project engineer, requiring a review and approval process.</p>
+<p>During field setup, the operator selects which photocell will provide the reference‑reset trigger and covers the unused photocell with tape, a decision that relies on professional judgment. Surface‑condition categories are interpreted according to the provided guidelines. Temperature and weather entries require field verification: the gauge reading is compared with the temperature recorded on the previous run, and if the difference exceeds plus or minus two degrees Celsius, the operator must enter the new value before saving the header. These verification activities confirm the assumptions embedded in the configuration. Collectively, professional judgment, assumption confirmation, field verification, and formal review are required at software installation/reinstallation, parameter verification, hardware or software additions, equipment record validation, analysis‑parameter edits, photocell selection, surface‑condition interpretation, and temperature entry verification. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 26–82)</small></p>
+<h2 id="criteria-outputs-and-interpretation">Criteria, outputs, and interpretation</h2>
+<p>The ICC profiler configuration requires that a backup copy of both ICC and ProQual software be kept in the vehicle and that after any reinstall the setup menus be run to verify that all parameters are correctly set. No additional hardware may be added without prior approval from ICC through FHWA and its Technical Support Services Contractor, and no other software may be installed unless expressly approved in writing by FHWA. ProQual may be installed on either computer, but it operates more efficiently on the Windows XP system; when installed on system 1 the data files must be copied from system 2 before processing, and all profiler data files must be stored in sub‑directories on the hard drive in accordance with LTPP directive GO‑41. The configuration also defines that all MDR and ProQual parameters must be checked for correctness whenever the software is (re)installed or when operational problems arise, and any incorrect values must be corrected; certain ProQual fields must be populated manually after installation. Processing criteria include a running‑average interval that determines the output interval of profile data, two spike‑threshold values (one for double‑elevation spikes and one for single spikes), a tolerance on the mean IRI and a tolerance on the IRI standard deviation that together decide whether a set of runs is acceptable, a slope‑variance interval that sets the base length for variance calculations, and the Mays coefficients used in the Mays computation. Sample Length, Fault Threshold, and RMSVA Base length are present in the software but are not used in calculations. Photocell‑function key assignments are fixed: the horizontal photocell (Target 4) or the vertical photocell (Target 5) must be assigned to function key F9 for a reference reset while the other is set to NA. The interval for IRI calculations is fixed at 152.4 m. Header fields are constrained to specific classifications: lane must be INSIDE or OUTSIDE; surface type must be A‑CC or P‑CC; surface condition must be V.GOOD, GOOD, FAIR, or POOR; filter wavelength must be 100; spike tolerance must be 5.0; stop distance and ending station depend on test‑section type (152.4 m for GPS/SMP, 305 m for WIM). Air‑temperature entries must remain within ±2 °C of the previous run, cloud condition must be selected from CLEAR, P. CLOUDY, or CLOUDY, and header files must be saved using the six‑digit site ID naming convention. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 26–82)</small></p>
+<h2 id="authority-and-technical-basis">Authority and technical basis</h2>
+<p>The ICC Profiler Software Configuration described in FHWA‑HRT‑08‑056 is presented as an agency‑issued manual that supplies procedural guidance for installing, configuring, and operating the profiler’s software. The document details the steps for installing ProQual, copying raw profile data between the two networked computers, and verifying MDR and ProQual settings, and it references specific sections such as Chapter 2 and the 2.2.6.2 settings block. It also enumerates restrictions on adding hardware or loading unapproved software, emphasizing that any changes must be cleared through FHWA technical support. Because the material focuses on how users should perform tasks rather than establishing performance criteria, test methods, or research findings, it functions as an agency manual rather than a governing specification, standard test method, advisory guide, research report, manufacturer recommendation, or case study. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<p>The ICC Profiler’s software environment is defined by a tightly coupled dual‑computer architecture in which a Windows XP workstation (system 1) runs the WinGraph application for visualizing and archiving profile plots, while a DOS‑based machine (system 2) operates the MDR data‑collection suite under Windows 98 and provides shared access to its CD‑ROM, Zip, and hard‑drive resources. A KVM switch permits the single monitor to be toggled between the two platforms, and the BIOS settings for both units are prescribed in the ICC Road Profiler Operation Manual. ProQual, the analysis package, may be installed on either computer; when installed on system 1 the raw files generated on system 2 are copied across for processing, and the software’s System menu is used to confirm that the recorded serial number matches the vehicle identification number and that the annually calibrated vertical and horizontal photocell offsets are correctly entered. The Analysis Parameters screen must reflect the predefined values for the running‑average interval, spike thresholds, mean and standard‑deviation tolerances, slope‑variance interval, and Mays coefficients, thereby establishing the engineering criteria for acceptable data quality. Operational setup begins with booting both computers, verifying that the MDR menu appears on system 2 and WinGraph is active on system 1, selecting the appropriate photocell target, assigning the F9 key for reference reset, and disabling the unused target. Run options are configured with an IRI interval of 152.4 m, a data directory path that is created if absent, and a header file populated with LTPP parameters such as site ID, operator/driver, vehicle ID, road description, lane, travel direction, surface type and condition, air temperature, cloud conditions, start/stop methods, stop distance, a filter wavelength of 100, and a spike tolerance of 5.0. FHWA‑issued specifications require operators to retain backup copies of the ICC and ProQual software in the vehicle, to organize data files into subdirectories as mandated by LTPP directive GO‑41, and to obtain FHWA technical support approval before adding any additional hardware or non‑approved software, ensuring that the profiling programs remain interference‑free. Research findings indicate that ProQual operates more efficiently and produces faster plot printing when run under Windows XP, reinforcing the preference for that environment when feasible. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 25–82)</small></p>
+<h2 id="limitations-and-cautions">Limitations and cautions</h2>
+<p>When configuring the ICC Profiler, operators must be aware that any addition of extra hardware or unapproved software creates uncertainty because such changes can interfere with the profiling programs in ways that are not immediately obvious; therefore, any hardware modifications require prior approval from ICC and only the tightly integrated ICC and ProQual packages should be installed. Reinstalling either the MDR or ProQual programs obliges the user to revisit the setup menus and verify that all parameters have been restored to their correct values, since the system assumes that the default settings remain valid only if they are explicitly checked after installation or after any software change. A common simplification is to rely on the initial values set at install time, but this can lead to misuse if the settings are left unchecked, especially after a reinstall or when operational problems arise, because several user‑defined fields in ProQual and numerous MDR parameters must be reviewed and corrected to avoid erroneous profile data collection. ProQual may be installed on either system 1 or system 2, yet it runs more efficiently on the Windows XP machine, and printing of plots is considerably faster there; installing it on the Windows 98 system or neglecting the prescribed file‑organization scheme can degrade performance and reliability. The configuration also imposes strict boundary conditions: system 2 must be booted in Windows 98 before any raw data can be copied to system 1, and the serial number entered in ProQual must match the last five VIN digits while the photocell offsets must reflect the annually‑determined values. The operator should never edit any of the values displayed on the configuration screen unless directed by the project engineer, because parameters such as Sample Length, Fault Threshold and RMSVA Base length are deliberately ignored in calculations and accidental changes introduce uncertainty. Although only one photocell is intended to generate a reference reset, both photocells can remain active; the unused sensor must be physically covered to prevent spurious resets. Several parameters are treated as fixed simplifications—horizontal offset is always zero, filter wavelength is set to 100, spike tolerance is required to be 5.0, and the start/stop methods are constrained to Photocell and Distance respectively—so any deviation from these conditions can cause errors. Temperature readings must be refreshed whenever the gauge temperature differs by more than ±2 °C from the previous run, and the data directory path must exist or will be auto‑created; an incorrect path can lead to misuse. In summary, potential sources of misuse include adding unauthorized hardware or software, failing to re‑validate settings after reinstallations, editing unused or critical parameters without engineer approval, copying files without the required Windows 98 boot condition, neglecting to cover the inactive photocell, and ignoring the prescribed simplifications and temperature‑refresh thresholds, all of which can compromise data integrity and the validity of the computed results. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 26–82)</small></p>
+<p>Additional engineering judgment, analysis, testing, or reference becomes necessary whenever the configuration of the MDR or ProQual software cannot be confirmed as correct. This situation arises after a reinstall of either program or whenever any software‑related problem is observed; the user must verify that every parameter matches the prescribed values and, if any discrepancy is found, apply the appropriate correction, which may require further analysis or consultation of other references. Likewise, any intention to alter a parameter from the factory‑set defaults triggers the same requirement: operators are instructed not to modify displayed values unless they have explicit direction from the project engineer, and any deviation from the values shown in figure 29 must be approved and justified by engineering authority. [<sup><a href="#ref-1" aria-label="Reference 1">1</a></sup>]</p>
+<p><small>[1] — Ch. 2 (pp. 32–43)</small></p>
+<section class="references" aria-labelledby="references-heading">
+<h2 id="references-heading">References</h2>
+<ol>
+<li id="ref-1">R. W. Perera, S. D. Kohn, and G. R. Rada, &quot;LTPP Manual for Profile Measurements and Processing,&quot; Soil and Materials Engineers, Inc.; Mactec Engineering and Consulting, Rep. FHWA-HRT-08-056; HRDI-13, 2008.</li>
+</ol>
+</section></article>
+<div id="uc-banner" role="status" title="This page is still being built and may change."><span aria-hidden="true">🚧</span> Under construction</div>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-cap"><button class="lb-close" aria-label="Close">×</button><img alt=""><div class="lb-cap" id="lb-cap"></div></div>
+<script>
+(function () {
+  var toggle = document.getElementById('navToggle');
+  var sidebar = document.getElementById('sidebar');
+  var mobile = window.matchMedia('(max-width: 760px)');
+  function setInert() { if (sidebar) { if (mobile.matches && !sidebar.classList.contains('open')) { sidebar.setAttribute('inert', ''); } else { sidebar.removeAttribute('inert'); } } }
+  setInert();
+  if (mobile.addEventListener) mobile.addEventListener('change', setInert);
+  if (toggle && sidebar) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        sidebar.removeAttribute('inert');
+        var first = sidebar.querySelector('input, a, summary');
+        if (first) first.focus();
+      } else {
+        setInert();
+        toggle.focus();
+      }
+    });
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mobile.matches) {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        setInert();
+      }
+    });
+  }
+  var filter = document.getElementById('filter');
+  var tree = document.getElementById('tree');
+  if (filter && tree) {
+    var snapshot = new Set();
+    tree.querySelectorAll('details').forEach(function (d) { if (d.hasAttribute('open')) snapshot.add(d); });
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var items = tree.querySelectorAll('li');
+      if (!q) {
+        items.forEach(function (li) { li.hidden = false; });
+        tree.querySelectorAll('details').forEach(function (d) { d.open = snapshot.has(d); });
+        return;
+      }
+      items.forEach(function (li) { li.hidden = true; });
+      tree.querySelectorAll('li > a').forEach(function (a) {
+        if (a.textContent.toLowerCase().indexOf(q) === -1) return;
+        var li = a.parentElement;
+        li.hidden = false;
+        var p = li.parentElement;
+        while (p && p !== tree) {
+          if (p.tagName === 'LI') p.hidden = false;
+          if (p.tagName === 'DETAILS') p.open = true;
+          p = p.parentElement;
+        }
+      });
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  var lb, img, cap, closeBtn, opener;
+  function capFor(el) { var f = el.closest('figure'), fc = f && f.querySelector('figcaption');
+    var p = el.closest('p'), em = p && p.querySelector('em');
+    return (fc ? fc.textContent.trim().replace(/\s*\[\d+\]$/, '') : '')
+      || (em ? em.textContent.trim() : '') || el.getAttribute('alt') || ''; }
+  function openLb(el, btn) { if (!lb) return; opener = btn; img.setAttribute('src', el.getAttribute('src'));
+    var c = capFor(el); img.setAttribute('alt', c); cap.textContent = c;
+    cap.style.display = c ? '' : 'none';
+    lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); closeBtn.focus(); }
+  function closeLb() { if (!lb || !lb.classList.contains('open')) return; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true'); img.removeAttribute('src');
+    if (opener) { opener.focus(); opener = null; } }
+  document.addEventListener('DOMContentLoaded', function () {
+    lb = document.getElementById('lightbox'); if (!lb) return;
+    img = lb.querySelector('img'); cap = lb.querySelector('.lb-cap'); closeBtn = lb.querySelector('.lb-close');
+    lb.addEventListener('click', closeLb);
+    document.querySelectorAll('article img').forEach(function (el) {
+      var c = capFor(el), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lb-open'; btn.textContent = 'Enlarge figure';
+      btn.setAttribute('aria-label', c ? 'Enlarge figure: ' + c : 'Enlarge figure');
+      el.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () { openLb(el, btn); });
+      el.addEventListener('click', function () { openLb(el, btn); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
