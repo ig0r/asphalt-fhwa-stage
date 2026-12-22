@@ -16,11 +16,21 @@ Live: https://ig0r.github.io/asphalt-fhwa-stage/
 ## How this repo is produced
 
 Generated; do not hand-edit the HTML. It is a copy of step 13 (html) of the llm-wiki-ui run
-`guides_manulas_fhwa`, `21-concept-hierarchy-reorg-visual-tabular-fig-ada-formulas-html`, without the
+`guides_manulas_fhwa`, `22-concept-hierarchy-reorg-visual-tabular-fig-ada-formulas-feedback-html`, without the
 `.complete` marker. `.nojekyll` keeps GitHub Pages from dropping `_apps/`. Step 13 ran with the caption
 source FHWA / https://highways.dot.gov / "asphalt pavement guides" and the top page title
 "FHWA Asphalt Pavement Guides" (llm-wiki-tools issue #249), with source links under paragraphs on and the
 document URLs from the collection's `guides_manuals.csv` (step 1.1's links CSV).
+
+## Changes on 2026-12-22
+
+- Six pages were rewritten to improved outlines, using only the 35 guides: Pavement Friction Data Collection, LTPP
+  Relational Database and SQL, Nondestructive Structural Evaluation, SMA Mix Design and Performance, PCMS Visibility and
+  Phase Management, and Fault Measurement Techniques.
+- Repeated statements were removed on 98 pages. Each rule or value now stands mainly in one section, and other sections
+  link to it.
+
+The previous version is commit `1c19d96`.
 
 ## Sources
 
